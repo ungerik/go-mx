@@ -112,7 +112,7 @@ func TestIDConstructorsInvalidID(t *testing.T) {
 		"TBodyID": TBodyID, "SelectID": SelectID, "TextAreaID": TextAreaID,
 	}
 	for name, constructor := range constructors {
-		for _, id := range []string{"", "my dialog", "tab\tid", "line\nid"} {
+		for _, id := range []string{"", "my dialog", "tab\tid", "line\nid", "form\ffeed", "carriage\rreturn"} {
 			t.Run(name+"/"+id, func(t *testing.T) {
 				err := constructor(id, "child").Render(t.Context(), mx.NewCheckedWriter(io.Discard))
 				require.ErrorContains(t, err, "id must be non-empty without ASCII whitespace")
