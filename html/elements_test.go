@@ -104,7 +104,7 @@ func TestIDConstructors(t *testing.T) {
 
 // TestIDConstructorsInvalidID checks that the id shortcuts refuse an id the
 // spec forbids, empty or holding ASCII whitespace, with a render error
-// instead of rendering an id no reference could find.
+// instead of rendering a nonconforming id.
 func TestIDConstructorsInvalidID(t *testing.T) {
 	constructors := map[string]func(string, ...any) *mx.Element{
 		"DivID": DivID, "SpanID": SpanID, "SectionID": SectionID,

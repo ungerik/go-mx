@@ -226,8 +226,8 @@ plus its `href`, a `<label>` plus its `for` — so
 
 The `…ID` shortcuts check their id as the required-first-argument constructors
 do: an empty id, or one holding ASCII whitespace, makes `Render` return an
-error rather than render an id that no fragment, `form` attribute or selector
-could address.
+error rather than render an id the spec forbids, which a plain `#id` selector
+or an id-list attribute such as `aria-describedby` cannot name.
 
 ## Children
 

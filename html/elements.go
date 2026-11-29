@@ -558,7 +558,8 @@ func Map(name string, attribsChildren ...any) *mx.Element {
 
 // elementID returns the id attribute of the ID shortcuts such as DivID, or an
 // mx.ErrAttrib for an id the spec forbids: an empty one or one holding ASCII
-// whitespace, which no fragment, form attribute or selector could address.
+// whitespace, which a plain #id selector or an id-list attribute such as
+// aria-describedby cannot name.
 func elementID(id string) mx.Attrib {
 	if id == "" || strings.ContainsAny(id, "\t\n\f\r ") {
 		return mx.ErrAttribf("id", "id must be non-empty without ASCII whitespace, not %q", id)
