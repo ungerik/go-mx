@@ -51,7 +51,7 @@ func TestClassConstructors(t *testing.T) {
 		{"li", LIClass("mt-3", "Item").String(), `<li class='mt-3'>Item</li>`},
 		{"pre", PreClass("hl", "x := 1").String(), `<pre class='hl'>x := 1</pre>`},
 		{"code", CodeClass("language-go", "x").String(), `<code class='language-go'>x</code>`},
-		{"form", FormClass("space-y-4", ID("login")).String(), `<form class='space-y-4' id='login'></form>`},
+		{"form", FormClass("space-y-4", Action("/login")).String(), `<form class='space-y-4' action='/login'></form>`},
 		{"button", ButtonClass("btn", "Save").String(), `<button class='btn'>Save</button>`},
 		{"label", LabelClass("text-sm", For("email"), "Email").String(), `<label class='text-sm' for='email'>Email</label>`},
 		{"table", TableClass("w-full", TR(TD("1"))).String(), `<table class='w-full'><tr><td>1</td></tr></table>`},
@@ -68,6 +68,56 @@ func TestClassConstructors(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			require.Equal(t, tt.want, tt.got)
 		})
+	}
+}
+
+// TestIDConstructors covers the id shortcuts of the elements other markup or
+// code finds by id: the id comes first, followed by the other attributes and
+// the children in the order passed.
+func TestIDConstructors(t *testing.T) {
+	tests := []struct {
+		name string
+		got  string
+		want string
+	}{
+		{"div", DivID("main", "Content").String(), `<div id='main'>Content</div>`},
+		{"span", SpanID("count", "3").String(), `<span id='count'>3</span>`},
+		{"section", SectionID("pricing", "Plans").String(), `<section id='pricing'>Plans</section>`},
+		{"article", ArticleID("post-1", "Text").String(), `<article id='post-1'>Text</article>`},
+		{"form", FormID("login", Action("/login")).String(), `<form id='login' action='/login'></form>`},
+		{"dialog", DialogID("confirm", "Sure?").String(), `<dialog id='confirm'>Sure?</dialog>`},
+		{"tbody", TBodyID("rows", TR(TD("1"))).String(), `<tbody id='rows'><tr><td>1</td></tr></tbody>`},
+		{"select", SelectID("color", Name("color"), Option("Red")).String(), `<select id='color' name='color'><option>Red</option></select>`},
+		{"textarea", TextAreaID("bio", Name("bio"), "Hi").String(), `<textarea id='bio' name='bio'>Hi</textarea>`},
+		{
+			"class after the id",
+			SpanID("status", Class("badge"), "OK").String(),
+			`<span id='status' class='badge'>OK</span>`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			require.Equal(t, tt.want, tt.got)
+		})
+	}
+}
+
+// TestIDConstructorsInvalidID checks that the id shortcuts refuse an id the
+// spec forbids, empty or holding ASCII whitespace, with a render error
+// instead of rendering an id no reference could find.
+func TestIDConstructorsInvalidID(t *testing.T) {
+	constructors := map[string]func(string, ...any) *mx.Element{
+		"DivID": DivID, "SpanID": SpanID, "SectionID": SectionID,
+		"ArticleID": ArticleID, "FormID": FormID, "DialogID": DialogID,
+		"TBodyID": TBodyID, "SelectID": SelectID, "TextAreaID": TextAreaID,
+	}
+	for name, constructor := range constructors {
+		for _, id := range []string{"", "my dialog", "tab\tid", "line\nid"} {
+			t.Run(name+"/"+id, func(t *testing.T) {
+				err := constructor(id, "child").Render(t.Context(), mx.NewCheckedWriter(io.Discard))
+				require.ErrorContains(t, err, "id must be non-empty without ASCII whitespace")
+			})
+		}
 	}
 }
 

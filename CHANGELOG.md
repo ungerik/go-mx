@@ -22,6 +22,14 @@ API is still free to change.
   form parts (`FormClass`, `ButtonClass`, `LabelClass`) and tables
   (`TableClass`, `TRClass`, `THClass`, `TDClass`), so `MainClass("mx-auto", …)`
   replaces `Main(Class("mx-auto"), …)`.
+- **ID shortcuts like `DivID` for the elements other markup or code finds by
+  id**: `html.SpanID`, `SectionID`, `ArticleID` (swap targets and fragment
+  anchors), `FormID` (for the `form` attribute of controls outside it),
+  `DialogID` (opened by `commandfor`), `TBodyID` (rows
+  appended by htmx) and `SelectID`, `TextAreaID` (named by `LabelFor`), so
+  `FormID("login", …)` replaces `Form(ID("login"), …)`. An empty id or one
+  holding ASCII whitespace, which the spec forbids, makes `Render` return an
+  error, `DivID` included.
 - **`highlight.OneMonokaiTheme`**, a dark theme with the colors of the One
   Monokai editor theme, next to the GitHub-like `LightTheme` and `DarkTheme`.
   The documentation site colors its code blocks with `LightTheme` in light
