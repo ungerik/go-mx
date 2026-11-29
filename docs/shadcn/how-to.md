@@ -49,8 +49,11 @@ single most common "my components are unstyled" fix.
 3. Link the compiled stylesheet from your document instead of the CDN script:
 
    ```go
-   page := html.NewDocument("My app", body)
-   page.Stylesheets = []string{"/app.css"}
+   page := &html.Document{
+       Title:        "My app",
+       Stylesheets:  []string{"/app.css"},
+       BodyChildren: mx.Components{body},
+   }
    ```
 
    Serve `public/` as static files (`http.FileServer`).

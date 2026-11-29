@@ -48,11 +48,11 @@ import (
 )
 
 func page() *html.Document {
-    doc := html.NewDocument("Live feed",
-        html.H1("Live feed"),
-    )
-    doc.HeadCustom = mx.Components{hx.ScriptFromCDN, hx.ScriptSSEFromCDN}
-    return doc
+    return &html.Document{
+        Title:        "Live feed",
+        HeadCustom:   mx.Components{hx.ScriptFromCDN, hx.ScriptSSEFromCDN},
+        BodyChildren: mx.Components{html.H1("Live feed")},
+    }
 }
 
 func main() {
