@@ -73,7 +73,7 @@ func AlertDialogContent(dialogID string, attribsChildren ...any) *mx.Element {
 	if err := validateID(dialogID); err != nil {
 		return mx.NewErrElement(err)
 	}
-	e := html.Dialog(append([]any{html.ID(dialogID)}, attribsChildren...)...)
+	e := html.DialogID(dialogID, attribsChildren...)
 	// Move the caller's children inside a <form method="dialog"> so action and
 	// cancel buttons close the dialog on submit. Caller attributes stay on the
 	// <dialog> element.

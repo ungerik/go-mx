@@ -65,7 +65,7 @@ func DrawerContent(drawerID string, attribsChildren ...any) *mx.Element {
 	if err := validateID(drawerID); err != nil {
 		return mx.NewErrElement(err)
 	}
-	e := html.Dialog(append([]any{html.ID(drawerID)}, attribsChildren...)...)
+	e := html.DialogID(drawerID, attribsChildren...)
 	if e.AttribIndex("onclick") < 0 {
 		e.Attribs = append(e.Attribs, html.OnClick("if(event.target===this)this.close()"))
 	}

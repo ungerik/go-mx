@@ -247,7 +247,7 @@ func TestComboboxInChrome(t *testing.T) {
 	none := append([]mx.NamedOption{{Name: "(none)"}}, accounts...)
 	// A caption over a list with its own option for "".
 	unavailableNone, _ := comboboxParts(ComboboxOptions{Name: "vendor", Options: none, caption: "(not available)"}, nil)
-	body := html.Form(html.ID("booking"),
+	body := html.FormID("booking",
 		LabelFor("debit", "Debit account"),
 		Combobox(ComboboxOptions{Name: "debit", Options: accounts, Required: true}, html.Attrib("aria-describedby", "debit-help")),
 		Combobox(ComboboxOptions{Name: "credit", Options: accounts, Selected: "1200"}),
@@ -475,8 +475,8 @@ out.serverInvalidAfterReset=part('cost','combobox-trigger').getAttribute('aria-i
 // Value: protects=the submitted value matching the trigger after re-inserted markup and a reset, and required rejecting a "(none)" pick; fails_when=init stops showing the select's option, reset keeps picked options, or an empty pick is appended after the server option; why_new=review found all three; seam=none; no_claim=htmx's own history cache
 func TestComboboxStaysInSyncInChrome(t *testing.T) {
 	none := append([]mx.NamedOption{{Name: "(none)"}}, accounts...)
-	body := html.Form(html.ID("f"),
-		html.Div(html.ID("host"), Combobox(ComboboxOptions{Name: "debit", Options: accounts, Selected: "1200"})),
+	body := html.FormID("f",
+		html.DivID("host", Combobox(ComboboxOptions{Name: "debit", Options: accounts, Selected: "1200"})),
 		Combobox(ComboboxOptions{Name: "tax", Options: none, Selected: "8400", Required: true}),
 	)
 	const script = /*js*/ `
