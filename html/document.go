@@ -134,6 +134,10 @@ func ValidLangTag(tag string) bool {
 //
 // Pass the attributes first, then the children. Without children
 // BodyChildren is nil, as for a Document literal.
+//
+// NewDocument is for a page that needs only a title, a body and possibly a
+// lang argument: when further fields such as Meta, Stylesheets or HeadCustom
+// are set, write a Document literal instead of assigning them to the result.
 func NewDocument(title string, body ...any) *Document {
 	document := &Document{Title: title}
 	langSet := false   // Document.Lang is set

@@ -117,8 +117,15 @@ func shell(nav []navSection, file, title string, content mx.Component) *html.Doc
 	if title != "go-mx" {
 		title += " · go-mx"
 	}
-	doc := html.NewDocument(title,
-		shadcn.SidebarProvider(
+	return &html.Document{
+		Lang:  "en",
+		Title: title,
+		Meta:  map[string]string{"viewport": "width=device-width, initial-scale=1"},
+		HeadCustom: mx.Components{
+			shadcntheme.Head(docsCSS),
+			html.StyleElem(codeThemeCSS()),
+		},
+		BodyChildren: mx.Components{shadcn.SidebarProvider(
 			// The site's own styling over shadcn's: the sidebar stays in
 			// view while the page scrolls, and collapses out of sight
 			// rather than to an icon strip, since the navigation has no
@@ -149,15 +156,8 @@ func shell(nav []navSection, file, title string, content mx.Component) *html.Doc
 					content,
 				),
 			),
-		),
-	)
-	doc.Lang = "en"
-	doc.Meta = map[string]string{"viewport": "width=device-width, initial-scale=1"}
-	doc.HeadCustom = mx.Components{
-		shadcntheme.Head(docsCSS),
-		html.StyleElem(codeThemeCSS()),
+		)},
 	}
-	return doc
 }
 
 // codeThemeCSS is the stylesheet of the code blocks: the colors of

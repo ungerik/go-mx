@@ -43,12 +43,12 @@ var homeHref string
 // page builds the full HTML document for one gallery route: the shared <head>
 // (Tailwind CDN + theme), then the sidebar-and-main layout around content.
 func page(reg *Registry, currentSlug, title string, content mx.Component) *html.Document {
-	doc := html.NewDocument("shadcn · go-mx — "+title,
-		layout(reg, currentSlug, content),
-	)
-	doc.Meta = map[string]string{"viewport": "width=device-width, initial-scale=1"}
-	doc.HeadCustom = head(reg.Lookup(currentSlug))
-	return doc
+	return &html.Document{
+		Title:        "shadcn · go-mx — " + title,
+		Meta:         map[string]string{"viewport": "width=device-width, initial-scale=1"},
+		HeadCustom:   head(reg.Lookup(currentSlug)),
+		BodyChildren: mx.Components{layout(reg, currentSlug, content)},
+	}
 }
 
 // head wires up the <head> of the page of d (nil for the index), no build
