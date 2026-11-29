@@ -437,8 +437,10 @@ func TestNewDocumentAttribErrorHint(t *testing.T) {
 	}
 
 	t.Run("HTMLAttribs without hint", func(t *testing.T) {
-		d := NewDocument("T")
-		d.HTMLAttribs = []mx.Attrib{Class("a"), mx.NewAttrib("CLASS", "b")}
+		d := &Document{
+			Title:       "T",
+			HTMLAttribs: []mx.Attrib{Class("a"), mx.NewAttrib("CLASS", "b")},
+		}
 		var b strings.Builder
 		err := d.Render(t.Context(), mx.NewCheckedWriter(&b))
 		if err == nil || strings.Contains(err.Error(), hint) {

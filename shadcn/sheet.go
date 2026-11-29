@@ -146,7 +146,7 @@ func SheetContent(sheetID string, side SheetSide, attribsChildren ...any) *mx.El
 	if err := validateID(sheetID); err != nil {
 		return mx.NewErrElement(err)
 	}
-	e := html.Dialog(append([]any{html.ID(sheetID)}, attribsChildren...)...)
+	e := html.DialogID(sheetID, attribsChildren...)
 	if e.AttribIndex("onclick") < 0 {
 		e.Attribs = append(e.Attribs, html.OnClick("if(event.target===this)this.close()"))
 	}

@@ -53,8 +53,11 @@ func writeFormPage(snap *snapshot.Options, name, form string) error {
 		}
 		return html.AHRef(href, html.Class(shadcn.ButtonClasses(variant, shadcn.SizeSM)), label)
 	}
-	doc := html.NewDocument("go-mx form example",
-		html.MainClass("mx-auto max-w-2xl px-6 py-10",
+	doc := &html.Document{
+		Title:      "go-mx form example",
+		Meta:       map[string]string{"viewport": "width=device-width, initial-scale=1"},
+		HeadCustom: shadcntheme.Head(),
+		BodyChildren: mx.Components{html.MainClass("mx-auto max-w-2xl px-6 py-10",
 			html.H1Class("text-2xl font-semibold tracking-tight", "Reflected form"),
 			html.PClass("mt-2 text-sm text-muted-foreground",
 				"mx.ReflectFormHandler renders a Profile struct through shadcn.FieldDecider. ",
@@ -66,10 +69,8 @@ func writeFormPage(snap *snapshot.Options, name, form string) error {
 			// The bare form leaves the spacing between its fields to the
 			// layout it is embedded in.
 			html.DivClass("[&>form]:flex [&>form]:flex-col [&>form]:gap-6", html.Raw(form)),
-		),
-	)
-	doc.Meta = map[string]string{"viewport": "width=device-width, initial-scale=1"}
-	doc.HeadCustom = shadcntheme.Head()
+		)},
+	}
 	page, err := snapshot.Render(doc)
 	if err != nil {
 		return err

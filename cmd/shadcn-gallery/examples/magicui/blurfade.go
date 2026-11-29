@@ -35,7 +35,7 @@ func blurFadeGallery(id string, opts magicui.BlurFadeOptions) mx.Component {
 			html.Img(imageURL, html.Class("mb-4 size-full rounded-lg object-contain"), html.Alt(fmt.Sprintf("Random stock image %d", idx+1))),
 		))
 	}
-	return html.Section(html.ID(id), html.Div(photos...))
+	return html.SectionID(id, html.Div(photos...))
 }
 
 // BlurFadeDemo fades a photo gallery in while it scrolls into view.

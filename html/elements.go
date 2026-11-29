@@ -47,6 +47,14 @@ func ArticleClass(classes string, attribsChildren ...any) *mx.Element {
 	return Element("article", append([]any{Class(classes)}, attribsChildren...)...)
 }
 
+// ArticleID creates an <article> with the given id attribute
+// as a shortcut for Article(ID(id), attribsChildren...).
+// The spec requires an id that is not empty and holds no ASCII whitespace;
+// any other id makes Render return an error.
+func ArticleID(id string, attribsChildren ...any) *mx.Element {
+	return Element("article", append([]any{elementID(id)}, attribsChildren...)...)
+}
+
 // Aside creates an <aside> element for content tangentially related to the surrounding content.
 func Aside(attribsChildren ...any) *mx.Element { return Element("aside", attribsChildren...) }
 
@@ -193,6 +201,14 @@ func Dfn(attribsChildren ...any) *mx.Element { return Element("dfn", attribsChil
 // Dialog creates a <dialog> element representing a modal or non-modal dialog box.
 func Dialog(attribsChildren ...any) *mx.Element { return Element("dialog", attribsChildren...) }
 
+// DialogID creates a <dialog> with the given id attribute
+// as a shortcut for Dialog(ID(id), attribsChildren...).
+// The spec requires an id that is not empty and holds no ASCII whitespace;
+// any other id makes Render return an error.
+func DialogID(id string, attribsChildren ...any) *mx.Element {
+	return Element("dialog", append([]any{elementID(id)}, attribsChildren...)...)
+}
+
 // Div creates a <div> generic block-level container with no semantic meaning.
 func Div(attribsChildren ...any) *mx.Element { return Element("div", attribsChildren...) }
 
@@ -204,8 +220,10 @@ func DivClass(classes string, attribsChildren ...any) *mx.Element {
 
 // DivID creates a <div> with the given id attribute
 // as a shortcut for Div(ID(id), attribsChildren...).
+// The spec requires an id that is not empty and holds no ASCII whitespace;
+// any other id makes Render return an error.
 func DivID(id string, attribsChildren ...any) *mx.Element {
-	return Element("div", append([]any{ID(id)}, attribsChildren...)...)
+	return Element("div", append([]any{elementID(id)}, attribsChildren...)...)
 }
 
 // DL creates a <dl> description list of DT term and DD description pairs.
@@ -251,6 +269,14 @@ func Form(attribsChildren ...any) *mx.Element { return Element("form", attribsCh
 // as a shortcut for Form(Class(classes), attribsChildren...).
 func FormClass(classes string, attribsChildren ...any) *mx.Element {
 	return Element("form", append([]any{Class(classes)}, attribsChildren...)...)
+}
+
+// FormID creates a <form> with the given id attribute
+// as a shortcut for Form(ID(id), attribsChildren...).
+// The spec requires an id that is not empty and holds no ASCII whitespace;
+// any other id makes Render return an error.
+func FormID(id string, attribsChildren ...any) *mx.Element {
+	return Element("form", append([]any{elementID(id)}, attribsChildren...)...)
 }
 
 // H1 creates an <h1> top-level section heading.
@@ -530,6 +556,17 @@ func Map(name string, attribsChildren ...any) *mx.Element {
 	return Element("map", attribsChildren...)
 }
 
+// elementID returns the id attribute of the ID shortcuts such as DivID, or an
+// mx.ErrAttrib for an id the spec forbids: an empty one or one holding ASCII
+// whitespace, which a plain #id selector or an id-list attribute such as
+// aria-describedby cannot name.
+func elementID(id string) mx.Attrib {
+	if id == "" || strings.ContainsAny(id, "\t\n\f\r ") {
+		return mx.ErrAttribf("id", "id must be non-empty without ASCII whitespace, not %q", id)
+	}
+	return ID(id)
+}
+
 // Mark creates a <mark> element highlighting text for reference or relevance.
 func Mark(attribsChildren ...any) *mx.Element { return Element("mark", attribsChildren...) }
 
@@ -689,8 +726,24 @@ func SectionClass(classes string, attribsChildren ...any) *mx.Element {
 	return Element("section", append([]any{Class(classes)}, attribsChildren...)...)
 }
 
+// SectionID creates a <section> with the given id attribute
+// as a shortcut for Section(ID(id), attribsChildren...).
+// The spec requires an id that is not empty and holds no ASCII whitespace;
+// any other id makes Render return an error.
+func SectionID(id string, attribsChildren ...any) *mx.Element {
+	return Element("section", append([]any{elementID(id)}, attribsChildren...)...)
+}
+
 // Select creates a <select> element offering a menu of Option choices.
 func Select(attribsChildren ...any) *mx.Element { return Element("select", attribsChildren...) }
+
+// SelectID creates a <select> with the given id attribute
+// as a shortcut for Select(ID(id), attribsChildren...).
+// The spec requires an id that is not empty and holds no ASCII whitespace;
+// any other id makes Render return an error.
+func SelectID(id string, attribsChildren ...any) *mx.Element {
+	return Element("select", append([]any{elementID(id)}, attribsChildren...)...)
+}
 
 // Shadow was an obsolete Shadow DOM v0 feature that was never standardized; use Slot instead.
 
@@ -711,6 +764,14 @@ func Span(attribsChildren ...any) *mx.Element { return Element("span", attribsCh
 // as a shortcut for Span(Class(classes), attribsChildren...).
 func SpanClass(classes string, attribsChildren ...any) *mx.Element {
 	return Element("span", append([]any{Class(classes)}, attribsChildren...)...)
+}
+
+// SpanID creates a <span> with the given id attribute
+// as a shortcut for Span(ID(id), attribsChildren...).
+// The spec requires an id that is not empty and holds no ASCII whitespace;
+// any other id makes Render return an error.
+func SpanID(id string, attribsChildren ...any) *mx.Element {
+	return Element("span", append([]any{elementID(id)}, attribsChildren...)...)
 }
 
 // Strong creates a <strong> element marking content of strong importance, seriousness, or urgency.
@@ -740,6 +801,14 @@ func TableClass(classes string, attribsChildren ...any) *mx.Element {
 // TBody creates a <tbody> element grouping the body rows of a Table.
 func TBody(attribsChildren ...any) *mx.Element { return Element("tbody", attribsChildren...) }
 
+// TBodyID creates a <tbody> with the given id attribute
+// as a shortcut for TBody(ID(id), attribsChildren...).
+// The spec requires an id that is not empty and holds no ASCII whitespace;
+// any other id makes Render return an error.
+func TBodyID(id string, attribsChildren ...any) *mx.Element {
+	return Element("tbody", append([]any{elementID(id)}, attribsChildren...)...)
+}
+
 // TD creates a <td> standard data cell within a Table row.
 func TD(attribsChildren ...any) *mx.Element { return Element("td", attribsChildren...) }
 
@@ -757,6 +826,14 @@ func TemplateElem(attribsChildren ...any) *mx.Element {
 // TextArea creates a <textarea> element for multi-line plain-text input.
 func TextArea(attribsChildren ...any) *mx.Element {
 	return mx.NewElement("textarea", attribsChildren...)
+}
+
+// TextAreaID creates a <textarea> with the given id attribute
+// as a shortcut for TextArea(ID(id), attribsChildren...).
+// The spec requires an id that is not empty and holds no ASCII whitespace;
+// any other id makes Render return an error.
+func TextAreaID(id string, attribsChildren ...any) *mx.Element {
+	return Element("textarea", append([]any{elementID(id)}, attribsChildren...)...)
 }
 
 // TFoot creates a <tfoot> element grouping the footer rows of a Table.

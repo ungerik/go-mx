@@ -107,8 +107,11 @@ not look in the Go module cache where the components' class names live.
 5. Link the stylesheet instead of the CDN script, and serve it:
 
    ```go
-   page := html.NewDocument("Hero", hero())
-   page.Stylesheets = []string{"/app.css"}
+   page := &html.Document{
+       Title:        "Hero",
+       Stylesheets:  []string{"/app.css"},
+       BodyChildren: mx.Components{hero()},
+   }
 
    http.Handle("/app.css", http.FileServer(http.Dir("public")))
    http.Handle("/", page)

@@ -33,10 +33,13 @@ Streaming:
 ## Load htmx on a page
 
 ```go
-doc := html.NewDocument("App", body)
-doc.HeadCustom = mx.Components{
-    hx.ScriptFromCDN,    // htmx itself, minified
-    hx.ScriptSSEFromCDN, // the sse extension, only for streaming
+doc := &html.Document{
+    Title: "App",
+    HeadCustom: mx.Components{
+        hx.ScriptFromCDN,    // htmx itself, minified
+        hx.ScriptSSEFromCDN, // the sse extension, only for streaming
+    },
+    BodyChildren: mx.Components{body},
 }
 ```
 
@@ -55,7 +58,7 @@ html.Button(
     hx.Swap(hx.SwapInnerHTML),
     "Refresh",
 ),
-html.Div(html.ID("stats")),
+html.DivID("stats"),
 ```
 
 The handler renders just the fragment. Build the component per request, then
@@ -119,7 +122,7 @@ out-of-band swap. htmx takes each one out of the response and swaps it by id:
 ```go
 mx.Components{
     invoiceRow(invoice),                  // the main swap
-    html.Span(html.ID("open-count"), hx.SwapOOBTrue, strconv.Itoa(open)),
+    html.SpanID("open-count", hx.SwapOOBTrue, strconv.Itoa(open)),
 }
 ```
 
@@ -136,7 +139,7 @@ for as long as the request runs. The class names are constants:
 
 ```go
 html.Button(hx.Post("/save"), hx.Indicator("#saving"), "Save"),
-html.Span(html.ID("saving"), html.Class(hx.ClassIndicator), "Saving…"),
+html.SpanID("saving", html.Class(hx.ClassIndicator), "Saving…"),
 ```
 
 htmx's default stylesheet shows an `hx.ClassIndicator` element only while

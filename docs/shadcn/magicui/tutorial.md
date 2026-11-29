@@ -125,15 +125,18 @@ func head() mx.Component {
 }
 
 func main() {
-    page := html.NewDocument("Hero",
-        html.Div(html.Class("flex min-h-screen items-center bg-background"),
-            magicui.Marquee(magicui.MarqueeOptions{},
-                html.Class("text-4xl font-bold"),
-                html.Span("Go"), html.Span("HTML"), html.Span("CSS"),
+    page := &html.Document{
+        Title:      "Hero",
+        HeadCustom: head(),
+        BodyChildren: mx.Components{
+            html.Div(html.Class("flex min-h-screen items-center bg-background"),
+                magicui.Marquee(magicui.MarqueeOptions{},
+                    html.Class("text-4xl font-bold"),
+                    html.Span("Go"), html.Span("HTML"), html.Span("CSS"),
+                ),
             ),
-        ),
-    )
-    page.HeadCustom = head()
+        },
+    }
 
     http.Handle("/", page)
     log.Println("serving on http://localhost:8080")
@@ -161,8 +164,11 @@ Now compose the full hero. Replace `main` and add a `hero` function:
 
 ```go
 func main() {
-    page := html.NewDocument("Hero", hero())
-    page.HeadCustom = head()
+    page := &html.Document{
+        Title:        "Hero",
+        HeadCustom:   head(),
+        BodyChildren: mx.Components{hero()},
+    }
 
     http.Handle("/", page)
     log.Println("serving on http://localhost:8080")

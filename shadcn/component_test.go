@@ -134,7 +134,7 @@ func TestFinish(t *testing.T) {
 	})
 
 	t.Run("attribute order: data-slot first, class last", func(t *testing.T) {
-		out := render(t, StyleSlot(html.Div(html.ID("x")), "thing", "p-2"))
+		out := render(t, StyleSlot(html.DivID("x"), "thing", "p-2"))
 		if !strings.HasPrefix(out, `<div data-slot="thing" id="x" class="`) {
 			t.Errorf("unexpected attribute order: %s", out)
 		}

@@ -100,7 +100,7 @@ func DialogContent(dialogID string, attribsChildren ...any) *mx.Element {
 	if err := validateID(dialogID); err != nil {
 		return mx.NewErrElement(err)
 	}
-	e := html.Dialog(append([]any{html.ID(dialogID)}, attribsChildren...)...)
+	e := html.DialogID(dialogID, attribsChildren...)
 	if e.AttribIndex("onclick") < 0 {
 		// Light dismiss: close when the click lands on the dialog/backdrop
 		// itself rather than on a descendant (the content box).

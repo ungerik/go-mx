@@ -139,12 +139,15 @@ func head() mx.Component {
 }
 
 func main() {
-    page := html.NewDocument("Sign in",
-        html.Div(html.Class("flex min-h-screen items-center justify-center bg-background"),
-            shadcn.Button(shadcn.ButtonDefault, shadcn.SizeDefault, "Sign in"),
-        ),
-    )
-    page.HeadCustom = head()
+    page := &html.Document{
+        Title:      "Sign in",
+        HeadCustom: head(),
+        BodyChildren: mx.Components{
+            html.Div(html.Class("flex min-h-screen items-center justify-center bg-background"),
+                shadcn.Button(shadcn.ButtonDefault, shadcn.SizeDefault, "Sign in"),
+            ),
+        },
+    }
 
     http.Handle("/", page)
     log.Println("serving on http://localhost:8080")
@@ -167,35 +170,38 @@ CLI over your Go source instead; see the [how-to guides](how-to.html).)
 ## Step 5: Build the sign-in card
 
 A lone button isn't a sign-in screen. Compose a `Card` with `Label`s, `Input`s,
-and the button. Replace the body passed to `NewDocument`:
+and the button. Replace the `page` in `main`:
 
 ```go
-page := html.NewDocument("Sign in",
-    html.Div(html.Class("flex min-h-screen items-center justify-center bg-background p-4"),
-        shadcn.Card(html.Class("w-full max-w-sm"),
-            shadcn.CardHeader(
-                shadcn.CardTitle("Sign in to your account"),
-                shadcn.CardDescription("Enter your email below to sign in."),
-            ),
-            shadcn.CardContent(html.Class("grid gap-4"),
-                html.Div(html.Class("grid gap-2"),
-                    shadcn.Label(html.For("email"), "Email"),
-                    shadcn.Input(html.Type("email"), html.ID("email"),
-                        html.Placeholder("m@example.com")),
+page := &html.Document{
+    Title:      "Sign in",
+    HeadCustom: head(),
+    BodyChildren: mx.Components{
+        html.Div(html.Class("flex min-h-screen items-center justify-center bg-background p-4"),
+            shadcn.Card(html.Class("w-full max-w-sm"),
+                shadcn.CardHeader(
+                    shadcn.CardTitle("Sign in to your account"),
+                    shadcn.CardDescription("Enter your email below to sign in."),
                 ),
-                html.Div(html.Class("grid gap-2"),
-                    shadcn.Label(html.For("password"), "Password"),
-                    shadcn.Input(html.Type("password"), html.ID("password")),
+                shadcn.CardContent(html.Class("grid gap-4"),
+                    html.Div(html.Class("grid gap-2"),
+                        shadcn.Label(html.For("email"), "Email"),
+                        shadcn.Input(html.Type("email"), html.ID("email"),
+                            html.Placeholder("m@example.com")),
+                    ),
+                    html.Div(html.Class("grid gap-2"),
+                        shadcn.Label(html.For("password"), "Password"),
+                        shadcn.Input(html.Type("password"), html.ID("password")),
+                    ),
                 ),
-            ),
-            shadcn.CardFooter(
-                shadcn.Button(shadcn.ButtonDefault, shadcn.SizeDefault,
-                    html.Class("w-full"), "Sign in"),
+                shadcn.CardFooter(
+                    shadcn.Button(shadcn.ButtonDefault, shadcn.SizeDefault,
+                        html.Class("w-full"), "Sign in"),
+                ),
             ),
         ),
-    ),
-)
-page.HeadCustom = head()
+    },
+}
 ```
 
 ```bash

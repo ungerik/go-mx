@@ -723,7 +723,7 @@ func TestCalendarScriptInBrowser(t *testing.T) {
 		return CalendarWith(singleOpts, month, time.Time{}, html.ID("single"))
 	}
 	body := mx.Components{
-		html.Form(html.ID("form"),
+		html.FormID("form",
 			Popover(
 				PopoverTrigger("pick", CalendarText("due", html.DataAttr("empty", "true"), "Pick a date")),
 				PopoverContent("pick", "", single(june(1))),

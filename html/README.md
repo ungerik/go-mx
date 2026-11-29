@@ -194,6 +194,7 @@ plus its `href`, a `<label>` plus its `for` — so
 | `DivClass(classes, …)`            | `<div class="…">`                    |
 | `DivID(id, …)`                    | `<div id="…">`                       |
 | `SpanClass(classes, …)`           | `<span class="…">`                   |
+| `SpanID(id, …)`                   | `<span id="…">`                      |
 | `PClass(classes, …)`              | `<p class="…">`                      |
 | `H1Class(classes, …)` … `H6Class` | `<h1 class="…">` … `<h6 class="…">`  |
 | `MainClass(classes, …)`           | `<main class="…">`                   |
@@ -201,7 +202,9 @@ plus its `href`, a `<label>` plus its `for` — so
 | `FooterClass(classes, …)`         | `<footer class="…">`                 |
 | `NavClass(classes, …)`            | `<nav class="…">`                    |
 | `SectionClass(classes, …)`        | `<section class="…">`                |
+| `SectionID(id, …)`                | `<section id="…">`                   |
 | `ArticleClass(classes, …)`        | `<article class="…">`                |
+| `ArticleID(id, …)`                | `<article id="…">`                   |
 | `AsideClass(classes, …)`          | `<aside class="…">`                  |
 | `ULClass(classes, …)`             | `<ul class="…">`                     |
 | `OLClass(classes, …)`             | `<ol class="…">`                     |
@@ -209,12 +212,22 @@ plus its `href`, a `<label>` plus its `for` — so
 | `PreClass(classes, …)`            | `<pre class="…">`                    |
 | `CodeClass(classes, …)`           | `<code class="…">`                   |
 | `FormClass(classes, …)`           | `<form class="…">`                   |
+| `FormID(id, …)`                   | `<form id="…">`                      |
 | `ButtonClass(classes, …)`         | `<button class="…">` (no type)       |
 | `LabelClass(classes, …)`          | `<label class="…">`                  |
 | `TableClass(classes, …)`          | `<table class="…">`                  |
 | `TRClass`, `THClass`, `TDClass`   | `<tr class="…">`, `<th …>`, `<td …>` |
+| `TBodyID(id, …)`                  | `<tbody id="…">`                     |
+| `SelectID(id, …)`                 | `<select id="…">`                    |
+| `TextAreaID(id, …)`               | `<textarea id="…">`                  |
+| `DialogID(id, …)`                 | `<dialog id="…">`                    |
 | `AHRef(url, …)`                   | `<a href="…">`                       |
 | `LabelFor(id, …)`                 | `<label for="…">`                    |
+
+The `…ID` shortcuts check their id as the required-first-argument constructors
+do: an empty id, or one holding ASCII whitespace, makes `Render` return an
+error rather than render an id the spec forbids, which a plain `#id` selector
+or an id-list attribute such as `aria-describedby` cannot name.
 
 ## Children
 
@@ -506,6 +519,21 @@ be moved; any other `lang`, and a second one, makes `Render` return an error.
 A nil argument, and a nil `mx.Attrib` inside an attribute slice (also a typed nil, see `mx.IsNilAttrib`), is skipped.
 The document writes a `<head>` with a UTF-8 `<meta>`, the
 title, sorted meta tags, your stylesheets, and any inline style, then your body.
+
+`NewDocument` is for a page that needs only a title and a body (and the
+`lang` argument above). As soon as other fields are set (meta tags,
+stylesheets, head content), write a `Document` literal instead of assigning
+them to the result one by one:
+
+```go
+doc := &html.Document{
+    Lang:         "en",
+    Title:        "Styled",
+    Stylesheets:  []string{"/static/app.css"},
+    HeadCustom:   html.ScriptSrc("/static/app.js"),
+    BodyChildren: mx.Components{html.H1("Hi")},
+}
+```
 
 Set `Lang` to put a `lang` attribute on the `<html>` root
 (`Document{Lang: "de-AT"}` → `<html lang="de-AT">`) — the WCAG 3.1.1 fix every

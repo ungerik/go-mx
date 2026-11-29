@@ -635,7 +635,7 @@ shadcn.Tabs("settings",
         shadcn.TabsTrigger("settings", "billing", false,
             hx.Get("/tabs/billing"), hx.Target("#settings-panel"), "Billing"),
     ),
-    html.Div(html.ID("settings-panel"), html.Class("flex-1 outline-none"), "Account panel"),
+    html.DivID("settings-panel", html.Class("flex-1 outline-none"), "Account panel"),
 )
 ```
 

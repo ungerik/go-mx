@@ -82,10 +82,13 @@ to log it server-side if you need the detail.
 or head children.
 
 ```go
-doc := html.NewDocument("Styled", html.H1("Hi"))
-doc.Stylesheets = []string{"/static/app.css"}    // <link rel="stylesheet" href=...>
-doc.Style = "body{font-family:system-ui}"          // inline <style> after the links
-doc.HeadCustom = html.Script(html.Src("/static/app.js"), html.Defer)
+doc := &html.Document{
+    Title:        "Styled",
+    Stylesheets:  []string{"/static/app.css"},   // <link rel="stylesheet" href=...>
+    Style:        "body{font-family:system-ui}", // inline <style> after the links
+    HeadCustom:   html.Script(html.Src("/static/app.js"), html.Defer),
+    BodyChildren: mx.Components{html.H1("Hi")},
+}
 ```
 
 For an inline stylesheet element anywhere, use `html.StyleElem(css)` (it wraps

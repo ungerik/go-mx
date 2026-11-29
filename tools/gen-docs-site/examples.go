@@ -134,12 +134,15 @@ func writeGallery(root, out string, log io.Writer) error {
 // resolve and pass the link check.
 func writeGalleryPlaceholder(out string) error {
 	file := galleryDir + "/index.html"
-	doc := html.NewDocument("Component gallery · go-mx",
-		html.P("The component gallery is not part of this build of the site (-gallery=false). ",
-			html.AHRef(relativeURL(file, "index.html"), "Back to the documentation"),
-		),
-	)
-	doc.Lang = "en"
+	doc := &html.Document{
+		Lang:  "en",
+		Title: "Component gallery · go-mx",
+		BodyChildren: mx.Components{
+			html.P("The component gallery is not part of this build of the site (-gallery=false). ",
+				html.AHRef(relativeURL(file, "index.html"), "Back to the documentation"),
+			),
+		},
+	}
 	page, err := renderDocument(doc)
 	if err != nil {
 		return err
