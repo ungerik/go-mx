@@ -667,6 +667,24 @@ Found by the second /ship review of PR #48.
 **Priority:** P4
 **Depends on:** None
 
+### `LabelFor` and `For` accept an id the `…ID` shortcuts refuse
+
+**What:** Make `LabelFor` (and possibly `For`) defer an `mx.ErrAttrib` for an
+empty `for` value or one holding ASCII whitespace, as `DivID`, `SelectID`,
+`TextAreaID` and the other `…ID` shortcuts do for their id.
+
+**Why:** `html.SelectID("", …)` now fails at render time, but its label,
+`html.LabelFor("", …)`, still renders `for=''` without complaint: a label
+pointing at nothing, an accessibility break no one is told about.
+
+**Context:** `html/elements.go` `LabelFor`, `html/attributes.go` `For`, and
+the `elementID` helper the shortcuts share. Pre-existing; found by the
+adversarial review of the ID shortcuts change.
+
+**Effort:** S
+**Priority:** P4
+**Depends on:** None
+
 ## hx
 
 ### Does `hx` target htmx 2 or htmx 4 at v1.0?
