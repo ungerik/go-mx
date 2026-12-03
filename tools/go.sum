@@ -35,7 +35,7 @@ gopkg.in/check.v1 v0.0.0-20161208181325-20d25e280405/go.mod h1:Co6ibVJAznAaIkqp8
 gopkg.in/yaml.v2 v2.3.0/go.mod h1:hI93XBmqTisBFMUTm0b8Fm+jr3Dg1NNxqwp+5A1VGuI=
 gopkg.in/yaml.v2 v2.4.0 h1:D8xgwECY7CYvx+Y2n4sBz93Jn9JRvxdiyyo8CTfuKaY=
 gopkg.in/yaml.v2 v2.4.0/go.mod h1:RDklbk79AGWmwhnvt/jBztapEOGDOx6ZbXqjP6csGnQ=
-unger.software/go-enum v1.4.0 h1:jJgYoxeV7buSBrBpD2sIWmrhwhSylp70FS4Lfgk+Cv4=
-unger.software/go-enum v1.4.0/go.mod h1:vzrFaB4NcNBQoB23Md6/kDBC/aQEsa+cjHn7AnUtvwE=
+unger.software/go-enum v1.4.0 h1:m0MzbKkNcd7oxLz031YbqHq9kgjrhv5+HnX2wMBIGiM=
+unger.software/go-enum v1.4.0/go.mod h1:gHMmNcoyI2J5/LAeI+831bPbhTOPtLWRya62GOp5UBk=
 unger.software/go-fs v1.0.0-rc.9 h1:JsvcAG7htGHBP5ZLpHPMwiK4u9rky9BDYfYlmqgHOQQ=
 unger.software/go-fs v1.0.0-rc.9/go.mod h1:vAv4s7CeHEs+Wx3rGcmwx+HIJ2OqMDF/ZDSR31TnzgM=
