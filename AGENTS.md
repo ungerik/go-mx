@@ -61,6 +61,26 @@ go -C tools tool go-enum ../...
   WordPress WXR importer) and [`go-mx-fpdf`](https://github.com/ungerik/go-mx-fpdf)
   (the legacy fpdf wrapper, parity baseline of `pdf`).
 
+## Module path and release tags
+
+The modules are `unger.software/go-mx` and `unger.software/go-mx/mcp` (the
+`tools` module is never tagged). A Go version is bound to the module path that
+the tagged commit's `go.mod` declares, and the Go checksum database remembers
+that version forever, so:
+
+- **Tags are immutable.** A GitHub ruleset ("Immutable tags", no bypass) blocks
+  moving, force-pushing or deleting any tag, here and in go-fs and go-enum. Never
+  move, delete or recreate a tag to republish it, for instance under the other
+  module path. Ship a fix as a new version instead.
+- **Tag only commits on the new path.** Before you create a tag, check that the
+  commit's `go.mod` declares `unger.software/go-mx` (`mcp/go.mod`:
+  `unger.software/go-mx/mcp`), e.g. `git show <commit>:go.mod | head -1`. A
+  tag on a commit that still declares `github.com/ungerik/go-mx` would publish
+  that version under the old path, and the ruleset would keep it there.
+- The same rule holds for the dependencies that moved with go-mx: go-fs
+  versions up to `v1.0.0-rc.8` and go-enum versions up to `v1.3.0` are
+  `github.com/ungerik/…` versions; later ones are `unger.software/…` versions.
+
 ## Documentation site
 
 The docs site at <https://ungerik.github.io/go-mx/> is built by go-mx itself
