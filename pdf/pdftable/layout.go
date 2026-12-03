@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/ungerik/go-mx/pdf"
+	"unger.software/go-mx/pdf"
 )
 
 // columnDemand is one column's width requirement for resolveColumnWidths:

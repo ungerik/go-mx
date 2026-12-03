@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/domonda/go-errs"
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 // Comment is an XML comment rendered as <!-- text -->.

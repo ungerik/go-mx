@@ -11,7 +11,7 @@ constrains the value, and adds the handler side: request readers and
 response-header setters.
 
 ```go
-import "github.com/ungerik/go-mx/hx"
+import "unger.software/go-mx/hx"
 
 html.Button(
     hx.Post("/clicked"),
@@ -67,13 +67,13 @@ The complete reference lives next to the code, so it can't drift:
 - **[logview reference](https://github.com/ungerik/go-mx/blob/main/logview/README.md)**
   — how a line is rendered, configuration, themes, the view's behavior and
   server-side search.
-- **[`mx.SSEResponse` on pkg.go.dev](https://pkg.go.dev/github.com/ungerik/go-mx#SSEResponse)**
+- **[`mx.SSEResponse` on pkg.go.dev](https://pkg.go.dev/unger.software/go-mx#SSEResponse)**
   — buffering, reconnection, keepalives and errors, with the rest of the root
   package.
 - **Full API on pkg.go.dev:**
-  [hx](https://pkg.go.dev/github.com/ungerik/go-mx/hx) ·
-  [logview](https://pkg.go.dev/github.com/ungerik/go-mx/logview) ·
-  [shadcn.ScrollArea](https://pkg.go.dev/github.com/ungerik/go-mx/shadcn#ScrollArea)
+  [hx](https://pkg.go.dev/unger.software/go-mx/hx) ·
+  [logview](https://pkg.go.dev/unger.software/go-mx/logview) ·
+  [shadcn.ScrollArea](https://pkg.go.dev/unger.software/go-mx/shadcn#ScrollArea)
 
 Two worked commands in the repository run everything end to end:
 [`cmd/example-sse`](https://github.com/ungerik/go-mx/tree/main/cmd/example-sse)

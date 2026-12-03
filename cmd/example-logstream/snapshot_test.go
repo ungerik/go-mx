@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ungerik/go-mx/internal/snapshot"
+	"unger.software/go-mx/internal/snapshot"
 )
 
 func TestWriteSnapshot(t *testing.T) {

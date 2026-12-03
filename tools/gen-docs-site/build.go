@@ -14,9 +14,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
-	"github.com/ungerik/go-mx/web"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
+	"unger.software/go-mx/web"
 )
 
 // config is what a build of the site needs.

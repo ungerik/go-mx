@@ -1,8 +1,8 @@
 package shadcn
 
 import (
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/svg"
+	"unger.software/go-mx"
+	"unger.software/go-mx/svg"
 )
 
 // shadcn/ui draws component icons from lucide-react. go-mx has no icon

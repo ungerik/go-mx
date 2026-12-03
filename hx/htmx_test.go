@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 // TestScriptFromCDNIntegrity downloads every script the CDN elements load and

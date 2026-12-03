@@ -36,7 +36,7 @@
 package xml
 
 import (
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 // Element creates a generic XML element with the given name, taking attributes

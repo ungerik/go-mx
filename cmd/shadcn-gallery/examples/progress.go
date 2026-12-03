@@ -1,9 +1,9 @@
 package examples
 
 import (
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
-	"github.com/ungerik/go-mx/shadcn"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
+	"unger.software/go-mx/shadcn"
 )
 
 // ProgressDemo renders a progress bar filled to 66 percent.

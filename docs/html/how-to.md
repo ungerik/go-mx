@@ -4,7 +4,7 @@ title: html how-to guides
 
 # `html` how-to guides
 
-Task-oriented recipes for the [`html`](https://pkg.go.dev/github.com/ungerik/go-mx/html)
+Task-oriented recipes for the [`html`](https://pkg.go.dev/unger.software/go-mx/html)
 package. Each one assumes you can already build elements (`html.Div(...)`); if
 not, start with the **[tutorial](tutorial.html)**.
 
@@ -29,8 +29,8 @@ import (
     "context"
     "strings"
 
-    "github.com/ungerik/go-mx"
-    "github.com/ungerik/go-mx/html"
+    "unger.software/go-mx"
+    "unger.software/go-mx/html"
 )
 
 func renderString(c mx.Component) (string, error) {
@@ -187,8 +187,8 @@ import (
     "context"
     "net/http"
 
-    "github.com/ungerik/go-mx"
-    "github.com/ungerik/go-mx/html"
+    "unger.software/go-mx"
+    "unger.software/go-mx/html"
 )
 
 type Signup struct {
@@ -256,7 +256,7 @@ const HxBoost = html.BoolAttrib("hx-boost")
 html.Div(HxBoost) // <div hx-boost="hx-boost"></div>
 ```
 
-(For htmx specifically, the [`hx`](https://pkg.go.dev/github.com/ungerik/go-mx/hx)
+(For htmx specifically, the [`hx`](https://pkg.go.dev/unger.software/go-mx/hx)
 package already provides typed constructors.)
 
 ## Pretty-print the output
@@ -276,4 +276,4 @@ html.NewDocument("Demo", html.H1("Hi")).Render(context.Background(), w)
 - **[Tutorial](tutorial.html)** — build your first page from scratch.
 - **[Package reference (README)](https://github.com/ungerik/go-mx/blob/main/html/README.md)**
   — every element, attribute, and helper.
-- **[API on pkg.go.dev](https://pkg.go.dev/github.com/ungerik/go-mx/html)**
+- **[API on pkg.go.dev](https://pkg.go.dev/unger.software/go-mx/html)**

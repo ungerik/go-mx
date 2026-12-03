@@ -3,7 +3,7 @@ package hx
 import (
 	"testing"
 
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 func attribValue(t *testing.T, a mx.Attrib) string {

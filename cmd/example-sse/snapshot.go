@@ -3,8 +3,8 @@ package main
 import (
 	"net/http"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/internal/snapshot"
+	"unger.software/go-mx"
+	"unger.software/go-mx/internal/snapshot"
 )
 
 // writeSnapshot writes the example as one static page for the documentation

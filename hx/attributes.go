@@ -4,8 +4,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
 )
 
 // See https://htmx.org/reference/#attributes

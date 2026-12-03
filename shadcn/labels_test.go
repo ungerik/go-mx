@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
 )
 
 // renderWith renders a component with ctx and a double-quote CheckedWriter,

@@ -3,7 +3,7 @@ package xml
 import (
 	"context"
 
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 // CDATA is a CDATA section rendered as <![CDATA[text]]>.

@@ -1,8 +1,8 @@
 package shadcn
 
 import (
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
 )
 
 // Kbd renders a keyboard key as a styled <kbd>. Class strings are

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ungerik/go-mx/html"
+	"unger.software/go-mx/html"
 )
 
 func TestShinyButton(t *testing.T) {

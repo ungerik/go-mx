@@ -9,7 +9,7 @@ import (
 	"net/http"
 	"slices"
 
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 // ContentType is the MIME type of PDF output.

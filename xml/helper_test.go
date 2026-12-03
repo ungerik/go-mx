@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 // render renders c with a default (double-quoting) CheckedWriter and fails the

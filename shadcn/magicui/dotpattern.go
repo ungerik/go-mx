@@ -1,8 +1,8 @@
 package magicui
 
 import (
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/svg"
+	"unger.software/go-mx"
+	"unger.software/go-mx/svg"
 )
 
 // dotPatternGlowCells is the number of dots per side of the pattern tile of

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 // streamBody runs the stream handler to completion and returns the raw SSE

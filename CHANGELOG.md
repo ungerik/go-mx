@@ -759,6 +759,13 @@ API is still free to change.
 
 ### Changed
 
+- **The module path is `unger.software/go-mx`**, and `unger.software/go-mx/mcp`
+  for the MCP module, instead of `github.com/ungerik/go-mx`. The code stays in
+  the GitHub repository; `unger.software` answers the go command's lookup with
+  a `go-import` tag that points there. Replace `github.com/ungerik/go-mx` with
+  `unger.software/go-mx` in imports and `go.mod`. go-fs and go-enum moved the
+  same way: go-mx requires `unger.software/go-fs` v1.0.0-rc.9, and the tools
+  module runs `unger.software/go-enum` v1.4.0.
 - **`highlight.GoSource` generates the class shortcuts.** The Go source it
   emits builds the block with `html.PreClass("hl", …)` and each token with
   `html.SpanClass("hl-keyword", …)` instead of `html.Pre(html.Class(…), …)`

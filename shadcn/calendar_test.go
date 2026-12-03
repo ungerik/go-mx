@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
 )
 
 func TestCalendar(t *testing.T) {

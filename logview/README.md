@@ -1,5 +1,10 @@
 # logview
 
+> [!IMPORTANT]
+> **New import path: `unger.software/go-mx/logview`**.
+> Earlier commits are `github.com/ungerik/go-mx/logview`. The code stays in this GitHub repository;
+> replace the old path in your imports and `go.mod`.
+
 Streamed log lines rendered as a readable, searchable surface.
 
 Logs are mostly structured JSON today, and a raw JSON line is unreadable at

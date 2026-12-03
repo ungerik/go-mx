@@ -23,7 +23,7 @@ No Node, no bundler, no build step.
 ```bash
 mkdir signin && cd signin
 go mod init example.com/signin
-go get github.com/ungerik/go-mx
+go get unger.software/go-mx
 ```
 
 You now have a Go module that can import go-mx.
@@ -39,8 +39,8 @@ import (
     "context"
     "os"
 
-    "github.com/ungerik/go-mx"
-    "github.com/ungerik/go-mx/shadcn"
+    "unger.software/go-mx"
+    "unger.software/go-mx/shadcn"
 )
 
 func main() {
@@ -76,8 +76,8 @@ import (
     "log"
     "net/http"
 
-    "github.com/ungerik/go-mx/html"
-    "github.com/ungerik/go-mx/shadcn"
+    "unger.software/go-mx/html"
+    "unger.software/go-mx/shadcn"
 )
 
 func main() {
@@ -122,9 +122,9 @@ import (
 
     _ "embed"
 
-    "github.com/ungerik/go-mx"
-    "github.com/ungerik/go-mx/html"
-    "github.com/ungerik/go-mx/shadcn"
+    "unger.software/go-mx"
+    "unger.software/go-mx/html"
+    "unger.software/go-mx/shadcn"
 )
 
 //go:embed theme.css

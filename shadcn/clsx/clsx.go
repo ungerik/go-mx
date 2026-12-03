@@ -4,7 +4,7 @@
 //
 // It does not resolve Tailwind conflicts — compose it with package twmerge for
 // that, the way the shadcn cn helper does. See
-// [github.com/ungerik/go-mx/shadcn.Cn].
+// [unger.software/go-mx/shadcn.Cn].
 package clsx
 
 import (

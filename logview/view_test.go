@@ -4,9 +4,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
-	"github.com/ungerik/go-mx/hx"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
+	"unger.software/go-mx/hx"
 )
 
 func TestViewWiresTheStream(t *testing.T) {

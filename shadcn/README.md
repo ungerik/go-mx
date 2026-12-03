@@ -1,6 +1,11 @@
 # shadcn
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/ungerik/go-mx/shadcn.svg)](https://pkg.go.dev/github.com/ungerik/go-mx/shadcn)
+[![Go Reference](https://pkg.go.dev/badge/unger.software/go-mx/shadcn.svg)](https://pkg.go.dev/unger.software/go-mx/shadcn)
+
+> [!IMPORTANT]
+> **New import path: `unger.software/go-mx/shadcn`**.
+> Earlier commits are `github.com/ungerik/go-mx/shadcn`. The code stays in this GitHub repository;
+> replace the old path in your imports and `go.mod`.
 
 A Go port of [shadcn/ui](https://ui.shadcn.com), built on the go-mx `html`
 primitives. It contains every component of the shadcn/ui registry, the thin
@@ -616,7 +621,7 @@ Toggle, TabsTrigger and ToggleGroupItem all check whether the caller passed
 any `hx-*` attribute (the `hasHX` helper in `component.go`). When one is
 present, the component **skips** its default `onclick` — htmx is in charge.
 The signature is unchanged; opt in by passing `hx.Post(…)` / `hx.Get(…)` /
-`hx.Swap(…)` / `hx.Target(…)` from `github.com/ungerik/go-mx/hx` alongside the
+`hx.Swap(…)` / `hx.Target(…)` from `unger.software/go-mx/hx` alongside the
 other attribs:
 
 ```go

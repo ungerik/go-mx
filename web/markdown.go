@@ -16,7 +16,7 @@ import (
 	"unicode"
 
 	"github.com/domonda/go-errs"
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 // MarkdownPath returns the path of the Markdown alternate of the page at

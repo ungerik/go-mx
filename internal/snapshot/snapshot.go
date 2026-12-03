@@ -28,8 +28,8 @@ import (
 	"strings"
 
 	"github.com/domonda/go-errs"
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
 )
 
 // SourceURL is the GitHub tree URL the note on a snapshot links the example's

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
 )
 
 // streamThroughHX renders comp through withHXAttribs, exercising the

@@ -7,7 +7,7 @@ title: Build a live feed with hx and SSE
 You'll build a page with a text box and a feed. Posting sends the text to the
 server with htmx, without a page reload, and every browser that has the page
 open sees the post appear a moment later, pushed over Server-Sent Events. Along
-the way you'll use the [`hx`](https://pkg.go.dev/github.com/ungerik/go-mx/hx)
+the way you'll use the [`hx`](https://pkg.go.dev/unger.software/go-mx/hx)
 request attributes, stream components with `mx.SSEResponse`, make the stream
 survive a dropped connection, and keep the feed scrolled to its newest post.
 
@@ -24,7 +24,7 @@ survive a dropped connection, and keep the feed scrolled to its newest post.
 ```sh
 mkdir live-feed && cd live-feed
 go mod init example.com/live-feed
-go get github.com/ungerik/go-mx
+go get unger.software/go-mx
 ```
 
 ## Step 2: A page that loads htmx
@@ -42,9 +42,9 @@ import (
     "log"
     "net/http"
 
-    "github.com/ungerik/go-mx"
-    "github.com/ungerik/go-mx/html"
-    "github.com/ungerik/go-mx/hx"
+    "unger.software/go-mx"
+    "unger.software/go-mx/html"
+    "unger.software/go-mx/hx"
 )
 
 func page() *html.Document {
@@ -289,7 +289,7 @@ html.Div(
 
 The inline height and overflow are what make the area scroll on a page without
 a Tailwind build; the `shadcn` classes add the styled scrollbar when there is
-one. Import `"github.com/ungerik/go-mx/shadcn"`.
+one. Import `"unger.software/go-mx/shadcn"`.
 
 The last `Div` is the error sink. Once the `200` is committed a server-side
 failure can only travel as an event, and `sse.SendError` sends it under the name

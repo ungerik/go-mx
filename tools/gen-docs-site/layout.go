@@ -3,12 +3,12 @@ package main
 import (
 	"strings"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/highlight"
-	"github.com/ungerik/go-mx/html"
-	"github.com/ungerik/go-mx/internal/shadcntheme"
-	"github.com/ungerik/go-mx/shadcn"
-	"github.com/ungerik/go-mx/svg"
+	"unger.software/go-mx"
+	"unger.software/go-mx/highlight"
+	"unger.software/go-mx/html"
+	"unger.software/go-mx/internal/shadcntheme"
+	"unger.software/go-mx/shadcn"
+	"unger.software/go-mx/svg"
 )
 
 // navItem is one link of the site navigation.

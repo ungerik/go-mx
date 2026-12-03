@@ -28,7 +28,7 @@ import (
 
 	pretty "github.com/domonda/go-pretty"
 
-	"github.com/ungerik/go-mx/pdf"
+	"unger.software/go-mx/pdf"
 )
 
 var _ pdf.Component = (*Table)(nil)

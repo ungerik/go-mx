@@ -24,7 +24,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 // SwapStyle is the htmx hx-swap style keyword controlling how response content

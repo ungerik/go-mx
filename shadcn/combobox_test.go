@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
 )
 
 // accounts is a small chart of accounts, the kind of list a Combobox is

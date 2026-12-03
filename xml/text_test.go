@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"github.com/ungerik/go-mx/xml"
+	"unger.software/go-mx/xml"
 )
 
 func TestTextEscaping(t *testing.T) {

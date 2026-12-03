@@ -9,8 +9,8 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/web"
+	"unger.software/go-mx"
+	"unger.software/go-mx/web"
 )
 
 func TestAllowAllRobots(t *testing.T) {

@@ -4,8 +4,8 @@ import (
 	"context"
 	"strings"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
 )
 
 // Components turns tokens into a sequence of mx components: a

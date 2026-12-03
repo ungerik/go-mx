@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ungerik/go-mx/html"
+	"unger.software/go-mx/html"
 )
 
 func TestWordRotate(t *testing.T) {

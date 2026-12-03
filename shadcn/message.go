@@ -5,8 +5,8 @@ package shadcn
 import (
 	"fmt"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
 )
 
 // Message is a Go port of shadcn/ui's Message, the layout of one chat turn:

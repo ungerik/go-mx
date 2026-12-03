@@ -30,7 +30,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 // The names [Register] registers the option lists under, for use in

@@ -24,9 +24,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/internal/snapshot"
-	"github.com/ungerik/go-mx/shadcn"
+	"unger.software/go-mx"
+	"unger.software/go-mx/internal/snapshot"
+	"unger.software/go-mx/shadcn"
 )
 
 // AccountingInfo groups a handful of fields into one section so the

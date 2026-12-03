@@ -1,9 +1,9 @@
 package magicui
 
 import (
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
-	"github.com/ungerik/go-mx/shadcn/magicui"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
+	"unger.software/go-mx/shadcn/magicui"
 )
 
 // WordRotateDemo alternates between two words.

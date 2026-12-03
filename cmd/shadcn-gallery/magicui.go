@@ -1,6 +1,6 @@
 package main
 
-import magicuiexamples "github.com/ungerik/go-mx/cmd/shadcn-gallery/examples/magicui"
+import magicuiexamples "unger.software/go-mx/cmd/shadcn-gallery/examples/magicui"
 
 // magicUIGroup is the ComponentDoc.Group of the Magic UI pages.
 const magicUIGroup = "Magic UI"

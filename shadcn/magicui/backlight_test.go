@@ -3,7 +3,7 @@ package magicui
 import (
 	"testing"
 
-	"github.com/ungerik/go-mx/html"
+	"unger.software/go-mx/html"
 )
 
 func TestBacklight(t *testing.T) {

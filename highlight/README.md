@@ -1,6 +1,11 @@
 # highlight
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/ungerik/go-mx/highlight.svg)](https://pkg.go.dev/github.com/ungerik/go-mx/highlight)
+[![Go Reference](https://pkg.go.dev/badge/unger.software/go-mx/highlight.svg)](https://pkg.go.dev/unger.software/go-mx/highlight)
+
+> [!IMPORTANT]
+> **New import path: `unger.software/go-mx/highlight`**.
+> Earlier commits are `github.com/ungerik/go-mx/highlight`. The code stays in this GitHub repository;
+> replace the old path in your imports and `go.mod`.
 
 A Go syntax highlighter for [go-mx](../). It tokenizes Go source with the
 standard-library `go/scanner` (no third-party dependencies) and renders it two
@@ -39,9 +44,9 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/highlight"
-	"github.com/ungerik/go-mx/html"
+	"unger.software/go-mx"
+	"unger.software/go-mx/highlight"
+	"unger.software/go-mx/html"
 )
 
 func main() {
@@ -101,7 +106,7 @@ below has each one.
 ## Usage
 
 ```go
-import "github.com/ungerik/go-mx/highlight"
+import "unger.software/go-mx/highlight"
 
 const src = `func main() { fmt.Println("hi") }`
 ```

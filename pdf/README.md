@@ -1,6 +1,11 @@
 # pdf
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/ungerik/go-mx/pdf.svg)](https://pkg.go.dev/github.com/ungerik/go-mx/pdf)
+[![Go Reference](https://pkg.go.dev/badge/unger.software/go-mx/pdf.svg)](https://pkg.go.dev/unger.software/go-mx/pdf)
+
+> [!IMPORTANT]
+> **New import path: `unger.software/go-mx/pdf`**.
+> Earlier commits are `github.com/ungerik/go-mx/pdf`. The code stays in this GitHub repository;
+> replace the old path in your imports and `go.mod`.
 
 Composable PDF rendering primitives structured like the go-mx
 [`html`](../html) package, but rendering to PDF through a **natively included
@@ -12,7 +17,7 @@ component model, so `pdf` is a normal package of the root module — no separate
 `go.mod`.
 
 ```go
-import "github.com/ungerik/go-mx/pdf"
+import "unger.software/go-mx/pdf"
 
 doc := pdf.NewDocument("Invoice",
     pdf.Font(pdf.Helvetica, pdf.StyleBold, 24),
@@ -30,7 +35,7 @@ err := doc.OutputFile(ctx, "hello.pdf")
 > The previous wrapper around the *external* fpdf dependency lives on in its
 > own repository, [`go-mx-fpdf`](https://github.com/ungerik/go-mx-fpdf), as the
 > byte-for-byte parity baseline of this package. New code should import
-> `github.com/ungerik/go-mx/pdf`.
+> `unger.software/go-mx/pdf`.
 
 ## Relationship to the `html` package
 

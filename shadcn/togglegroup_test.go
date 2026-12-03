@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ungerik/go-mx/hx"
+	"unger.software/go-mx/hx"
 )
 
 func TestToggleGroupSingle(t *testing.T) {

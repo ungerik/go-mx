@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/xml"
+	"unger.software/go-mx"
+	"unger.software/go-mx/xml"
 )
 
 const (

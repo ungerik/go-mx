@@ -5,9 +5,9 @@ import (
 	"math"
 	"strings"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
-	"github.com/ungerik/go-mx/svg"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
+	"unger.software/go-mx/svg"
 )
 
 // SparklesTextColors are the two colors a [SparklesText]'s sparkles are

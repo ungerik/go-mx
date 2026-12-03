@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ungerik/go-mx/html"
+	"unger.software/go-mx/html"
 )
 
 // Page holds the metadata and content of a single web page,

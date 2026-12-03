@@ -1,6 +1,6 @@
 package examples
 
-import "github.com/ungerik/go-mx"
+import "unger.software/go-mx"
 
 // The lucide icons of the chat/AI examples (Marker, Trace, Attachment,
 // CodeBlock, Message, MessageScroller), drawn with navIcon. Circles are

@@ -1,6 +1,6 @@
 package html
 
-import "github.com/ungerik/go-mx"
+import "unger.software/go-mx"
 
 type (
 	// Text is a string rendered as HTML text content with special

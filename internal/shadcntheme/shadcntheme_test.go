@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 func TestHead(t *testing.T) {

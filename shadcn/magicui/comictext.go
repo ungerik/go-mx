@@ -1,8 +1,8 @@
 package magicui
 
 import (
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
 )
 
 // comicTextClasses are the lettering of a [ComicText]: red halftone dots

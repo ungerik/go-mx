@@ -6,7 +6,7 @@ title: Build your first page with html
 
 You'll build a small web page — a navigation bar, a heading, a dynamic list, and
 a login link that changes with state — and serve it over HTTP. Everything is
-written in Go with the [`html`](https://pkg.go.dev/github.com/ungerik/go-mx/html)
+written in Go with the [`html`](https://pkg.go.dev/unger.software/go-mx/html)
 package: no template files, no template language. By the end you'll understand
 how elements, attributes, iteration, and documents fit together.
 
@@ -21,7 +21,7 @@ how elements, attributes, iteration, and documents fit together.
 ```sh
 mkdir hello-mx && cd hello-mx
 go mod init example.com/hello-mx
-go get github.com/ungerik/go-mx
+go get unger.software/go-mx
 ```
 
 The last command adds go-mx to your `go.mod`.
@@ -37,7 +37,7 @@ import (
     "log"
     "net/http"
 
-    "github.com/ungerik/go-mx/html"
+    "unger.software/go-mx/html"
 )
 
 func main() {
@@ -96,8 +96,8 @@ import (
     "net/http"
     "strings"
 
-    "github.com/ungerik/go-mx"
-    "github.com/ungerik/go-mx/html"
+    "unger.software/go-mx"
+    "unger.software/go-mx/html"
 )
 
 func homePage() *html.Document {
@@ -183,7 +183,7 @@ import (
     "strings"
     "testing"
 
-    "github.com/ungerik/go-mx"
+    "unger.software/go-mx"
 )
 
 func TestHomePageHasLoginLink(t *testing.T) {

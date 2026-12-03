@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ungerik/go-mx/pdf"
+	"unger.software/go-mx/pdf"
 )
 
 func TestNewAndAddRow(t *testing.T) {

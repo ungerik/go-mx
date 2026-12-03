@@ -5,7 +5,7 @@
 // gen-docs-site, which renders the documentation site with goldmark and go-mx
 // (go -C tools run ./gen-docs-site -out ../_site) — in a separate nested
 // module. Keeping them here means go-enum, golang.org/x/text, goldmark and
-// their dependency trees are not part of the shipped github.com/ungerik/go-mx
+// their dependency trees are not part of the shipped unger.software/go-mx
 // module that library consumers import. The module is never tagged.
 //
 // Generation is driven by //go:generate directives in the packages that define

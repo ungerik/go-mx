@@ -5,9 +5,9 @@ package magicui
 import (
 	"fmt"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
-	"github.com/ungerik/go-mx/svg"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
+	"unger.software/go-mx/svg"
 )
 
 // The Safari window's geometry in SVG user units, from upstream.

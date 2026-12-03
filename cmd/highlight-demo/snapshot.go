@@ -3,7 +3,7 @@ package main
 import (
 	"net/http"
 
-	"github.com/ungerik/go-mx/internal/snapshot"
+	"unger.software/go-mx/internal/snapshot"
 )
 
 // writeSnapshot writes the demo page in both themes for the documentation

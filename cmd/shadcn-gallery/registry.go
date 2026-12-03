@@ -9,7 +9,7 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 // exampleFS holds the source of every example function so each preview can be

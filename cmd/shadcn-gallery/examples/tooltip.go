@@ -1,8 +1,8 @@
 package examples
 
 import (
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/shadcn"
+	"unger.software/go-mx"
+	"unger.software/go-mx/shadcn"
 )
 
 // TooltipDemo renders an outline button that reveals a tooltip on hover.

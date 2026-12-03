@@ -1,8 +1,8 @@
 package magicui
 
 import (
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/shadcn/magicui"
+	"unger.software/go-mx"
+	"unger.software/go-mx/shadcn/magicui"
 )
 
 // InteractiveHoverButtonDemo is a pill button whose dot floods it on hover

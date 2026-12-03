@@ -7,8 +7,8 @@ import (
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
-	mxmcp "github.com/ungerik/go-mx/mcp"
-	"github.com/ungerik/go-mx/web"
+	mxmcp "unger.software/go-mx/mcp"
+	"unger.software/go-mx/web"
 )
 
 // The site's pages, read-only, next to a tool of the caller's own, served

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ungerik/go-mx/html"
+	"unger.software/go-mx/html"
 )
 
 func TestHeroVideoDialogDefault(t *testing.T) {

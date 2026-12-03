@@ -20,6 +20,6 @@
 //
 //	import (
 //	    "github.com/modelcontextprotocol/go-sdk/mcp"
-//	    mxmcp "github.com/ungerik/go-mx/mcp"
+//	    mxmcp "unger.software/go-mx/mcp"
 //	)
 package mcp

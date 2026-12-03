@@ -15,7 +15,7 @@ See all 41 components rendered live next to their Go source in the
 **[component gallery](../gallery/)** (the Magic UI group).
 
 ```go
-import "github.com/ungerik/go-mx/shadcn/magicui"
+import "unger.software/go-mx/shadcn/magicui"
 
 magicui.Marquee(magicui.MarqueeOptions{PauseOnHover: true},
     html.Span("Go"), html.Span("HTML"), html.Span("CSS"),
@@ -56,7 +56,7 @@ The component reference lives in the package README, next to the code:
   randomness, ids, and accessibility.
 - **[Not yet ported](https://github.com/ungerik/go-mx/blob/main/shadcn/TODOS.md#magic-ui-magicui)**:
   the components that need a script or a third-party library.
-- **[Full API on pkg.go.dev](https://pkg.go.dev/github.com/ungerik/go-mx/shadcn/magicui)**
+- **[Full API on pkg.go.dev](https://pkg.go.dev/unger.software/go-mx/shadcn/magicui)**
 
 ## Explanation
 

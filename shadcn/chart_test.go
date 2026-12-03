@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 // chartSample is upstream's example data: desktop and mobile visitors per

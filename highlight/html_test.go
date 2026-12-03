@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 // render renders a component with a non-indenting CheckedWriter and fails the

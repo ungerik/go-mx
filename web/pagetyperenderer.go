@@ -5,8 +5,8 @@ import (
 
 	"github.com/domonda/go-errs"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
 )
 
 var _ PageRenderer = &PageTypeRenderer{}

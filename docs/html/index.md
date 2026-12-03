@@ -11,7 +11,7 @@ compose into a tree that renders to escaped, validated HTML — no templates, no
 separate template language.
 
 ```go
-import "github.com/ungerik/go-mx/html"
+import "unger.software/go-mx/html"
 
 html.Div(html.Class("card"),
     html.H2("Hello, go-mx"),
@@ -52,7 +52,7 @@ can't drift:
   — elements, attributes (free values, booleans, keyword enums, events,
   `data-*`), text and escaping, conditionals, documents and serving, forms, and
   the `Attr`/`Elem` naming conventions.
-- **[Full API on pkg.go.dev](https://pkg.go.dev/github.com/ungerik/go-mx/html)**
+- **[Full API on pkg.go.dev](https://pkg.go.dev/unger.software/go-mx/html)**
 
 ## Explanation
 

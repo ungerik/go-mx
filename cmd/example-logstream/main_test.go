@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/logview"
+	"unger.software/go-mx"
+	"unger.software/go-mx/logview"
 )
 
 // collect reads the raw wire bytes of a stream until want frames have arrived,

@@ -3,8 +3,8 @@ package magicui
 import (
 	"time"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
 )
 
 // BorderBeamOptions configures a [BorderBeam]. The zero value is upstream's

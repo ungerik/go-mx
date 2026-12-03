@@ -1,6 +1,6 @@
 package xml
 
-import "github.com/ungerik/go-mx"
+import "unger.software/go-mx"
 
 type (
 	// Text is a string rendered as XML character data with the special

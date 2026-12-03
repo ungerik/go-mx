@@ -5,8 +5,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
 )
 
 // WarpBackgroundOptions configures a [WarpBackground]. The zero value is

@@ -1,8 +1,8 @@
 package magicui
 
 import (
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/shadcn/magicui"
+	"unger.software/go-mx"
+	"unger.software/go-mx/shadcn/magicui"
 )
 
 // RainbowButtonDemo is the default rainbow button.

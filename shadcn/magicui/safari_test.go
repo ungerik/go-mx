@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 func TestSafari(t *testing.T) {

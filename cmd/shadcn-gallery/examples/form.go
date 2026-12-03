@@ -1,9 +1,9 @@
 package examples
 
 import (
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
-	"github.com/ungerik/go-mx/shadcn"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
+	"unger.software/go-mx/shadcn"
 )
 
 // FormDemo renders a form with a labeled input, description text, and a submit button.

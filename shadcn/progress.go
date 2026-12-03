@@ -3,8 +3,8 @@ package shadcn
 import (
 	"strconv"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
 )
 
 // Progress renders a shadcn/ui progress bar as a track <div role="progressbar">

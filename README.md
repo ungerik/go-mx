@@ -1,9 +1,14 @@
 # go-mx
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/ungerik/go-mx.svg)](https://pkg.go.dev/github.com/ungerik/go-mx)
-[![Go Report Card](https://goreportcard.com/badge/github.com/ungerik/go-mx)](https://goreportcard.com/report/github.com/ungerik/go-mx)
+[![Go Reference](https://pkg.go.dev/badge/unger.software/go-mx.svg)](https://pkg.go.dev/unger.software/go-mx)
+[![Go Report Card](https://goreportcard.com/badge/unger.software/go-mx)](https://goreportcard.com/report/unger.software/go-mx)
 [![Go version](https://img.shields.io/github/go-mod/go-version/ungerik/go-mx)](go.mod)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+> [!IMPORTANT]
+> **New import path: `unger.software/go-mx`**.
+> Earlier commits are `github.com/ungerik/go-mx`. The code stays in this GitHub repository;
+> replace the old path in your imports and `go.mod`.
 
 go-mx builds HTML in Go. Every HTML element is a Go function call, and calls
 compose into a tree of components. Rendering walks the tree and writes HTML,
@@ -35,7 +40,7 @@ see [docs/why-go-mx.md](docs/why-go-mx.md).
   reference and design notes.
 - **[`shadcn/magicui` package](shadcn/magicui/README.md)** — the Magic UI port:
   animated components and effects on shadcn's tokens, driven by CSS alone.
-- **[API reference](https://pkg.go.dev/github.com/ungerik/go-mx)** on pkg.go.dev.
+- **[API reference](https://pkg.go.dev/unger.software/go-mx)** on pkg.go.dev.
 - **[CHANGELOG.md](CHANGELOG.md)** — what changed. Nothing is tagged yet, so
   everything is still under `Unreleased` and the API is free to change.
 - **[TODOS.md](TODOS.md)** — deferred work by area and priority (the
@@ -46,7 +51,7 @@ see [docs/why-go-mx.md](docs/why-go-mx.md).
 ## Install
 
 ```sh
-go get github.com/ungerik/go-mx
+go get unger.software/go-mx
 ```
 
 Requires Go 1.27 or newer.
@@ -59,7 +64,7 @@ package main
 import (
 	"fmt"
 
-	. "github.com/ungerik/go-mx/html"
+	. "unger.software/go-mx/html"
 )
 
 func main() {
@@ -209,8 +214,8 @@ your record store, in one call:
 ```go
 import (
     "net/http"
-    "github.com/ungerik/go-mx"
-    "github.com/ungerik/go-mx/shadcn"
+    "unger.software/go-mx"
+    "unger.software/go-mx/shadcn"
 )
 
 mux := http.NewServeMux()

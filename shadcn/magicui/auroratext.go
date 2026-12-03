@@ -3,8 +3,8 @@ package magicui
 import (
 	"strings"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
 )
 
 // AuroraTextOptions configures an [AuroraText]. The zero value is

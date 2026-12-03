@@ -62,7 +62,7 @@ not look in the Go module cache where the components' class names live.
        "path/filepath"
        "strings"
 
-       "github.com/ungerik/go-mx/shadcn/magicui"
+       "unger.software/go-mx/shadcn/magicui"
    )
 
    func main() {
@@ -70,7 +70,7 @@ not look in the Go module cache where the components' class names live.
        if err != nil {
            log.Fatal(err)
        }
-       dir, err := exec.Command("go", "list", "-m", "-f", "{{.Dir}}", "github.com/ungerik/go-mx").Output()
+       dir, err := exec.Command("go", "list", "-m", "-f", "{{.Dir}}", "unger.software/go-mx").Output()
        if err != nil {
            log.Fatal(err)
        }

@@ -1,10 +1,10 @@
 package magicui
 
 import (
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
-	"github.com/ungerik/go-mx/shadcn/magicui"
-	"github.com/ungerik/go-mx/svg"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
+	"unger.software/go-mx/shadcn/magicui"
+	"unger.software/go-mx/svg"
 )
 
 // BacklightImage is a colorful photo glowing in its own colors.

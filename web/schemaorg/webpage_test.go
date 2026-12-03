@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ungerik/go-mx/web/schemaorg"
+	"unger.software/go-mx/web/schemaorg"
 )
 
 func TestWebPage(t *testing.T) {

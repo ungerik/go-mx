@@ -8,7 +8,7 @@ A page is read by more than browsers. Search engines want a canonical URL and
 the page's translations; AI agents do better with Markdown than with layout and
 scripts, and look for an `llms.txt` index or an MCP endpoint; rich results need
 schema.org structured data. go-mx derives all of that from the same
-[`web.Site`](https://pkg.go.dev/github.com/ungerik/go-mx/web) and its pages, so
+[`web.Site`](https://pkg.go.dev/unger.software/go-mx/web) and its pages, so
 every surface publishes the same facts.
 
 **One rule decides what is public:** `Page.Indexable()` — published, not

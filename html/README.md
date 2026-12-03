@@ -1,6 +1,11 @@
 # html
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/ungerik/go-mx/html.svg)](https://pkg.go.dev/github.com/ungerik/go-mx/html)
+[![Go Reference](https://pkg.go.dev/badge/unger.software/go-mx/html.svg)](https://pkg.go.dev/unger.software/go-mx/html)
+
+> [!IMPORTANT]
+> **New import path: `unger.software/go-mx/html`**.
+> Earlier commits are `github.com/ungerik/go-mx/html`. The code stays in this GitHub repository;
+> replace the old path in your imports and `go.mod`.
 
 Maps HTML5 elements and attributes to go-mx: every element is a function
 returning a `*mx.Element` (`Div`, `Span`, `Img`, …) and every attribute is a
@@ -9,7 +14,7 @@ is ordinary Go, so it composes, refactors, and type-checks with the rest of your
 code — no templates and no separate template language.
 
 ```go
-import "github.com/ungerik/go-mx/html"
+import "unger.software/go-mx/html"
 
 html.Div(html.Class("card"),
     html.H2("Hello, go-mx"),
@@ -23,7 +28,7 @@ task recipes see:
 
 - **[Tutorial](../docs/html/tutorial.md)** — build and serve your first page.
 - **[How-to guides](../docs/html/how-to.md)** — focused recipes for common tasks.
-- **[Full API on pkg.go.dev](https://pkg.go.dev/github.com/ungerik/go-mx/html)**
+- **[Full API on pkg.go.dev](https://pkg.go.dev/unger.software/go-mx/html)**
 
 ## Contents
 
@@ -54,7 +59,7 @@ task recipes see:
 ## Relationship to the `mx` package
 
 `html` is a thin, HTML-flavored vocabulary over the root
-[`mx`](https://pkg.go.dev/github.com/ungerik/go-mx) package. `mx` owns the core
+[`mx`](https://pkg.go.dev/unger.software/go-mx) package. `mx` owns the core
 abstractions; `html` names the HTML5 elements and attributes that build on them.
 
 | `mx` abstraction | What it is                                |
@@ -668,7 +673,7 @@ error at render time:
 
 A build-time problem is therefore never lost — it surfaces the first time the
 affected subtree is rendered. See the
-[`mx` package docs](https://pkg.go.dev/github.com/ungerik/go-mx#hdr-Deferred_errors)
+[`mx` package docs](https://pkg.go.dev/unger.software/go-mx#hdr-Deferred_errors)
 for the full rationale.
 
 ## Online sources

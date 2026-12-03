@@ -1,4 +1,4 @@
-module github.com/ungerik/go-mx
+module unger.software/go-mx
 
 go 1.27.0
 
@@ -7,7 +7,7 @@ require (
 	github.com/domonda/go-errs v1.3.1
 	github.com/domonda/go-pretty v1.0.0
 	github.com/stretchr/testify v1.12.1
-	github.com/ungerik/go-fs v1.0.0-rc.8
+	unger.software/go-fs v1.0.0-rc.9
 )
 
 require (

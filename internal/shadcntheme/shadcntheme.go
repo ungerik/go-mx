@@ -15,8 +15,8 @@ import (
 	_ "embed"
 	"strings"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
 )
 
 // CSS is the shadcn/ui new-york-v4 globals.css, the Tailwind v4 input that

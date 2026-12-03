@@ -27,7 +27,7 @@ import (
 	_ "time/tzdata"
 	"uuid"
 
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 type colorEnum string

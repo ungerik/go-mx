@@ -1,13 +1,18 @@
 # svg
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/ungerik/go-mx/svg.svg)](https://pkg.go.dev/github.com/ungerik/go-mx/svg)
+[![Go Reference](https://pkg.go.dev/badge/unger.software/go-mx/svg.svg)](https://pkg.go.dev/unger.software/go-mx/svg)
+
+> [!IMPORTANT]
+> **New import path: `unger.software/go-mx/svg`**.
+> Earlier commits are `github.com/ungerik/go-mx/svg`. The code stays in this GitHub repository;
+> replace the old path in your imports and `go.mod`.
 
 Maps SVG elements and attributes to go-mx the same way the [`html`](../html)
 package maps HTML: every element is a function returning a `*mx.Element`, and
 every attribute is a function returning an `mx.Attrib`.
 
 ```go
-import "github.com/ungerik/go-mx/svg"
+import "unger.software/go-mx/svg"
 
 doc := svg.Root(
     svg.ViewBox(0, 0, 100, 100),

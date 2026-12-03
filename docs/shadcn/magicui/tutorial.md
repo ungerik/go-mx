@@ -26,7 +26,7 @@ No Node, no bundler, no build step. If you have done the
 ```bash
 mkdir hero && cd hero
 go mod init example.com/hero
-go get github.com/ungerik/go-mx
+go get unger.software/go-mx
 ```
 
 `shadcn/magicui` is a package of the go-mx module, so this one `go get` brings
@@ -43,9 +43,9 @@ import (
     "context"
     "os"
 
-    "github.com/ungerik/go-mx"
-    "github.com/ungerik/go-mx/html"
-    "github.com/ungerik/go-mx/shadcn/magicui"
+    "unger.software/go-mx"
+    "unger.software/go-mx/html"
+    "unger.software/go-mx/shadcn/magicui"
 )
 
 func main() {
@@ -106,9 +106,9 @@ import (
 
     _ "embed"
 
-    "github.com/ungerik/go-mx"
-    "github.com/ungerik/go-mx/html"
-    "github.com/ungerik/go-mx/shadcn/magicui"
+    "unger.software/go-mx"
+    "unger.software/go-mx/html"
+    "unger.software/go-mx/shadcn/magicui"
 )
 
 //go:embed theme.css

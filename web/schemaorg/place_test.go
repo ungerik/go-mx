@@ -3,7 +3,7 @@ package schemaorg_test
 import (
 	"testing"
 
-	"github.com/ungerik/go-mx/web/schemaorg"
+	"unger.software/go-mx/web/schemaorg"
 )
 
 func TestPlace(t *testing.T) {

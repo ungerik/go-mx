@@ -4,7 +4,7 @@ import (
 	"math/rand/v2"
 	"time"
 
-	"github.com/ungerik/go-mx/internal/snapshot"
+	"unger.software/go-mx/internal/snapshot"
 )
 
 // snapshotLines is how many generated lines the static snapshot shows, enough

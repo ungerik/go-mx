@@ -3,7 +3,7 @@ package hx
 import (
 	"strings"
 
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 // SSEConnect opens an SSE connection to url. The events of that connection are

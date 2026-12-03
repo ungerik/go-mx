@@ -5,7 +5,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 // xmlEscaper replaces the five characters with predefined XML entity references.

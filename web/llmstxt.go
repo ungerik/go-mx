@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 // LLMsTxtPath is the path an llms.txt file is served from, at the root of the

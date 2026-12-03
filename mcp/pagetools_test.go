@@ -15,9 +15,9 @@ import (
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/require"
 
-	"github.com/ungerik/go-mx"
-	mxmcp "github.com/ungerik/go-mx/mcp"
-	"github.com/ungerik/go-mx/web"
+	"unger.software/go-mx"
+	mxmcp "unger.software/go-mx/mcp"
+	"unger.software/go-mx/web"
 )
 
 var (

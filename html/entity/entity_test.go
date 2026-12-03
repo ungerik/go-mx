@@ -4,8 +4,8 @@ import (
 	"context"
 	"os"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html/entity"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html/entity"
 )
 
 func Example() {

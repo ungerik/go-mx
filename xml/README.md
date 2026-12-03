@@ -1,6 +1,11 @@
 # xml
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/ungerik/go-mx/xml.svg)](https://pkg.go.dev/github.com/ungerik/go-mx/xml)
+[![Go Reference](https://pkg.go.dev/badge/unger.software/go-mx/xml.svg)](https://pkg.go.dev/unger.software/go-mx/xml)
+
+> [!IMPORTANT]
+> **New import path: `unger.software/go-mx/xml`**.
+> Earlier commits are `github.com/ungerik/go-mx/xml`. The code stays in this GitHub repository;
+> replace the old path in your imports and `go.mod`.
 
 Builds XML markup with the same component model as the [`html`](../html) and
 [`svg`](../svg) packages — but because XML has no fixed vocabulary, elements and
@@ -10,7 +15,7 @@ comments, CDATA sections, processing instructions, the XML declaration and
 document type declarations.
 
 ```go
-import "github.com/ungerik/go-mx/xml"
+import "unger.software/go-mx/xml"
 
 doc := xml.NewDocument(
     xml.Element("note",
@@ -35,7 +40,7 @@ doc := xml.NewDocument(
 ## Relationship to the `mx` package
 
 `xml` is a thin, XML-flavored vocabulary over the root
-[`mx`](https://pkg.go.dev/github.com/ungerik/go-mx) package, which owns the core
+[`mx`](https://pkg.go.dev/unger.software/go-mx) package, which owns the core
 abstractions (`Component`, `Element`, `Attrib`, `Writer`). The `mx.Writer`
 already knows how to emit comments and CDATA sections, and its `CheckedWriter`
 escapes text and attribute values, balances tags and validates CDATA — this
@@ -90,7 +95,7 @@ decimals, never scientific notation, so `Attrib("w", 100)`, `Attrib("ratio", 0.5
 and `Attrib("id", "x1")` all work.
 
 To pass a dynamic set of attributes, build an `Attribs` (an alias for
-[`mx.Attribs`](https://pkg.go.dev/github.com/ungerik/go-mx#Attribs), a
+[`mx.Attribs`](https://pkg.go.dev/unger.software/go-mx#Attribs), a
 `map[string]any` of name to value) and hand it to an element like any other
 argument; it renders sorted, with `id` first and `class` second.
 

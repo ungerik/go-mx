@@ -3,8 +3,8 @@ package magicui
 import (
 	"fmt"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/svg"
+	"unger.software/go-mx"
+	"unger.software/go-mx/svg"
 )
 
 // GridPatternOptions configures a [GridPattern]. The zero value is

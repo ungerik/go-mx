@@ -12,8 +12,8 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
-	"github.com/ungerik/go-fs"
-	"github.com/ungerik/go-mx/web"
+	"unger.software/go-fs"
+	"unger.software/go-mx/web"
 )
 
 // A named pipe or a socket with a page extension is skipped without the

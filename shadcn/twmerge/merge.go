@@ -8,7 +8,7 @@
 // merge.go, classmap.go, validators.go, parse.go and defaultconfig.go.
 //
 // twmerge is the merge half of the shadcn cn helper; the flatten half is
-// package clsx. See [github.com/ungerik/go-mx/shadcn.Cn].
+// package clsx. See [unger.software/go-mx/shadcn.Cn].
 package twmerge
 
 // The tailwind-merge conflict-resolution algorithm, ported from

@@ -11,7 +11,7 @@ import (
 
 	"github.com/domonda/go-errs"
 
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 // DOCTYPE is the HTML5 document type declaration `<!DOCTYPE html>` that

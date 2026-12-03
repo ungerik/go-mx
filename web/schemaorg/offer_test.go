@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
-	"github.com/ungerik/go-mx/web/schemaorg"
+	"unger.software/go-mx/web/schemaorg"
 )
 
 func TestOffer(t *testing.T) {

@@ -1,6 +1,11 @@
 # pdftable
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/ungerik/go-mx/pdf/pdftable.svg)](https://pkg.go.dev/github.com/ungerik/go-mx/pdf/pdftable)
+[![Go Reference](https://pkg.go.dev/badge/unger.software/go-mx/pdf/pdftable.svg)](https://pkg.go.dev/unger.software/go-mx/pdf/pdftable)
+
+> [!IMPORTANT]
+> **New import path: `unger.software/go-mx/pdf/pdftable`**.
+> Earlier commits are `github.com/ungerik/go-mx/pdf/pdftable`. The code stays in this GitHub repository;
+> replace the old path in your imports and `go.mod`.
 
 Data tables for the go-mx [`pdf`](../) package: measured columns,
 wrapped and aligned cell text, styled header rows, grid rules, and automatic
@@ -8,8 +13,8 @@ page breaks between rows with the header repeated on every page.
 
 ```go
 import (
-    "github.com/ungerik/go-mx/pdf"
-    "github.com/ungerik/go-mx/pdf/pdftable"
+    "unger.software/go-mx/pdf"
+    "unger.software/go-mx/pdf/pdftable"
 )
 
 table := pdftable.New(

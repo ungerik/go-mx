@@ -5,8 +5,8 @@ package magicui
 import (
 	"fmt"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/svg"
+	"unger.software/go-mx"
+	"unger.software/go-mx/svg"
 )
 
 // StripedPatternDirection is the direction the stripes of a

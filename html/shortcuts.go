@@ -9,7 +9,7 @@ package html
 import (
 	"strings"
 
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 // MetaCharset is a <meta charset="..."> declaring the document character

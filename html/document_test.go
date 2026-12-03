@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 // TestDocumentMetaPropertyOpenGraph guards that Document.MetaProperty renders

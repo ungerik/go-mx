@@ -29,7 +29,7 @@
 // [OneMonokaiTheme], load a VS Code color theme with [ParseVSCodeTheme] or
 // [LoadVSCodeTheme], or build your own.
 //
-//	import "github.com/ungerik/go-mx/highlight"
+//	import "unger.software/go-mx/highlight"
 //
 //	block := highlight.Component(src)             // *mx.Element: <pre><code>…</code></pre>
 //	code  := highlight.GoSource(src)              // string: html.PreClass(...) Go source

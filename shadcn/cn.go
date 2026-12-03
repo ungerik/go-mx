@@ -13,8 +13,8 @@
 package shadcn
 
 import (
-	"github.com/ungerik/go-mx/shadcn/clsx"
-	"github.com/ungerik/go-mx/shadcn/twmerge"
+	"unger.software/go-mx/shadcn/clsx"
+	"unger.software/go-mx/shadcn/twmerge"
 )
 
 // Cn is a Go port of the shadcn/ui cn helper: it flattens its arguments with
