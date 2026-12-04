@@ -4,7 +4,7 @@ title: hx and streaming how-to guides
 
 # `hx` and streaming how-to guides
 
-Task-oriented recipes for the [`hx`](https://pkg.go.dev/github.com/ungerik/go-mx/hx)
+Task-oriented recipes for the [`hx`](https://pkg.go.dev/unger.software/go-mx/hx)
 package and for streaming components with `mx.SSEResponse`. Each one assumes
 you can build elements with `html`; for a guided start, do the
 **[tutorial](tutorial.html)**.

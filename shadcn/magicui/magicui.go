@@ -14,9 +14,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/shadcn"
-	"github.com/ungerik/go-mx/svg"
+	"unger.software/go-mx"
+	"unger.software/go-mx/shadcn"
+	"unger.software/go-mx/svg"
 )
 
 // UpstreamCommit is the magicuidesign/magicui commit the components and
@@ -37,7 +37,7 @@ var cssFiles embed.FS
 var CSS = assembleCSS()
 
 const cssHeader = `/*
- * Magic UI animations for github.com/ungerik/go-mx/shadcn/magicui.
+ * Magic UI animations for unger.software/go-mx/shadcn/magicui.
  * Transcribed from magicuidesign/magicui at ` + UpstreamCommit + `
  * (MIT License, see THIRD-PARTY-LICENSES.md), with the motion-library
  * animations re-expressed as CSS. Add it to the Tailwind CSS input of the

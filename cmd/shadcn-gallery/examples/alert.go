@@ -1,8 +1,8 @@
 package examples
 
 import (
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/shadcn"
+	"unger.software/go-mx"
+	"unger.software/go-mx/shadcn"
 )
 
 // AlertDefault renders a default alert with a title and description.

@@ -4,7 +4,7 @@ import (
 	"context"
 	"text/template"
 
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 var _ mx.Component = Template{}

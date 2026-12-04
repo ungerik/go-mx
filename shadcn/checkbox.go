@@ -1,8 +1,8 @@
 package shadcn
 
 import (
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
 )
 
 // checkboxCheckURL is the lucide check icon as a URL-encoded inline-SVG data

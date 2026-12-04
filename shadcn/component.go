@@ -4,7 +4,7 @@ import (
 	"context"
 	"strings"
 
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 // StyleSlot completes a shadcn component element. It merges the component's
@@ -81,7 +81,7 @@ func boolStr(b bool) string {
 // with "hx-"). Stateful components in this package (Toggle, TabsTrigger,
 // ToggleGroupItem) use it to skip the default inline onclick when the caller
 // wired htmx, so that hx.Post/hx.Get drives the interaction instead. Same
-// API for both paths: pass htmx attribs from the github.com/ungerik/go-mx/hx
+// API for both paths: pass htmx attribs from the unger.software/go-mx/hx
 // package alongside the other attribs.
 func hasHX(e *mx.Element) bool {
 	for _, a := range e.Attribs {

@@ -3,7 +3,7 @@ package logview
 import (
 	"cmp"
 
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 // Defaults of the zero [Config].

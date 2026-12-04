@@ -19,8 +19,8 @@ import (
 	"github.com/domonda/go-errs"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/ungerik/go-mx/html"
-	"github.com/ungerik/go-mx/web"
+	"unger.software/go-mx/html"
+	"unger.software/go-mx/web"
 )
 
 const (

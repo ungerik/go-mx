@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ungerik/go-mx/pdf"
-	"github.com/ungerik/go-mx/svg"
+	"unger.software/go-mx/pdf"
+	"unger.software/go-mx/svg"
 )
 
 var updateGolden = flag.Bool("update", false, "update the golden reference PDF in testdata/")

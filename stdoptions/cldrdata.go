@@ -2,7 +2,7 @@
 
 package stdoptions
 
-import "github.com/ungerik/go-mx"
+import "unger.software/go-mx"
 
 // CLDRRelease is the cldr-json release tag the option lists were generated from.
 const CLDRRelease = "49.0.0"

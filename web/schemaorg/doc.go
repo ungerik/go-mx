@@ -5,7 +5,7 @@
 //
 // Every type is a plain struct that encoding/json marshals into its JSON-LD
 // form, so the package has no rendering code of its own. Embed a value into a
-// page with html.JSONLD from github.com/ungerik/go-mx/html:
+// page with html.JSONLD from unger.software/go-mx/html:
 //
 //	org := schemaorg.NewOrganization("Example Inc.")
 //	org.URL = "https://example.com/"

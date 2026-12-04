@@ -3,8 +3,8 @@ package magicui
 import (
 	"strconv"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
 )
 
 // RippleOptions configures a [Ripple]. The zero value is upstream's

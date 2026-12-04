@@ -1,8 +1,8 @@
 package examples
 
 import (
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/shadcn"
+	"unger.software/go-mx"
+	"unger.software/go-mx/shadcn"
 )
 
 // MenubarDemo renders a menubar with File, Edit, and View menus containing items, shortcuts, and checkbox items.

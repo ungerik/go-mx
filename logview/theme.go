@@ -7,8 +7,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
 )
 
 // Class is the kind of a styled span in a rendered log line. The markup a

@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"net/http"
 
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 // Serve starts an HTTP server on addr that renders component as the HTML

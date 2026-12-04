@@ -1,8 +1,8 @@
 package shadcn
 
 import (
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/svg"
+	"unger.software/go-mx"
+	"unger.software/go-mx/svg"
 )
 
 // Spinner renders a spinning loading indicator — the lucide loader-circle

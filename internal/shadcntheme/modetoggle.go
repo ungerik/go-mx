@@ -1,10 +1,10 @@
 package shadcntheme
 
 import (
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
-	"github.com/ungerik/go-mx/shadcn"
-	"github.com/ungerik/go-mx/svg"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
+	"unger.software/go-mx/shadcn"
+	"unger.software/go-mx/svg"
 )
 
 // ModeToggle is the light/dark switch of a demo page, shadcn/ui's mode

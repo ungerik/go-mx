@@ -1,6 +1,6 @@
 package doc
 
-import "github.com/ungerik/go-mx"
+import "unger.software/go-mx"
 
 // Paragraph is a block of document content identified by ID and holding its
 // content as a single child Component.

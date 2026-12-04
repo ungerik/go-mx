@@ -21,7 +21,7 @@ import (
 
 	"github.com/domonda/go-errs"
 
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 // FieldDecider is the plain-HTML implementation of [mx.FieldDecider].

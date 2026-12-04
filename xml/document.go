@@ -5,7 +5,7 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 // Document is a [mx.Component] for a complete XML document: an optional XML

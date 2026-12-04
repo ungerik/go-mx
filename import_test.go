@@ -29,39 +29,39 @@ func TestImportInvariant(t *testing.T) {
 		forbidden []string
 	}{
 		{
-			pkg: "github.com/ungerik/go-mx",
+			pkg: "unger.software/go-mx",
 			forbidden: []string{
-				"github.com/ungerik/go-mx/html",
-				"github.com/ungerik/go-mx/hx",
-				"github.com/ungerik/go-mx/shadcn",
-				"github.com/ungerik/go-mx/logview",
+				"unger.software/go-mx/html",
+				"unger.software/go-mx/hx",
+				"unger.software/go-mx/shadcn",
+				"unger.software/go-mx/logview",
 			},
 		},
 		{
-			pkg: "github.com/ungerik/go-mx/html",
+			pkg: "unger.software/go-mx/html",
 			forbidden: []string{
-				"github.com/ungerik/go-mx/hx",
-				"github.com/ungerik/go-mx/shadcn",
-				"github.com/ungerik/go-mx/logview",
+				"unger.software/go-mx/hx",
+				"unger.software/go-mx/shadcn",
+				"unger.software/go-mx/logview",
 			},
 		},
 		{
-			pkg: "github.com/ungerik/go-mx/hx",
+			pkg: "unger.software/go-mx/hx",
 			forbidden: []string{
-				"github.com/ungerik/go-mx/shadcn",
-				"github.com/ungerik/go-mx/logview",
+				"unger.software/go-mx/shadcn",
+				"unger.software/go-mx/logview",
 			},
 		},
 		{
-			pkg: "github.com/ungerik/go-mx/shadcn",
+			pkg: "unger.software/go-mx/shadcn",
 			forbidden: []string{
-				"github.com/ungerik/go-mx/logview",
-				"github.com/ungerik/go-mx/shadcn/magicui",
+				"unger.software/go-mx/logview",
+				"unger.software/go-mx/shadcn/magicui",
 			},
 		},
 		{
-			pkg:       "github.com/ungerik/go-mx/highlight",
-			forbidden: []string{"github.com/ungerik/go-mx/logview"},
+			pkg:       "unger.software/go-mx/highlight",
+			forbidden: []string{"unger.software/go-mx/logview"},
 		},
 	}
 

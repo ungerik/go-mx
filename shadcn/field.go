@@ -5,9 +5,9 @@ package shadcn
 import (
 	"fmt"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
-	"github.com/ungerik/go-mx/shadcn/cva"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
+	"unger.software/go-mx/shadcn/cva"
 )
 
 // Field is a Go port of shadcn/ui's Field, the form-field layout system that

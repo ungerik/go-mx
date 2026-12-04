@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
-	"github.com/ungerik/go-mx/hx"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
+	"unger.software/go-mx/hx"
 )
 
 // FieldDecider is the Tailwind/shadcn layer of the layered form

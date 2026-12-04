@@ -3,7 +3,7 @@ package xml
 import (
 	"iter"
 
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 // If renders comps when cond is true and nothing otherwise. Call the Else method

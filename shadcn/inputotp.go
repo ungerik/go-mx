@@ -3,8 +3,8 @@ package shadcn
 import (
 	"strconv"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
 )
 
 // inputOTPScript is the once-emitted client functions that drive segmented

@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/svg"
+	"unger.software/go-mx"
+	"unger.software/go-mx/svg"
 )
 
 // svgGoldenCell frames one SVG scene for visual judgement: a thin silver

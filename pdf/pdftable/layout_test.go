@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/ungerik/go-mx/pdf"
+	"unger.software/go-mx/pdf"
 )
 
 const widthEps = 1e-9

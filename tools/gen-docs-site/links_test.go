@@ -70,7 +70,7 @@ func TestResolve(t *testing.T) {
 		{"README.md", "TODOS.md", repoURL + "blob/main/TODOS.md"},
 		{"README.md", "/html/element.go", repoURL + "blob/main/html/element.go"},
 		// Kept as written.
-		{"README.md", "https://pkg.go.dev/github.com/ungerik/go-mx", "https://pkg.go.dev/github.com/ungerik/go-mx"},
+		{"README.md", "https://pkg.go.dev/unger.software/go-mx", "https://pkg.go.dev/unger.software/go-mx"},
 		{"README.md", "https://github.com/ungerik/go-mx/blob/main/html/element.go", "https://github.com/ungerik/go-mx/blob/main/html/element.go"},
 		{"README.md", "#install", "#install"},
 		{"README.md", "mailto:x@example.com", "mailto:x@example.com"},

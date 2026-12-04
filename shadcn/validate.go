@@ -3,7 +3,7 @@ package shadcn
 import (
 	"github.com/domonda/go-errs"
 
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 // PanicOnInvalidID controls how [validateID] reports an invalid id.

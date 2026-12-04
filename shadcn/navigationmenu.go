@@ -1,9 +1,9 @@
 package shadcn
 
 import (
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
-	"github.com/ungerik/go-mx/svg"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
+	"unger.software/go-mx/svg"
 )
 
 // navigationMenuTriggerClasses is shadcn/ui's NavigationMenuTrigger class set

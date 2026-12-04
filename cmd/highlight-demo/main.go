@@ -1,5 +1,5 @@
 // Command highlight-demo serves a single page that dogfoods the
-// [github.com/ungerik/go-mx/highlight] package.
+// [unger.software/go-mx/highlight] package.
 //
 // It highlights a sample Go file two ways and shows both, side by side:
 //
@@ -23,10 +23,10 @@ import (
 	"log"
 	"net/http"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/highlight"
-	"github.com/ungerik/go-mx/html"
-	"github.com/ungerik/go-mx/internal/snapshot"
+	"unger.software/go-mx"
+	"unger.software/go-mx/highlight"
+	"unger.software/go-mx/html"
+	"unger.software/go-mx/internal/snapshot"
 )
 
 // sample is the Go source highlighted on the demo page.

@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ungerik/go-mx/shadcn/twmerge"
+	"unger.software/go-mx/shadcn/twmerge"
 )
 
 // TestNew exercises the resolver against cases derived from

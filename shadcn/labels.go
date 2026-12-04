@@ -5,7 +5,7 @@ import (
 	"context"
 	"strings"
 
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 // Labels holds every user-visible string that a component of this package

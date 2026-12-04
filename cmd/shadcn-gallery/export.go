@@ -6,9 +6,9 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/cmd/shadcn-gallery/examples"
-	"github.com/ungerik/go-mx/html"
+	"unger.software/go-mx"
+	"unger.software/go-mx/cmd/shadcn-gallery/examples"
+	"unger.software/go-mx/html"
 )
 
 // writeStatic renders the whole gallery to dir as static HTML files — the same

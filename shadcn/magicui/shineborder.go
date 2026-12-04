@@ -4,8 +4,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
 )
 
 // ShineBorderOptions configures a [ShineBorder]. The zero value is

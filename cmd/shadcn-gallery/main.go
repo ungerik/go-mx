@@ -29,8 +29,8 @@ import (
 	"log"
 	"net/http"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/cmd/shadcn-gallery/examples"
+	"unger.software/go-mx"
+	"unger.software/go-mx/cmd/shadcn-gallery/examples"
 )
 
 // docs is the ordered component catalog: the shadcn/ui pages, alphabetical

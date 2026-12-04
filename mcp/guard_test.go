@@ -15,7 +15,7 @@ import (
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/require"
 
-	mxmcp "github.com/ungerik/go-mx/mcp"
+	mxmcp "unger.software/go-mx/mcp"
 )
 
 // echoHandler responds with the request body it reads.

@@ -7,11 +7,13 @@ Versions use the Go module scheme, `vMAJOR.MINOR.PATCH`, and a release tags
 every module of the repo in lockstep: the root module as `vX.Y.Z` and each
 submodule with its path as prefix (`mcp/vX.Y.Z`).
 
-This file starts with the entry below; the changes made before it are in the
-commit history. Nothing is tagged yet, so everything here is unreleased and the
-API is still free to change.
+This file starts with v0.1.0, the first release; the changes made before it
+are in the commit history. go-mx is at v0, so the API may still change between
+minor versions.
 
 ## [Unreleased]
+
+## [v0.1.0] - 2026-12-04
 
 ### Added
 
@@ -759,6 +761,13 @@ API is still free to change.
 
 ### Changed
 
+- **The module path is `unger.software/go-mx`**, and `unger.software/go-mx/mcp`
+  for the MCP module, instead of `github.com/ungerik/go-mx`. The code stays in
+  the GitHub repository; `unger.software` answers the go command's lookup with
+  a `go-import` tag that points there. Replace `github.com/ungerik/go-mx` with
+  `unger.software/go-mx` in imports and `go.mod`. go-fs and go-enum moved the
+  same way: go-mx requires `unger.software/go-fs` v1.0.0, and the tools
+  module runs `unger.software/go-enum` v1.4.0.
 - **`highlight.GoSource` generates the class shortcuts.** The Go source it
   emits builds the block with `html.PreClass("hl", …)` and each token with
   `html.SpanClass("hl-keyword", …)` instead of `html.Pre(html.Class(…), …)`
@@ -1389,4 +1398,5 @@ API is still free to change.
   only an explicit `NoIndex` was honored, so a draft served from a preview
   deployment could be indexed.
 
-[Unreleased]: https://github.com/ungerik/go-mx/commits/main
+[Unreleased]: https://github.com/ungerik/go-mx/compare/v0.1.0...HEAD
+[v0.1.0]: https://github.com/ungerik/go-mx/releases/tag/v0.1.0

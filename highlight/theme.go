@@ -5,8 +5,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
 )
 
 // Style is the appearance of one [TokenClass] in a [Theme].

@@ -1,16 +1,16 @@
-module github.com/ungerik/go-mx/mcp
+module unger.software/go-mx/mcp
 
 go 1.27.0
 
 // go-mx is the parent module, co-developed in this repo. The workspace (go.work)
 // resolves it locally; this replace makes non-workspace builds resolve it too.
-replace github.com/ungerik/go-mx => ../
+replace unger.software/go-mx => ../
 
 require (
 	github.com/domonda/go-errs v1.3.1
 	github.com/modelcontextprotocol/go-sdk v1.8.0
 	github.com/stretchr/testify v1.12.1
-	github.com/ungerik/go-mx v0.0.0-00010101000000-000000000000
+	unger.software/go-mx v0.0.0-00010101000000-000000000000
 )
 
 require (
@@ -22,7 +22,6 @@ require (
 	github.com/pkg/xattr v0.4.12 // indirect
 	github.com/segmentio/asm v1.2.1 // indirect
 	github.com/segmentio/encoding v0.5.4 // indirect
-	github.com/ungerik/go-fs v1.0.0-rc.8 // indirect
 	github.com/yosida95/uritemplate/v3 v3.0.2 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
 	golang.org/x/oauth2 v0.38.0 // indirect
@@ -31,4 +30,5 @@ require (
 	golang.org/x/time v0.16.0 // indirect
 	golang.org/x/tools v0.53.0 // indirect
 	gopkg.in/yaml.v2 v2.4.0 // indirect
+	unger.software/go-fs v1.0.0 // indirect
 )

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 // TestValidateIDReturnsError covers the PanicOnInvalidID=false branch of

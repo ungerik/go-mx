@@ -5,8 +5,8 @@ package shadcn
 import (
 	"fmt"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
 )
 
 // NativeSelectSize selects a [NativeSelect]'s height.

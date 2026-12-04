@@ -3,7 +3,7 @@ package web
 import (
 	"context"
 
-	"github.com/ungerik/go-mx/html"
+	"unger.software/go-mx/html"
 )
 
 // PageRenderer renders a Page into a complete html.Document.

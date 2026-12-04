@@ -3,7 +3,7 @@ package web
 import (
 	"context"
 
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 // ContentRenderer renders a page's content of the given contentType into a Component.

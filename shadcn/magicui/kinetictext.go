@@ -5,8 +5,8 @@ package magicui
 import (
 	"fmt"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
 )
 
 // KineticTextTag is the element a [KineticText] renders as.

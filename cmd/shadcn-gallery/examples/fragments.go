@@ -3,7 +3,7 @@ package examples
 import (
 	"time"
 
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 // fragmentBase is the URL of the gallery's fragments relative to a

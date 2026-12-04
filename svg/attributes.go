@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 // Attribs is an alias for mx.Attribs, a map of attribute names to values that

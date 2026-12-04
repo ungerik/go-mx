@@ -1,19 +1,24 @@
 # mcp
 
+> [!IMPORTANT]
+> **New import path: `unger.software/go-mx/mcp`**.
+> Earlier commits are `github.com/ungerik/go-mx/mcp`. The code stays in this GitHub repository;
+> replace the old path in your imports and `go.mod`.
+
 The public pages of a [`web.Site`](../web) as read-only
 [Model Context Protocol](https://modelcontextprotocol.io) tools, so an AI agent
 can search and read a site the way a crawler reads its sitemap. Built on the
 official Go SDK,
 [`github.com/modelcontextprotocol/go-sdk`](https://github.com/modelcontextprotocol/go-sdk).
 
-It is a nested module, `github.com/ungerik/go-mx/mcp`, so the SDK and its
+It is a nested module, `unger.software/go-mx/mcp`, so the SDK and its
 dependencies are only pulled into programs that serve MCP. The SDK package is
 called `mcp` too, so import this one under another name:
 
 ```go
 import (
     "github.com/modelcontextprotocol/go-sdk/mcp"
-    mxmcp "github.com/ungerik/go-mx/mcp"
+    mxmcp "unger.software/go-mx/mcp"
 )
 ```
 

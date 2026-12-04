@@ -13,9 +13,9 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"github.com/ungerik/go-fs"
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/web"
+	"unger.software/go-fs"
+	"unger.software/go-mx"
+	"unger.software/go-mx/web"
 )
 
 func TestGlobPageSourceMarkdownFrontmatter(t *testing.T) {

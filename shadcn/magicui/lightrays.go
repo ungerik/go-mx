@@ -3,8 +3,8 @@ package magicui
 import (
 	"time"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
 )
 
 // LightRaysOptions configures a [LightRays]. The zero value is upstream's

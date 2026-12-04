@@ -1,6 +1,6 @@
 package hx
 
-import "github.com/ungerik/go-mx/html"
+import "unger.software/go-mx/html"
 
 var (
 	// ScriptFromCDN is a <script> element that loads the minified htmx

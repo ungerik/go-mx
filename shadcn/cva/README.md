@@ -1,5 +1,10 @@
 # cva
 
+> [!IMPORTANT]
+> **New import path: `unger.software/go-mx/shadcn/cva`**.
+> Earlier commits are `github.com/ungerik/go-mx/shadcn/cva`. The code stays in this GitHub repository;
+> replace the old path in your imports and `go.mod`.
+
 A Go port of [class-variance-authority](https://github.com/joe-bell/cva) (cva)
 v0.7.1 — the variant-builder that shadcn/ui uses to turn a component's props
 into a Tailwind class string.
@@ -15,7 +20,7 @@ or [choose a concatenator](#choosing-the-concatenator) that merges.
 ## Usage
 
 ```go
-import "github.com/ungerik/go-mx/shadcn/cva"
+import "unger.software/go-mx/shadcn/cva"
 
 buttonVariants := cva.New(cva.Config{
     Base: "inline-flex items-center justify-center rounded-md text-sm font-medium",

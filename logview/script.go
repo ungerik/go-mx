@@ -3,7 +3,7 @@ package logview
 import (
 	"strconv"
 
-	"github.com/ungerik/go-mx/shadcn"
+	"unger.software/go-mx/shadcn"
 )
 
 // Behavior attributes. They are deliberately independent of [Config.Prefix]:

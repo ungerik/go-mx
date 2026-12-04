@@ -1,6 +1,6 @@
 package svg
 
-import "github.com/ungerik/go-mx"
+import "unger.software/go-mx"
 
 // Note: the <text> element is provided by the Text function in elements.go,
 // so the mx.Text type is not aliased here to avoid a name collision. Plain Go

@@ -19,7 +19,7 @@ buttons, text that animates in), see the
 **[Magic UI port](magicui/)**, `shadcn/magicui`.
 
 ```go
-import "github.com/ungerik/go-mx/shadcn"
+import "unger.software/go-mx/shadcn"
 
 shadcn.Button(shadcn.ButtonDefault, shadcn.SizeDefault, "Sign in")
 ```
@@ -53,7 +53,7 @@ code so it can't drift:
   tier (structural, interactive, floating).
 - **[`Cn`, `clsx`, `twmerge`, `cva`](https://github.com/ungerik/go-mx/blob/main/shadcn/README.md#cn--the-class-merging-helper)**
   — the class-handling helpers the components build on.
-- **[Full API on pkg.go.dev](https://pkg.go.dev/github.com/ungerik/go-mx/shadcn)**
+- **[Full API on pkg.go.dev](https://pkg.go.dev/unger.software/go-mx/shadcn)**
 
 ## Explanation
 

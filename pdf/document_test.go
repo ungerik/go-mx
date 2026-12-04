@@ -7,7 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 // A document that fails to render answers a generic 500, and the error goes

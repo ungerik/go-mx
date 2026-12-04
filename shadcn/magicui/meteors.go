@@ -4,8 +4,8 @@ import (
 	"math"
 	"time"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
 )
 
 // MeteorsOptions configures a [Meteors]. The zero value is upstream's

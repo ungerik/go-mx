@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 func TestAHRef(t *testing.T) {

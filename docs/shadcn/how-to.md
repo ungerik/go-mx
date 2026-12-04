@@ -119,10 +119,10 @@ signature is unchanged.
 ### Steps
 
 1. Load htmx in your document `<head>` (CDN or self-hosted).
-2. Pass `hx.*` attributes from `github.com/ungerik/go-mx/hx`:
+2. Pass `hx.*` attributes from `unger.software/go-mx/hx`:
 
    ```go
-   import "github.com/ungerik/go-mx/hx"
+   import "unger.software/go-mx/hx"
 
    // Server returns the re-rendered button with aria-pressed flipped.
    shadcn.Toggle("", "",

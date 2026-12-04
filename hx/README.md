@@ -1,6 +1,11 @@
 # hx
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/ungerik/go-mx/hx.svg)](https://pkg.go.dev/github.com/ungerik/go-mx/hx)
+[![Go Reference](https://pkg.go.dev/badge/unger.software/go-mx/hx.svg)](https://pkg.go.dev/unger.software/go-mx/hx)
+
+> [!IMPORTANT]
+> **New import path: `unger.software/go-mx/hx`**.
+> Earlier commits are `github.com/ungerik/go-mx/hx`. The code stays in this GitHub repository;
+> replace the old path in your imports and `go.mod`.
 
 [htmx](https://htmx.org) integration for go-mx: the `hx-*` attributes as
 `mx.Attrib` constructors, htmx event and CSS-class name constants, and a server
@@ -14,8 +19,8 @@ guides for `hx` and for streaming components over Server-Sent Events.
 
 ```go
 import (
-    "github.com/ungerik/go-mx/html"
-    "github.com/ungerik/go-mx/hx"
+    "unger.software/go-mx/html"
+    "unger.software/go-mx/hx"
 )
 
 html.Button(

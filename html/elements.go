@@ -3,7 +3,7 @@ package html
 import (
 	"strings"
 
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 // Element creates a generic HTML element with the given tag name, taking

@@ -3,7 +3,7 @@ package svg
 import (
 	"iter"
 
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 // If renders comps when cond is true. Use the Else method on the returned

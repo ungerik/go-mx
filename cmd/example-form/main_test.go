@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/shadcn"
+	"unger.software/go-mx"
+	"unger.software/go-mx/shadcn"
 )
 
 func newTestServer(t *testing.T) (http.Handler, *store) {

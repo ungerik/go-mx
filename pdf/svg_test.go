@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ungerik/go-mx/svg"
+	"unger.software/go-mx/svg"
 )
 
 func TestResolveSVGBoxSize(t *testing.T) {

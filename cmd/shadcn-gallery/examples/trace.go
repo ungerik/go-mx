@@ -1,9 +1,9 @@
 package examples
 
 import (
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
-	"github.com/ungerik/go-mx/shadcn"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
+	"unger.software/go-mx/shadcn"
 )
 
 // TraceDemo renders an agent's steps: one running, one linking to its
@@ -67,7 +67,7 @@ func TraceToolCalls() mx.Component {
 			),
 			shadcn.TraceCollapsibleContent(
 				shadcn.CodeBlock("", shadcn.CodeBlockSizeSM,
-					shadcn.CodeBlockContent(shadcn.CodeBlockWrap, "$ go test ./shadcn/\nok  \tgithub.com/ungerik/go-mx/shadcn\t0.35s"),
+					shadcn.CodeBlockContent(shadcn.CodeBlockWrap, "$ go test ./shadcn/\nok  \tunger.software/go-mx/shadcn\t0.35s"),
 				),
 			),
 		),

@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
 )
 
 func TestCodeBlock(t *testing.T) {
@@ -46,9 +46,9 @@ func TestCodeBlockDestructiveSM(t *testing.T) {
 }
 
 func TestCodeBlockCopyButton(t *testing.T) {
-	out := render(t, CodeBlockCopyButton("go get github.com/ungerik/go-mx"))
+	out := render(t, CodeBlockCopyButton("go get unger.software/go-mx"))
 	for _, want := range []string{
-		`data-value="go get github.com/ungerik/go-mx"`,
+		`data-value="go get unger.software/go-mx"`,
 		`aria-label="Copy"`, `data-copy-label="Copy"`, `data-copied-label="Copied"`,
 		`onclick="mxCodeBlockCopy(this)"`, "window.mxCodeBlockCopy",
 		"lucide-copy", "lucide-check", "data-copied:[&amp;>.lucide-check]:block",

@@ -7,8 +7,8 @@ import (
 	"math"
 	"strings"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/svg"
+	"unger.software/go-mx"
+	"unger.software/go-mx/svg"
 )
 
 // HexagonPatternDirection is the orientation of the hexagons of a

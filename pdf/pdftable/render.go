@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/ungerik/go-mx/pdf"
+	"unger.software/go-mx/pdf"
 )
 
 // fitEps absorbs float summation error when checking whether a row fits the

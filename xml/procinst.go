@@ -7,7 +7,7 @@ import (
 
 	"github.com/domonda/go-errs"
 
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 // Declaration is the standard XML declaration that begins most documents:

@@ -18,8 +18,8 @@ import (
 
 	"github.com/adrg/frontmatter"
 	"github.com/domonda/go-errs"
-	"github.com/ungerik/go-fs"
-	"github.com/ungerik/go-mx"
+	"unger.software/go-fs"
+	"unger.software/go-mx"
 )
 
 // https://github.com/adrg/frontmatter

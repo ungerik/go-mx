@@ -369,7 +369,7 @@ func main() {
 
 package entity
 
-import "github.com/ungerik/go-mx"
+import "unger.software/go-mx"
 
 // HTML named character references. Each renders the named entity shown,
 // which the browser displays as the corresponding character.

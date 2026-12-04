@@ -42,8 +42,8 @@ go -C tools tool go-enum ../...
 - [`README.md`](README.md) — what go-mx is, the package overview, and the
   reflected-forms guide.
 - [`CHANGELOG.md`](CHANGELOG.md) — [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
-  format. Nothing is tagged yet, so every entry is still under
-  `## [Unreleased]`; record user-visible changes there.
+  format. Record user-visible changes under `## [Unreleased]`; a release
+  turns them into `## [vX.Y.Z] - YYYY-MM-DD` with the version from `VERSION`.
 - [`TODOS.md`](TODOS.md) — deferred work, grouped by area and prioritised
   P0–P4, each item as **What / Why / Context / Effort / Priority / Depends on**,
   with finished items moved to `## Completed`. Deliberate non-goals of a change
@@ -60,6 +60,28 @@ go -C tools tool go-enum ../...
   [`go-mx-wordpress`](https://github.com/ungerik/go-mx-wordpress) (the
   WordPress WXR importer) and [`go-mx-fpdf`](https://github.com/ungerik/go-mx-fpdf)
   (the legacy fpdf wrapper, parity baseline of `pdf`).
+
+## Module path and release tags
+
+The modules are `unger.software/go-mx` and `unger.software/go-mx/mcp` (the
+`tools` module is never tagged). The version of the next release is in
+[`VERSION`](VERSION) (`vMAJOR.MINOR.PATCH`); a release tags it on the root
+module and as `mcp/vX.Y.Z` in lockstep. A Go version is bound to the module path that
+the tagged commit's `go.mod` declares, and the Go checksum database remembers
+that version forever, so:
+
+- **Tags are immutable.** A GitHub ruleset ("Immutable tags", no bypass) blocks
+  moving, force-pushing or deleting any tag, here and in go-fs and go-enum. Never
+  move, delete or recreate a tag to republish it, for instance under the other
+  module path. Ship a fix as a new version instead.
+- **Tag only commits on the new path.** Before you create a tag, check that the
+  commit's `go.mod` declares `unger.software/go-mx` (`mcp/go.mod`:
+  `unger.software/go-mx/mcp`), e.g. `git show <commit>:go.mod | head -1`. A
+  tag on a commit that still declares `github.com/ungerik/go-mx` would publish
+  that version under the old path, and the ruleset would keep it there.
+- The same rule holds for the dependencies that moved with go-mx: go-fs
+  versions up to `v1.0.0-rc.8` and go-enum versions up to `v1.3.0` are
+  `github.com/ungerik/…` versions; later ones are `unger.software/…` versions.
 
 ## Documentation site
 

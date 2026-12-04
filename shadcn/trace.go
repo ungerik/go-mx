@@ -5,8 +5,8 @@ package shadcn
 import (
 	"fmt"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
 )
 
 // Trace is a Go port of shadcn/ui's Trace, a vertical trail of an agent's

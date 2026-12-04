@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 // RobotsTxtPath is the only path a robots.txt file can be served from:

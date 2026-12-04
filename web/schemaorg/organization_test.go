@@ -5,9 +5,9 @@ import (
 	"os"
 	"testing"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
-	"github.com/ungerik/go-mx/web/schemaorg"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
+	"unger.software/go-mx/web/schemaorg"
 )
 
 func TestOrganization(t *testing.T) {

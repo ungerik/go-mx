@@ -3,10 +3,10 @@ package magicui
 import (
 	"strconv"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
-	"github.com/ungerik/go-mx/shadcn"
-	"github.com/ungerik/go-mx/shadcn/magicui"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
+	"unger.software/go-mx/shadcn"
+	"unger.software/go-mx/shadcn/magicui"
 )
 
 // ProgressiveBlurDemo is a scrolling list whose bottom edge blurs out.

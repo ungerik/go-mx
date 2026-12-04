@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ungerik/go-mx/highlight"
+	"unger.software/go-mx/highlight"
 )
 
 func TestBuildNav(t *testing.T) {

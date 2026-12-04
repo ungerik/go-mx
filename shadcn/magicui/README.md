@@ -1,6 +1,11 @@
 # magicui — Magic UI for go-mx
 
-`github.com/ungerik/go-mx/shadcn/magicui` is a Go port of
+> [!IMPORTANT]
+> **New import path: `unger.software/go-mx/shadcn/magicui`**.
+> Earlier commits are `github.com/ungerik/go-mx/shadcn/magicui`. The code stays in this GitHub repository;
+> replace the old path in your imports and `go.mod`.
+
+`unger.software/go-mx/shadcn/magicui` is a Go port of
 [Magic UI](https://magicui.design), the animated components and effects built
 on shadcn/ui's design tokens. It renders through go-mx and merges classes with
 the [`shadcn`](../README.md) package's `Cn`, so the components sit next to

@@ -7,7 +7,7 @@ import (
 	"encoding/json"
 
 	"github.com/domonda/go-errs"
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 // JSONLDType is the MIME type of JSON-LD. As the type attribute of a <script>

@@ -16,9 +16,9 @@ import (
 	"github.com/yuin/goldmark/text"
 	"github.com/yuin/goldmark/util"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/highlight"
-	"github.com/ungerik/go-mx/html"
+	"unger.software/go-mx"
+	"unger.software/go-mx/highlight"
+	"unger.software/go-mx/html"
 )
 
 // newMarkdown returns the Markdown converter of the site: CommonMark with the

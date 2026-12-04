@@ -10,7 +10,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 // Best-effort SVG rendering: SVG draws an element tree built with the go-mx

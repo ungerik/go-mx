@@ -1,5 +1,10 @@
 # stdoptions
 
+> [!IMPORTANT]
+> **New import path: `unger.software/go-mx/stdoptions`**.
+> Earlier commits are `github.com/ungerik/go-mx/stdoptions`. The code stays in this GitHub repository;
+> replace the old path in your imports and `go.mod`.
+
 Standard option lists for reflected form fields, registered with
 `mx.RegisterNamedOptions`:
 

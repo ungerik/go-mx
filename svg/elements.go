@@ -16,7 +16,7 @@
 package svg
 
 import (
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 // NS is the SVG XML namespace.

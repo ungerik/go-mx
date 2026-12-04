@@ -42,13 +42,13 @@ html.Div(html.Class("card"),
   search engine may see.
 - **[Why go-mx?](why-go-mx.html)** — server-rendered HTML versus the SPA default:
   an honest advantages-and-disadvantages look at where this approach fits.
-- **[API reference on pkg.go.dev](https://pkg.go.dev/github.com/ungerik/go-mx)**
+- **[API reference on pkg.go.dev](https://pkg.go.dev/unger.software/go-mx)**
 - **[Source on GitHub](https://github.com/ungerik/go-mx)**
 
 ## Install
 
 ```sh
-go get github.com/ungerik/go-mx
+go get unger.software/go-mx
 ```
 
 Requires Go 1.27 or newer.
@@ -64,7 +64,7 @@ import (
     "log"
     "net/http"
 
-    "github.com/ungerik/go-mx/html"
+    "unger.software/go-mx/html"
 )
 
 func main() {
@@ -185,5 +185,5 @@ documentation for four reader needs:
 |------------------------------|--------------------------------------------------|
 | **Learn** (tutorial)         | [Build your first page](html/tutorial.html) · [first shadcn page](shadcn/tutorial.html) · [live feed with hx and SSE](hx/tutorial.html) |
 | **Do a task** (how-to)       | [html how-to](html/how-to.html) · [shadcn how-to](shadcn/how-to.html) · [hx and streaming how-to](hx/how-to.html) · [public knowledge layer](web/knowledge-layer.html) |
-| **Look up** (reference)      | [html reference](html/#reference) · [shadcn reference](shadcn/#reference) · [hx and streaming reference](hx/#reference) · [pkg.go.dev](https://pkg.go.dev/github.com/ungerik/go-mx) |
+| **Look up** (reference)      | [html reference](html/#reference) · [shadcn reference](shadcn/#reference) · [hx and streaming reference](hx/#reference) · [pkg.go.dev](https://pkg.go.dev/unger.software/go-mx) |
 | **Understand** (explanation) | [Why go-mx](why-go-mx.html) · [html design notes](html/#explanation) · [shadcn design notes](shadcn/#explanation) · [streaming design notes](hx/#explanation) |

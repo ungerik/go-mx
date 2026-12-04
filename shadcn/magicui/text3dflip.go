@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
-	"github.com/ungerik/go-mx/shadcn"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
+	"unger.software/go-mx/shadcn"
 )
 
 // Text3DFlipTag is the element a [Text3DFlip] renders as.

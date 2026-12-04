@@ -1,8 +1,8 @@
 package magicui
 
 import (
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
 )
 
 // ScrollProgress is a thin gradient bar fixed to the top of the viewport

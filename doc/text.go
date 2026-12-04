@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/ungerik/go-mx"
+	"unger.software/go-mx"
 )
 
 var _ mx.Component = Text("")

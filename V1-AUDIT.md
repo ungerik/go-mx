@@ -175,7 +175,7 @@ calling `Register`. Leave them out of v1, or shrink `Route` to
 
 **C7 SHOULD: library errors.** Every go-errs error carries its call stack in
 `Error()`, for example
-`"can't EndElement without BeginElement\ngithub.com/ungerik/go-mx.(*CheckedWriter).EndElement\n    github.com/ungerik/go-mx/checkedwriter.go:298\n"`.
+`"can't EndElement without BeginElement\nunger.software/go-mx.(*CheckedWriter).EndElement\n    unger.software/go-mx/checkedwriter.go:298\n"`.
 It lands in users' logs, and on the page with `RevealInternalServerErrors`.
 Prefixes are inconsistent, and apart from `mcp.ErrPageNotFound` there are no
 exported sentinel errors or error types, so callers cannot `errors.Is`/`As`

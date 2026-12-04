@@ -42,11 +42,11 @@ import (
 	"time"
 
 	"github.com/domonda/go-errs"
-	"github.com/ungerik/go-mx"
-	"github.com/ungerik/go-mx/html"
-	"github.com/ungerik/go-mx/hx"
-	"github.com/ungerik/go-mx/internal/snapshot"
-	"github.com/ungerik/go-mx/shadcn"
+	"unger.software/go-mx"
+	"unger.software/go-mx/html"
+	"unger.software/go-mx/hx"
+	"unger.software/go-mx/internal/snapshot"
+	"unger.software/go-mx/shadcn"
 )
 
 const (
