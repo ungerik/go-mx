@@ -1,5 +1,5 @@
 // Package tools pins the build-time tooling used to maintain go-mx — the
-// ungerik/go-enum code generator for the methods of the //#enum types in
+// unger.software/go-enum code generator for the methods of the //#enum types in
 // every module of the repository, gen-stdoptions, which generates the
 // stdoptions data from Unicode CLDR (go generate ./stdoptions), and
 // gen-docs-site, which renders the documentation site with goldmark and go-mx

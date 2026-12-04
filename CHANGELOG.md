@@ -764,7 +764,7 @@ API is still free to change.
   the GitHub repository; `unger.software` answers the go command's lookup with
   a `go-import` tag that points there. Replace `github.com/ungerik/go-mx` with
   `unger.software/go-mx` in imports and `go.mod`. go-fs and go-enum moved the
-  same way: go-mx requires `unger.software/go-fs` v1.0.0-rc.9, and the tools
+  same way: go-mx requires `unger.software/go-fs` v1.0.0, and the tools
   module runs `unger.software/go-enum` v1.4.0.
 - **`highlight.GoSource` generates the class shortcuts.** The Go source it
   emits builds the block with `html.PreClass("hl", …)` and each token with

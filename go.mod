@@ -7,7 +7,7 @@ require (
 	github.com/domonda/go-errs v1.3.1
 	github.com/domonda/go-pretty v1.0.0
 	github.com/stretchr/testify v1.12.1
-	unger.software/go-fs v1.0.0-rc.9
+	unger.software/go-fs v1.0.0
 )
 
 require (
