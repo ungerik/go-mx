@@ -42,8 +42,8 @@ go -C tools tool go-enum ../...
 - [`README.md`](README.md) — what go-mx is, the package overview, and the
   reflected-forms guide.
 - [`CHANGELOG.md`](CHANGELOG.md) — [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
-  format. Nothing is tagged yet, so every entry is still under
-  `## [Unreleased]`; record user-visible changes there.
+  format. Record user-visible changes under `## [Unreleased]`; a release
+  turns them into `## [vX.Y.Z] - YYYY-MM-DD` with the version from `VERSION`.
 - [`TODOS.md`](TODOS.md) — deferred work, grouped by area and prioritised
   P0–P4, each item as **What / Why / Context / Effort / Priority / Depends on**,
   with finished items moved to `## Completed`. Deliberate non-goals of a change

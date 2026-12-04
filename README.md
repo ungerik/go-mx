@@ -41,8 +41,8 @@ see [docs/why-go-mx.md](docs/why-go-mx.md).
 - **[`shadcn/magicui` package](shadcn/magicui/README.md)** — the Magic UI port:
   animated components and effects on shadcn's tokens, driven by CSS alone.
 - **[API reference](https://pkg.go.dev/unger.software/go-mx)** on pkg.go.dev.
-- **[CHANGELOG.md](CHANGELOG.md)** — what changed. Nothing is tagged yet, so
-  everything is still under `Unreleased` and the API is free to change.
+- **[CHANGELOG.md](CHANGELOG.md)** — what changed in each release. go-mx is
+  at v0 (the first release is v0.1.0), so the API may still change.
 - **[TODOS.md](TODOS.md)** — deferred work by area and priority (the
   shadcn/ui port build order is in [shadcn/TODOS.md](shadcn/TODOS.md)).
 - **[V1-AUDIT.md](V1-AUDIT.md)** — what changes before go-mx tags v1.0.0

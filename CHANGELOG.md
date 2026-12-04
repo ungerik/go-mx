@@ -7,11 +7,13 @@ Versions use the Go module scheme, `vMAJOR.MINOR.PATCH`, and a release tags
 every module of the repo in lockstep: the root module as `vX.Y.Z` and each
 submodule with its path as prefix (`mcp/vX.Y.Z`).
 
-This file starts with the entry below; the changes made before it are in the
-commit history. Nothing is tagged yet, so everything here is unreleased and the
-API is still free to change.
+This file starts with v0.1.0, the first release; the changes made before it
+are in the commit history. go-mx is at v0, so the API may still change between
+minor versions.
 
 ## [Unreleased]
+
+## [v0.1.0] - 2026-12-04
 
 ### Added
 
@@ -1396,4 +1398,5 @@ API is still free to change.
   only an explicit `NoIndex` was honored, so a draft served from a preview
   deployment could be indexed.
 
-[Unreleased]: https://github.com/ungerik/go-mx/commits/main
+[Unreleased]: https://github.com/ungerik/go-mx/compare/v0.1.0...HEAD
+[v0.1.0]: https://github.com/ungerik/go-mx/releases/tag/v0.1.0
