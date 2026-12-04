@@ -64,7 +64,9 @@ go -C tools tool go-enum ../...
 ## Module path and release tags
 
 The modules are `unger.software/go-mx` and `unger.software/go-mx/mcp` (the
-`tools` module is never tagged). A Go version is bound to the module path that
+`tools` module is never tagged). The version of the next release is in
+[`VERSION`](VERSION) (`vMAJOR.MINOR.PATCH`); a release tags it on the root
+module and as `mcp/vX.Y.Z` in lockstep. A Go version is bound to the module path that
 the tagged commit's `go.mod` declares, and the Go checksum database remembers
 that version forever, so:
 
