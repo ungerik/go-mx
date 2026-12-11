@@ -13,6 +13,51 @@ minor versions.
 
 ## [Unreleased]
 
+## [v0.1.1] - 2026-12-11
+
+### Changed
+
+- **Improved readability across all repository documentation**: added
+  subsections to the reflected-forms guide in `README.md`, promoted long
+  component sections (`Command`, `Combobox`, `Calendar`) in `shadcn/README.md`,
+  split `svg/README.md` into dedicated attribute and enum sections, and
+  tightened dense paragraphs and tables across `docs/` and package READMEs.
+- **Historical status note on `shadcn/RESEARCH.md`**: marked the pre-port
+  research document as historical so readers refer to `shadcn/README.md` for
+  the implemented 65-component package.
+
+### Fixed
+
+- **Corrected documentation errors and non-compiling snippets across all
+  packages**:
+  - **`hx` and `logview`**: removed incorrect guidance (in `hx/README.md` and
+    `hx/events.go`) that passed `hx.Event*` constants to `hx.OnHTMX` (doubling
+    the `htmx:` prefix), fixed the `hx.SetReswap` signature, clamped
+    `Last-Event-ID` against overflow and server restarts in the SSE tutorial,
+    guarded the tutorial form reset on `event.detail.successful`, added
+    `Vary: HX-Request` and `Content-Type: text/html` to the htmx fragment
+    recipes, and fixed `logview`'s server-side search wiring, scroll-pause
+    threshold explanation, and `Theme.Levels` cloning.
+  - **`shadcn`, `shadcn/cva`, `shadcn/magicui`, and `cmd/shadcn-gallery`**:
+    fixed the production Tailwind v4 setup to install `tailwindcss@4` and scan
+    the Go module cache via `@source`, pinned `@tailwindcss/browser` with SRI
+    in tutorials, documented all 52 `shadcn.Labels` fields, fixed
+    `DialogContent` close-button, `CalendarRange`, `NavigationMenu`,
+    `ButtonGroupSeparator`, `Questionnaire`, `cva` resolution-order, and
+    `HeroVideoDialog` CSP details, and documented `-addr` in
+    `cmd/shadcn-gallery/README.md`.
+  - **`html`, `svg`, and `xml`**: removed an unused import in
+    `docs/html/how-to.md`, added an unescaped `text/template` warning for
+    `html.Template`, replaced `html.BoolAttrib("hx-boost")` with a valid custom
+    boolean example, fixed `html.Width`/`Height`, collision-table entries,
+    `svg.AttribValue`/`ViewBox`, and `xml.Doctype`/`xml.String` details.
+  - **`pdf`, `pdf/pdftable`, `highlight`, `mcp`, `web`, and root `mx`**: added
+    CSRF and open-redirect guidance for `mx.ReflectFormHandler`, fixed
+    `gomponents`'s repository URL and v0 status in `docs/why-go-mx.md`, fixed
+    `pdf.TextColor`/`pdf.New`/PDF 1.7/font-metrics details, `pdftable` error
+    and split-row behavior, `highlight` tutorial/design claims, `mcp` error
+    string and sitemap vs. Markdown filtering, and `web` `IsPublished` routing.
+
 ## [v0.1.0] - 2026-12-04
 
 ### Added

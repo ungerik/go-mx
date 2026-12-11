@@ -1,5 +1,14 @@
 # Research on shadcn/ui components
 
+> [!NOTE]
+> **Historical design note.** This document was written before any components
+> were ported to evaluate complexity tiers and interdependencies. All 65
+> shadcn/ui components (plus `cva`, `clsx`, `twmerge`, and `shadcn/magicui`)
+> are now implemented — using web-platform primitives (`<dialog>`, Popover API,
+> CSS Anchor Positioning, native form controls) plus small guarded inline
+> scripts where needed. See [`README.md`](README.md) for the implemented
+> package and [`TODOS.md`](TODOS.md) for current status.
+
 The `shadcn/` package here currently only has the `cn()` class-merging utility — no actual components yet. So I'll rate complexity through the lens that matters for go-mx: **porting shadcn/ui components to server-side Go HTML generation**. That changes the picture significantly from the React originals, so I'll cover both.
 
 ## The fundamental split

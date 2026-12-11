@@ -48,7 +48,7 @@ The mapping to `html` is deliberate, so the two packages feel the same:
 | `Components`, `If`, `ForEach`       | `Components`, `If`, `ForEach`          |
 | `html.Document`                     | `pdf.Document`                         |
 | elements (`Div`, `P`, …)            | primitives (`Paragraph`, `Rect`, …)    |
-| attributes (`Class`, `Style`, …)    | state components (`Font`, `Color`, …)  |
+| attributes (`Class`, `Style`, …)    | state components (`Font`, `TextColor`, …) |
 
 The crucial difference is that **PDF has no element tree**. HTML is a retained
 tree of nested elements with attributes; the PDF engine is an *imperative,
@@ -75,8 +75,8 @@ pdf.Line(10, 10, 100, 10).Render(ctx, r) // typed primitive
 Component-model constructors build a renderer from typed values:
 `NewRenderer(orientation, unit, size)`, `NewRendererA4Portrait`,
 `NewRendererA4Landscape`, `NewRendererLetterPortrait`. The low-level engine
-constructors `New(orientationStr, unitStr, sizeStr, fontDirStr)` and
-`NewCustom(*Init)` are also exported for full control. The renderer also
+constructors `New(orientation Orientation, unit Unit, pageSize PageSize,
+fontDirStr string)` and `NewCustom(*Init)` are also exported for full control. The renderer also
 adds in-memory asset helpers (`LoadUTF8FontBytes`, `LoadUTF8FontReader`) — see
 [In-memory assets](#in-memory-assets) — and page-measurement helpers
 (`ContentWidth`, `ContentHeight`, `RemainingHeight`) for layout code that must
@@ -113,11 +113,13 @@ validated:
 - `PageSize` (`PageSizeA1`–`PageSizeA8`, `PageSizeLetter`, `PageSizeLegal`,
   `PageSizeTabloid`)
 - `FontStyle` (`StyleRegular`, `StyleBold`, `StyleItalic`, `StyleUnderline`,
-  `StyleStrikeOut`, and every combination, e.g. `StyleBoldItalic`) — the named
-  combos double as concatenations: `StyleBold + StyleItalic == StyleBoldItalic`
+  `StyleStrikeOut`, and every combination, e.g. `StyleBoldItalic`) — named
+  combos double as concatenations in canonical `B-I-U-S` order:
+  `StyleBold + StyleItalic == StyleBoldItalic` (reverse order fails `Valid()`)
 - `Border` (`BorderNone`, `BorderFull`, the four edges, and every combination,
-  e.g. `BorderLeftTop`) — the named combos double as concatenations:
-  `BorderLeft + BorderTop == BorderLeftTop`
+  e.g. `BorderLeftTop`) — named combos double as concatenations in canonical
+  `L-T-R-B` order: `BorderLeft + BorderTop == BorderLeftTop` (reverse order
+  fails `Valid()`)
 - `HAlign` (`AlignLeft`, `AlignCenter`, `AlignRight`, `AlignJustify`) and
   `VAlign` (`AlignTop`, `AlignMiddle`, `AlignBottom`, `AlignBaseline`) — two
   single-choice axes for cell text alignment
@@ -125,6 +127,7 @@ validated:
 - `LnPos` (`LnRight`, `LnNewline`, `LnBelow`)
 - `LineCapStyle` (`CapButt`, `CapRound`, `CapSquare`)
 - `LineJoinStyle` (`JoinMiter`, `JoinRound`, `JoinBevel`)
+- `BlendMode` (`BlendModeNormal`, `BlendModeMultiply`, …) for `Renderer.SetAlpha`
 - `ImageType` (`ImagePNG`, `ImageJPEG`, `ImageGIF`) for in-memory images
 - `AFRelationship` (`AFRelationshipAlternative`, `AFRelationshipData`, …) for
   attachments declared as PDF/A-3 associated files — see [Embedded files and
@@ -154,13 +157,12 @@ pdf.Save(
 `Save` captures and restores the font (family, style and size), the
 text/fill/draw colors, the line width, the line cap/join styles and the cursor
 position, using the engine's getters — so it works whether the state was set
-through this package or the raw renderer. The **dash pattern** and the
-**alpha/blend mode** are not restored (the engine has no dash-pattern getter,
-and its zero alpha value is indistinguishable from a deliberate fully-transparent
-setting); reset those explicitly if you change them inside the scope. The cursor
-restore assumes children stay on the same page — if they trigger an automatic
-page break, the restored position lands on the new page, so `Save` is for
-scoping style, not page flow.
+through this package or the raw renderer. The **dash pattern** and
+**alpha/blend mode** are not captured or restored by `Save` (reset them
+explicitly if you change them inside the scope; `SVG` saves and restores both
+separately). The cursor restore assumes children stay on the same page — if
+they trigger an automatic page break, the restored position lands on the new
+page, so `Save` is for scoping style, not page flow.
 
 ## SVG rendering
 
@@ -178,24 +180,25 @@ pdf.SVG(icon, 20, 40, 30, 30) // x, y, w, h in document units
 
 A zero `w` or `h` is derived from the SVG's aspect ratio; both zero uses its
 intrinsic size. The rendering is a deliberate **best effort**, not a full SVG
-engine. Supported: the shape elements (`rect`, `circle`, `ellipse`, `line`,
-`polyline`, `polygon` and `path` with the complete `d` syntax including
-arcs), the containers (`svg` incl. nested viewports with `viewBox` and
-`preserveAspectRatio`, `g`, and `a`/`switch` as plain groups — `a` adds no
-PDF link, and `switch` renders its first child with no conditional
-processing), basic `text`/`tspan` (filled, never stroked), and the
-common presentation attributes — fill (`fill-rule`, `fill-opacity`), stroke
-(width, opacity, linecap, linejoin, dasharray, dashoffset), `opacity`,
-`color`/`currentColor`, `transform`, `display`, `visibility`, font and
-`text-anchor` properties, and inline `style="…"` declarations of the same
-properties. Colors may be hex, `rgb()`/`rgba()`, `hsl()`/`hsla()` or CSS
-keywords. Gradients, patterns, clip paths, masks, filters, markers,
-`use`/`symbol`, images, animation, CSS stylesheets and `foreignObject` are
-skipped silently; group opacity is approximated by multiplying it into the
-children. Malformed values (colors, lengths, transforms, path data) return an
-error. Text maps generic font families to the core fonts and matches any
-family registered on the renderer by name. Like `Save`, the graphics state is
-restored afterwards.
+engine:
+
+- **Supported:** shapes (`rect`, `circle`, `ellipse`, `line`, `polyline`,
+  `polygon`, and `path` with the full `d` syntax including arcs), containers
+  (`svg` including nested viewports with `viewBox` and `preserveAspectRatio`,
+  `g`, `a` without PDF links, and `switch` rendering its first supported child
+  with no conditional processing), basic filled `text`/`tspan`, presentation
+  attributes (`fill`, `fill-rule`, `fill-opacity`, `stroke`, width/opacity/cap/
+  join/dasharray/dashoffset, `opacity`, `color`/`currentColor`, `transform`,
+  `display`, `visibility`, font and `text-anchor`), inline `style="…"`, and
+  hex/`rgb()`/`rgba()`/`hsl()`/`hsla()`/CSS keyword colors.
+- **Skipped or approximated:** gradients, patterns, clip paths, masks, filters,
+  markers, `use`/`symbol`, images, animation, CSS stylesheets, and
+  `foreignObject` are skipped silently; group opacity is approximated by
+  multiplying it into the children.
+- **Errors, fonts, and state:** malformed values (colors, lengths, transforms,
+  path data) return an error. Generic font families map to core fonts, and
+  registered renderer fonts match by name. The graphics state (including dash
+  pattern and alpha/blend mode) is restored afterwards.
 
 The committed visual reference for the supported feature set is
 `testdata/svg_reference.pdf`, rendered by `TestSVGGoldenPDF` (regenerate with
@@ -262,14 +265,19 @@ declaration and the `fx:` properties (document type, file name, version and
 conformance level — the latter must be set explicitly to match the embedded
 XML). The packet itself is generated with the go-mx [`xml`](../xml) package.
 
-The document wiring keeps the pieces mutually consistent, which is what
-PDF/A validators check: empty XMP fields fall back to the document metadata,
-the info dictionary receives the same producer and the same fully-specified
-creation/modification instants as the packet, a Factur-X declaration whose
-`DocumentFileName` has no matching attachment fails the render, and the
-PDF/A-required file identifier is written to the trailer whenever XMP
-metadata is present. On a raw `Renderer`, build the packet with
-`XMPMetadata.XML` and pass it to `SetXmpMetadata`.
+The document wiring keeps the pieces mutually consistent for PDF/A validators:
+
+- Empty XMP fields fall back to the document metadata.
+- The info dictionary receives the same producer and fully-specified
+  creation/modification timestamps as the XMP packet.
+- A Factur-X declaration whose `DocumentFileName` has no matching attachment
+  (or whose attachment is missing `Relationship` or `MIMEType`) fails the
+  render.
+- The PDF/A-required file identifier is written to the trailer whenever XMP
+  metadata is present.
+
+On a raw `Renderer`, build the packet with `XMPMetadata.XML` and pass it to
+`SetXmpMetadata`.
 
 Two limitations to be aware of: XMP metadata cannot be combined with
 `SetProtection` (the RC4 encryption would encrypt the metadata stream, which
@@ -290,8 +298,8 @@ conformance; check the output with a validator like veraPDF.
 [above](#embedded-files-and-xmp-metadata-zugferd--factur-x)), and the body.
 It renders to a `Renderer`, an `io.Writer` (`Output`), a `[]byte` (`Bytes`),
 a file (`OutputFile`), or an `http.ResponseWriter` (`ServeHTTP`, served as
-`application/pdf` with a generic 500 on error, whose error goes to
-`mx.ReportError`). All page-setup fields default
+`application/pdf` with a generic 500 on failure, reporting the underlying error
+to `mx.ReportError`). All page-setup fields default
 to A4 / portrait / millimeters with a Helvetica 12pt font.
 
 ## Raw-engine surface
@@ -329,10 +337,12 @@ document from a single goroutine.
 ## Limitations of the engine vs. the PDF specification
 
 The engine is a pragmatic generator, not a full PDF implementation. It emits
-**PDF 1.3** (bumped to 1.4 for alpha/blend modes and 1.5 for layers). The
-following parts of the PDF spec are unsupported or only partially supported.
-Where a primitive in this package can't help, drop down to the raw `Renderer`
-or post-process the output with a more complete library.
+**PDF 1.3** (bumped to **1.4** for alpha/blend modes, PNG alpha masks, ICC
+output intents, or PDF/A-1; **1.5** for layers, 16-bit PNGs, or two-page
+layouts; and **1.7** for PDF/A-2 and PDF/A-3). The following parts of the PDF
+spec are unsupported or only partially supported. Where a primitive in this
+package can't help, drop down to the raw `Renderer` or post-process the output
+with a more complete library.
 
 ### Text and fonts
 
@@ -348,10 +358,11 @@ or post-process the output with a more complete library.
   Arabic/Hebrew shaping. No vertical writing modes.
 - **No hyphenation.** `MultiCell` wraps on spaces only; a single word wider than
   the box is broken crudely by character.
-- **Limited font formats.** TrueType and Type1; non-UTF8 core-font use needs
-  metrics generated by the `makefont` tool. No reliable OpenType-CFF (`.otf`
-  with PostScript outlines), no variable fonts, no automatic system-font
-  discovery.
+- **Limited font formats.** TrueType and Type1; non-UTF8 custom fonts
+  (`AddFont`, `AddFontFromBytes`, `AddFontFromReader`) need pre-generated JSON
+  metrics from upstream fpdf's `makefont` tool (not included here; standard
+  core fonts are already embedded). No reliable OpenType-CFF (`.otf` with
+  PostScript outlines), no variable fonts, no automatic system-font discovery.
 
 ### Color and graphics
 
@@ -392,8 +403,9 @@ or post-process the output with a more complete library.
 
 - **Encryption is 40-bit RC4 only** via `SetProtection` — the legacy
   standard security handler, revision 2 (`/V 1 /R 2`). **No 128-bit RC4, no
-  AES-128 or AES-256**, so protection is weak by modern standards. It also cannot exempt individual streams (no PDF 1.5 crypt
-  filters), which is why combining it with XMP metadata is an error.
+  AES-128 or AES-256**, so protection is weak by modern standards. It also
+  cannot exempt individual streams (no PDF 1.5 crypt filters), which is why
+  combining it with XMP metadata is an error.
 
 ### Other
 

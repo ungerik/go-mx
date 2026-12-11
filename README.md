@@ -114,9 +114,10 @@ For streaming output or serving over HTTP, render a `Component` into an
   `hx.SetRedirect`/`hx.SetTrigger`/… response-header setters.
   Provides `hx.FieldDecider` that wraps `html.FieldDecider` and adds
   `hx-trigger="change"` to live inputs. See [hx/README.md](hx/README.md).
-- **`shadcn`** — `Cn`, a faithful Go port of tailwind-merge v3, plus ported
-  shadcn/ui components and `shadcn.FieldDecider` for Tailwind/shadcn form
-  rendering. See [shadcn/README.md](shadcn/README.md).
+- **`shadcn`** — a Go port of shadcn/ui components, the `Cn` class-merging
+  helper, ports of `clsx`, `tailwind-merge` v3 (`twmerge`) and `cva`, plus
+  `shadcn.FieldDecider` for Tailwind/shadcn form rendering. See
+  [shadcn/README.md](shadcn/README.md).
 - **`shadcn/magicui`** — Magic UI's animated components and effects (Marquee,
   BorderBeam, TextAnimate, the SVG patterns, device mockups, …) built on
   `shadcn`, animated by CSS alone through `magicui.CSS`. See
@@ -128,8 +129,9 @@ For streaming output or serving over HTTP, render a `Component` into an
 - **`logview`** — streamed log lines rendered as a readable surface: a JSON
   record becomes promoted time and level plus `key=value` pairs colored by JSON
   type, a non-JSON line becomes plain text with its level word colored, and
-  `logview.View` adds the filter (a server-side search with
-  `Config.SearchParam`), pause and scroll-anchored viewport they stream into. Fed by `mx.SSEResponse`. See [logview/README.md](logview/README.md).
+  `logview.View` adds client-side filtering (or server-side search via
+  `Config.SearchParam`), pause, and a scroll-anchored viewport fed by
+  `mx.SSEResponse`. See [logview/README.md](logview/README.md).
 - **`pdf`** — native PDF rendering mirroring the `html` component model, with
   the [`codeberg.org/go-pdf/fpdf`](https://codeberg.org/go-pdf/fpdf) engine
   inlined so there is no external PDF dependency: `pdf.Document`,
@@ -173,23 +175,23 @@ Two former nested modules live in their own repositories:
 ## Streaming
 
 `mx.SSEResponse` streams components to a client as Server-Sent Events over a
-still-open HTTP response, rendering one component per event. go-mx otherwise
-buffers a whole response before writing it, so that a deferred computation
-failing mid-render becomes a clean 500 instead of a truncated page;
-`SSEResponse` keeps that guarantee per *event* rather than per response, and
-`SendError` carries a later failure in band, since after the first flush the 200
-is committed and there is no 500 left to send; like the 500, it shows the client
-a generic text and hands the error to `mx.ReportError` (see
-[Reflected forms](#reflected-forms)).
+still-open HTTP response, rendering one component per event. Normally go-mx
+buffers an entire response before writing it, so a deferred computation that
+fails mid-render becomes a clean 500 instead of a truncated page. `SSEResponse`
+keeps that guarantee per *event* instead. Because `mx.NewSSEResponse` commits
+and flushes HTTP 200 immediately (failing before writing headers only if the
+writer cannot flush), any later failure cannot return a 500; `SendError` sends
+it in band with a generic message and hands the underlying error to
+`mx.ReportError` (see [Error handling and `ReportError`](#error-handling-and-reporterror)).
 
-A browser reconnects to a dropped stream on its own and does it silently, so
-`SSEResponse.SendEvent` takes an `SSEEvent.ID` and `mx.LastEventID(request)`
-reads back what the client acknowledged — without them a reconnect replays the
-whole stream or skips what it missed. `SetRetry` tunes the reconnect delay and
-`KeepaliveLoop` keeps an idle connection from being dropped at all. A stream
-that never ends needs `http.Server.WriteTimeout` cleared, which would leave
-writes unbounded, so `SetWriteTimeout` bounds a single frame instead: a client
-that stops reading cannot pin the producer goroutine forever.
+Browsers reconnect silently to dropped streams. `SSEResponse.SendEvent` takes
+an `SSEEvent.ID` and `mx.LastEventID(request)` reads back what the client
+acknowledged, so a handler can resume instead of replaying or skipping events.
+`SetRetry` tunes the reconnect delay, and `KeepaliveLoop` keeps idle
+connections from being dropped by proxies. `NewSSEResponse` clears the server's
+response-wide write deadline automatically and bounds each frame write to
+`mx.DefaultSSEWriteTimeout` (10s) — adjustable with `SetWriteTimeout` — so a
+stalled client cannot pin the producer goroutine forever.
 
 Around it: `mx.KeyedID` derives an element id that is stable across renders and
 processes (which `mx.UniqueID`'s counter cannot), so a later event can address
@@ -231,48 +233,69 @@ richest-first chain (`Normalize() []error` → `Normalize() error` →
 choice, and POST parses only the fields the form actually rendered —
 mass-assignment-safe by construction.
 
-On success the handler 303-redirects to `cfg.Redirect` (or the request
-path when nil). When the destination is only known after submitting — a
-Stripe Checkout Session, a signed upload URL, an OAuth handoff — use
-`mx.ReflectFormHandlerRedirecting`, whose `onSubmit` returns
-`(redirect string, err error)`; the returned URL wins, and an empty
-string falls back to `cfg.Redirect` then the request path.
+### Redirects and HTMX out-of-band updates
 
-An htmx submit can update the page around the form: `onSubmit` adds
-out-of-band fragments with `mx.AddOutOfBand(ctx, comps...)`, each marked
-`hx.SwapOOB` or `hx.SwapOOBTrue` with the id of what it replaces, and they are
-rendered after the form when the request carries `HX-Request: true`. A
-successful submit with fragments and no destination of its own is answered
-with the form re-rendered from a fresh load instead of the redirect, whose
-response could not carry them; a plain browser submit ignores them.
+On success the handler 303-redirects to the request path, or to
+`ReflectFormConfig.Redirect` when configured via
+`mx.ReflectFormHandlerWith(cfg, load, onSubmit, decider...)`. When the
+destination is only known after submitting — a Stripe Checkout Session, a
+signed upload URL, an OAuth handoff — use `mx.ReflectFormHandlerRedirecting`,
+whose `onSubmit` returns `(redirect string, err error)`: the returned URL wins,
+and an empty string falls back to `cfg.Redirect` and then the request path.
+Because `ReflectFormConfig.Redirect` and the URL returned by `onSubmit` are
+passed directly to `http.Redirect` without scheme/host validation, never pass
+untrusted input (such as a raw `next` query parameter) without validating it is
+same-origin or allowlisted.
 
-When `onSubmit` fails, the form re-renders with the submitted values. A
-`mx.FieldErrors` puts each message under its field (a path no input shows, such
-as a hidden field's, goes above the form like the next two); an error the user
-can fix is shown above the form as its user message (see below). Any other error
-is internal: the form shows `mx.FormTexts.Error` ("The form could not be
-saved.") instead of its text, unless `mx.RevealInternalServerErrors` is set.
-`mx.FormTexts` holds the texts the handler renders itself (this one, the
-submit caption, a repeatable field's row buttons), taken from the request's
-context, where `mx.ContextWithFormTexts` installs a translation. A
-body that cannot be
-parsed is answered with 400 (413 past the multipart limits, net/http's
-10 MB for a urlencoded body or an `http.MaxBytesReader` limit) and never reaches
-`onSubmit`, also when a middleware parsed it first and ignored the error; a
-body that is no form, such as JSON or one without a content type, is answered
-with 415. A
-middleware that reads a multipart form, such as a method override calling
-`r.FormValue`, must parse all of it (`r.ParseMultipartForm` or `r.FormValue`):
-after `r.ParseForm` alone the handler cannot tell an unread multipart body from
-a half-read one and answers 400.
+`ReflectFormHandler` does not implement CSRF protection itself. Wrap
+authenticated POST routes with Go's standard `http.NewCrossOriginProtection()`
+(or your own CSRF middleware).
+
+An htmx submit can update the page around the form. `onSubmit` attaches
+out-of-band fragments with `mx.AddOutOfBand(ctx, comps...)` — each marked
+`hx.SwapOOB` or `hx.SwapOOBTrue` with the target element's id — and they are
+rendered after the form when the request carries `HX-Request: true` (and not
+`HX-Boosted: true`, whose response replaces the full body). A successful submit
+with fragments and no redirect destination re-renders the form from a fresh
+load instead of redirecting (a redirect could not carry the fragments). Plain
+browser and boosted submits ignore out-of-band fragments and keep the redirect.
+
+### Error handling and `ReportError`
+
+When `onSubmit` fails, the form re-renders with the submitted values:
+
+- A `mx.FieldErrors` places each message under its field (paths with no visible
+  input, such as hidden fields, appear above the form).
+- An error the user can fix is shown above the form using its user message (see
+  below).
+- Any other error is treated as internal: the form shows `mx.FormTexts.Error`
+  (`"The form could not be saved."`) instead of the raw error text, unless
+  `mx.RevealInternalServerErrors` is set.
+
+`mx.FormTexts` holds the UI copy the handler renders itself (the generic error
+message, submit caption, and repeatable-row buttons). It is read from the
+request context, where `mx.ContextWithFormTexts` installs a translation.
+
+Malformed request bodies never reach `onSubmit`:
+
+- Unparseable bodies return `400` (`413` past multipart limits, `net/http`'s
+  10 MB urlencoded limit, or an `http.MaxBytesReader` limit), including when a
+  middleware parsed the body earlier and ignored the error.
+- Non-form content types (such as JSON or a missing `Content-Type`) return
+  `415`.
+- A middleware that reads a multipart form (for example, a method override
+  calling `r.FormValue`) must parse the whole multipart body via
+  `r.ParseMultipartForm` or `r.FormValue`; after `r.ParseForm` alone the
+  handler cannot tell an unread multipart body from a half-read one and returns
+  `400`.
 
 An error the user can fix is one with a `UserMessage() string` method
-(`mx.UserMessageError`), anywhere in its chain: returned as it is, wrapped with
-`%w` or joined with other errors. The form shows its `UserMessage`, above the
-form and at a field alike, never the `Error()` text around it, which may add
-internal context. go-mx recognizes the
-method, not a type, so a domain package marks its user-fixable errors without
-importing go-mx:
+(`mx.UserMessageError`), anywhere in its error chain — returned directly,
+wrapped with `%w`, or joined with other errors. Both above the form and at a
+field, go-mx shows `UserMessage()`, never the surrounding `Error()` text (which
+may contain internal context). Because go-mx checks for the method rather than
+a concrete type, domain packages can mark user-fixable errors without importing
+go-mx:
 
 ```go
 // In a domain package that does not import go-mx.
@@ -282,20 +305,19 @@ func (e InputError) Error() string       { return e.Field + ": " + e.Message }
 func (e InputError) UserMessage() string { return e.Message }
 ```
 
-`mx.FormMessage("…")` is the ready-made one for code that does use go-mx. The
-same goes for a `form:"sensitive"` field: it shows the user message of a
-validator's or parser's error, and "not a valid value" (for a date or time, the
-format to enter) for any other error, whose text may quote the value the field
-keeps off the page. A user message must therefore not quote the value it
-rejects.
+`mx.FormMessage("…")` is the ready-made helper for code that does import go-mx.
+The same rule applies to `form:"sensitive"` fields: they show a validator or
+parser error's `UserMessage()`, and `"not a valid value"` (or, for a date/time
+field, the expected format) for any other error whose text might quote the
+secret value. A `UserMessage()` must therefore never quote the rejected value.
 
-What go-mx hides from the client it hands to the application. `mx.ReportError`,
-nil by default, gets every error go-mx answers with a generic text: an internal
-`onSubmit` error, an error no input shows, a sensitive field's masked error, a
-failing load function or context option list, and a render error answered
-with a 500 (also outside forms, through `mx.RespondNonContextError`,
-`SSEResponse.SendError` and `pdf.Document.ServeHTTP`, and the panics
-`mx.ComponentHTTPHandler` and `mx.ComponentFuncHandler` recover). Set it once at start-up to log them:
+Everything go-mx hides from the client is handed to the application via
+`mx.ReportError` (nil by default): internal `onSubmit` errors, errors with no
+visible input, masked errors on sensitive fields, failing load functions or
+context option providers, render errors answered with a 500 (also outside forms
+via `mx.RespondNonContextError`, `SSEResponse.SendError`, and
+`pdf.Document.ServeHTTP`), and panics recovered by `mx.ComponentHTTPHandler`
+and `mx.ComponentFuncHandler`. Set it once at startup to log them:
 
 ```go
 mx.ReportError = func(ctx context.Context, err error) {
@@ -303,156 +325,165 @@ mx.ReportError = func(ctx context.Context, err error) {
 }
 ```
 
+`mx.ReportError` receives each hidden error once, with the request's context
+values (detached from cancellation), regardless of
+`mx.RevealInternalServerErrors`, and receives recovered panics with their stack
+trace. It skips errors already shown to the user, as well as `context.Canceled`
+and `context.DeadlineExceeded` when the request context itself is done (meaning
+the client disconnected). The same errors from a downstream call with its own
+timeout — while the client is still waiting — are reported and answered with
+500.
+
+Because a sensitive field's error may quote the guarded value, any logging hook
+must treat it as sensitive. Inside `mx.ReportError`,
+`mx.FieldPathFromContext(ctx)` returns the failing field's path — useful when
+the error text (such as `"required"`) does not name the field. Custom deciders
+or handlers that hide an error should report it with
+`mx.ReportHiddenError(ctx, err)`, which enforces these rules.
+`mx.FormErrorText(ctx, err)` returns the form-level message for an error, and
+`mx.FieldErrorTexts(err)` returns the messages a field displays.
+
 A parse or validation error longer than `mx.MaxFieldErrorLen` (512 bytes by
-default) reads "the text is not a valid value" (a sensitive field's: "not a
-valid value"), as such an error usually quotes the posted text, so a forged
-value cannot flood the page or the hook; so does a user message past the bound,
-and each part of an error joined with one (`mx.BoundFieldError`). For posted
-text past 64 times the bound the error's text is not even built, so a type that
-rejects such large values with a message of its own returns it as a short user
-message.
+default) is replaced by `"the text is not a valid value"` (or `"not a valid
+value"` on a sensitive field), because long parse errors typically quote the
+posted input and could otherwise flood the page or logs. User messages and
+joined error parts past the bound are bounded the same way
+(`mx.BoundFieldError`). For posted text past 64 times the bound, the error text
+is not built at all — a type that wants a custom message for oversized inputs
+should return a short `UserMessage()`.
 
-It gets each hidden error once, with the request's context (its values, not its
-cancellation), whether or not `mx.RevealInternalServerErrors` is set, and a
-recovered panic with its stack. It does not get an error the user sees, nor a
-`context.Canceled` or `context.DeadlineExceeded` of a request whose context is
-done: that client has disconnected. The same errors from a call with its own
-timeout, while the client still waits, are reported, and answered with a 500.
-A sensitive field's error may quote the value it guards, so a hook that logs
-must keep it as secret as that value. A decider or handler of your own that
-hides an error reports it through `mx.ReportHiddenError(ctx, err)`, which
-applies the same rules; `mx.FormErrorText(ctx, err)` returns the text a form
-shows for an error no input shows, and `mx.FieldErrorTexts(err)` the
-messages a field shows for one of its errors. For a field's error the hook's
-`mx.FieldPathFromContext(ctx)` returns the field's path, which a "required"
-does not name.
+### Text, files, and SQL null types
 
-A text, textarea or catch-all field takes `form:"minlength=…,maxlength=…"`,
-which become the input's attributes and are checked on the server too
-(`mx.CheckTextLength`, counted in UTF-16 code units as the browser counts), and
-`form:"autocomplete=…"` and `form:"inputmode=…"`, which tell a browser or
-password manager what to fill in and which keyboard to show.
+A text, textarea, or catch-all field supports `form:"minlength=…,maxlength=…"`
+— emitted as HTML attributes and enforced on the server by `mx.CheckTextLength`
+(counted in UTF-16 code units, matching browsers) — as well as
+`form:"autocomplete=…"` and `form:"inputmode=…"` to guide browsers, password
+managers, and virtual keyboards.
 
-A file field (`form:"widget=file"`, or any `*multipart.FileHeader` field)
-binds a `string` to the file name, a `[]byte` to its content and a
-`*multipart.FileHeader` to the upload itself, which `onSubmit` opens; its
-temporary file is removed when the handler returns. A `[]string`, `[][]byte`
-or `[]*multipart.FileHeader` field takes several files through a multiple
-input (`mx.MultipleFiles`), and `form:"accept=image/*"` limits the picker. The
-shadcn renderer previews the chosen files and shows the progress of an htmx
-upload. A `database/sql` text such as a `sql.NullString` holding what an input
-cannot show unchanged, a NUL, invalid UTF-8 or (in a one-line input) a line
-break, shows as the input can hold it with a note saying so, and saving the
-shown text unchanged keeps the stored text.
+A `database/sql` text type such as `sql.NullString` may hold characters an HTML
+input cannot represent unchanged: a NUL byte, invalid UTF-8, or (in a one-line
+input) a line break. The form renders a displayable version with a note
+explaining the difference, and submitting that text unchanged preserves the
+original stored value.
 
-The `date`, `datetime` and `time` widgets render the matching input for a
-`time.Time` and also for a field that holds its value as text: a `string`, a
-`*string`, or a named string type such as a date type. A date struct with
-`MarshalText`/`UnmarshalText` works too, and so does a type that wraps
-`time.Time` (defined as it, a struct embedding it as its only field whose text
-is RFC 3339, as it is without text methods of its own, or a nullable time such as
-`null.Time` with its own RFC 3339 text methods), which renders and binds like a
-`time.Time`; untagged, a struct embedding a time with text methods that write
-another form, such as a date-only one,
-is a text input through them (with a date widget it is a date struct). A type can declare its widget once
-with `FormWidget() string` (`mx.FormWidgetHint`) instead of every field
-carrying `form:"widget=date"`. The input shows the stored value: a
-`Format(string) string` method is asked for it, and otherwise text in the
-input's own form is shown. That form has no zone and carries seconds only when
-they are not zero: `2006-01-02`, `2006-01-02T15:04[:05]` and `15:04[:05]`. On
-POST the submitted value is stored in that same form, through `UnmarshalText`
-when the type has it, and an empty value stores the zero value, which
-`required` rejects. `form:"min=…,max=…"` is checked on the server for every
-date and time field, as it is for numbers. A date type whose `UnmarshalText`
-reads only its own spelling, such as `02.01.2006`, cannot take what a date
-input sends: it renders as a text input of its own text with no format hint
-(a `form:"placeholder=…"` names its format), and a `min` or `max` on it fails
-the form when it is shown (`mx.DateTimeTagError`). A datetime or time input
-keeps a fraction of up to three digits, so a `form:"step=…"` down to a
-millisecond works. An input cannot show stored text in another spelling
-(`06.07.2026`), an invalid value or a time with a zone, and a blank one would
-clear it on the next save, so such text renders in a text input instead,
-marked invalid, with the format to enter as placeholder and hint. Saving it
-unchanged then fails with a field error, so nothing is saved until it is
-corrected, and the form keeps showing the posted text, also in repeatable rows
-after an add-row or remove-row click. SQL-style text such as
-`2026-07-06 09:05:00` (a space instead of the `T`) is such another spelling: a
-named string type whose `Format` writes the input's layout and whose
-`UnmarshalText` stores its own spelling keeps such a column editable. A date
-struct reads its own text back, so text of its own that the picker cannot show
-renders in a text input that saves unchanged.
+A file field (`form:"widget=file"`, or any `*multipart.FileHeader` /
+`[]*multipart.FileHeader` field) binds a `string` to the filename, a `[]byte`
+to its bytes, and a `*multipart.FileHeader` to the upload itself for `onSubmit`
+to open (its temporary file is cleaned up when the handler returns). Slice
+types (`[]string`, `[][]byte`, `[]*multipart.FileHeader`) render a multi-file
+picker (`mx.MultipleFiles`), and `form:"accept=image/*"` filters accepted file
+types. `shadcn.FieldDecider` previews chosen files and displays htmx upload
+progress.
 
-`form:"widget=datepicker"` is a date field that `shadcn.FieldDecider` renders
-as upstream's DatePicker recipe instead of a date input: a popover trigger
-showing the picked day and a select-mode `shadcn.Calendar` whose hidden input
-submits what a date input submits, so it binds exactly like `widget=date`
-(which is what the html renderer shows for it). A readonly field or stored
-text the calendar cannot show stays a date or text input. A field whose path
-is not a valid HTML id (a Go field name with non-ASCII letters) gets a
-derived id for the picker, which its label points at.
-`shadcn.ContextWithDatePickerOptions` hands the picker its `CalendarOptions`
-per field, `MonthURL` among them for the other months, answered by
-`shadcn.DatePickerCalendar`.
+### Dates, times, datepicker, and combobox
 
-`form:"widget=combobox"` on an option field (an enum, a type with options, or
-`form:"options=…"`) is a select that `shadcn.FieldDecider` renders as a
-`shadcn.Combobox`: a trigger showing the picked label that opens a searchable
-list, for option lists too long to scroll through. Its value is submitted and
-parsed as the select's, so a value the options lack is rejected, and the
-html renderer shows it as that select. As on the select, an optional field
-offers "(none)" first, a stored value a per-request list lacks is shown as not
-available rather than echoed, and a readonly field stays a disabled select.
-A field whose path is not a valid HTML id gets a derived id for the
-trigger, as the date picker does.
+The `date`, `datetime`, and `time` widgets render the corresponding HTML inputs
+for `time.Time` as well as string-backed fields (`string`, `*string`, or named
+string types) and date structs implementing `MarshalText`/`UnmarshalText`.
+Types that wrap `time.Time` — defined types, single-field structs embedding
+`time.Time` with RFC 3339 text, or nullable times like `null.Time` with RFC
+3339 text methods — render and bind just like `time.Time`. (An untagged struct
+embedding `time.Time` whose text methods emit another format, such as a
+date-only string, renders as a text input unless tagged with a date widget.) A
+type can declare its default widget once via `FormWidget() string`
+(`mx.FormWidgetHint`) instead of repeating `form:"widget=date"` on every field.
 
-A `form:"sensitive"` date never
-shows its value, like a sensitive text input; as with a password field, a
-sensitive input left blank keeps its stored value (a select, which shows its
-stored option, does not), and an optional one has a clear control to empty it,
-ticked while it is empty. A `widget=password` field is sensitive by
-itself. An unchanged date or time keeps the stored value as it is; a changed one
-is read in the zone the input showed the stored time in. A registered single-value struct
-that holds no time, such as a money type, is a plain text input through its
-`MarshalText`/`UnmarshalText`.
+Values are formatted via `Format(string) string` when available, or otherwise
+in the HTML input's own zone-less layout (with seconds only when non-zero, and
+up to millisecond precision for `datetime`/`time` so `form:"step=…"` down to
+1 ms works): `2006-01-02`, `2006-01-02T15:04[:05]`, and `15:04[:05]`. On POST,
+the submitted value is stored in that layout (via `UnmarshalText` if present),
+an empty submission stores the zero value (rejected by `required`), and
+`form:"min=…,max=…"` is enforced on the server just like numeric bounds.
 
-Slice-of-struct fields tagged `form:"repeatable"` (`[]T` or `[]*T`)
-render as a dynamic list of rows — one per element, with JavaScript-free
-"Add row" / "Remove" buttons — and bind the submitted rows back into the
-slice. Mark the record's identity in a row, such as its ID, `form:"key"`: a
-key renders as a hidden input but is never written from the POST, and a
-submitted row starts as a copy of the loaded row whose key it sends, through
-add-row and remove-row clicks too. A `form:"readonly"` sub-field keeps its
-loaded value, a rejected cell behaves as the same top-level field does (it
-keeps the stored value, or shows the posted text where the field keeps that),
-and a cell that was not sent stays as loaded. A row whose key names no loaded
-row, such as an added one, starts at the zero value, key included, so
-`onSubmit` can insert it and update the others by key: a tampered POST can
-reorder or drop rows but cannot pair one record's readonly cells with
-another's key, and the values follow the record when the stored rows changed
-between the GET and the POST. Without a key, rows are matched by position
-through client-controlled markers: a `form:"hidden"` row ID then comes from
-the client like every hidden value, so `onSubmit` must check it and restore
-server-controlled columns itself. Either way an `onSubmit` that fails must not
-reorder or remove the rows. A repeatable field takes at most
-`mx.DefaultMaxRows` rows (1000), or the `form:"maxrows=N"` of its tag: the
-add-row button is gone at the cap, and a POST with more rows is rejected
-before any row is bound. A readonly repeatable field with no rows shows
-`mx.FormTexts.NoRows` ("None") instead of an empty box.
-`form:"readonly"` on the repeatable field itself, or on a section, nested or
-embedded struct, makes everything in it readonly, and `form:"-"` on an
-embedded struct omits its fields.
+When stored text uses another format (such as `06.07.2026`, an invalid value, a
+timestamp with a zone, or SQL-style `2026-07-06 09:05:00` with a space instead
+of `T`), an HTML date/time input cannot display it and would silently blank it
+on save. Instead:
+
+- **String-backed fields** render as an invalid text input with the expected
+  format as placeholder and hint; submitting it unchanged fails validation so
+  nothing is overwritten until corrected, and the posted text is preserved
+  across re-renders (including repeatable rows after add/remove clicks). A
+  named string type whose `Format` outputs the input layout and whose
+  `UnmarshalText` stores the database spelling keeps SQL-style columns editable.
+- **Custom-format date structs** whose `UnmarshalText` only accepts their own
+  spelling (such as `02.01.2006`) render as a plain text input (use
+  `form:"placeholder=…"` to hint the format) and save unchanged. Putting `min`
+  or `max` on such a field fails at render time (`mx.DateTimeTagError`).
+
+`form:"widget=datepicker"` renders a date field in `shadcn.FieldDecider` as a
+popover trigger paired with a select-mode `shadcn.Calendar` (while
+`html.FieldDecider` falls back to a standard date input). Its hidden input
+submits the same format as `widget=date`. Readonly fields and unrepresentable
+stored text stay date or text inputs, and field paths that are not valid HTML
+ids (such as Go names with non-ASCII letters) receive a derived id linked from
+the label. Use `shadcn.ContextWithDatePickerOptions` to supply per-field
+`CalendarOptions` (including `MonthURL`, served by `shadcn.DatePickerCalendar`).
+
+`form:"widget=combobox"` renders an option field (an enum, a type with options,
+or `form:"options=…"`) in `shadcn.FieldDecider` as a searchable
+`shadcn.Combobox` (falling back to a `<select>` in `html.FieldDecider`). It
+submits and validates identically to a `<select>`: unknown values are rejected,
+optional fields lead with `"(none)"`, unavailable stored values are not echoed,
+readonly fields stay disabled selects, and invalid HTML id paths receive a
+derived id.
+
+### Sensitive fields and single-value structs
+
+A `form:"sensitive"` input (and `widget=password`, which is sensitive by
+default) never echoes its stored value on the page. Leaving a sensitive input
+blank preserves the stored value (selects, which display their chosen option,
+do not), and an optional sensitive field includes a clear control (pre-checked
+while empty) to explicitly clear it. An unchanged date or time preserves the
+stored value as-is; a changed one is parsed in the time zone used to display
+the stored time.
+
+A registered single-value struct that holds no time (via `mx.SingleValueTypes`,
+such as a money type) renders as a plain text input through its
+`MarshalText`/`UnmarshalText` methods.
+
+### Repeatable rows
+
+Slice-of-struct fields tagged `form:"repeatable"` (`[]T` or `[]*T`) render as a
+dynamic list of rows with JavaScript-free "Add row" / "Remove" buttons and bind
+submitted rows back into the slice.
+
+Mark each row's record identifier (such as its ID) with `form:"key"`:
+
+- Key fields render as hidden inputs but are never overwritten from POST.
+- Each submitted row starts as a copy of the loaded row matching its key
+  (surviving add-row and remove-row clicks), so `form:"readonly"` sub-fields
+  and unsent cells keep their loaded values, and rejected cells behave like
+  top-level fields.
+- A row whose key matches no loaded row (such as a newly added row) starts at
+  the zero value — key included — so `onSubmit` can insert new rows and update
+  existing ones by key. A tampered POST can reorder or drop rows, but cannot
+  attach one record's readonly columns to another record's key, and values
+  follow the right record even if stored rows changed between GET and POST.
+
+Without a `form:"key"` field, rows are matched by position using
+client-controlled markers: any `form:"hidden"` row ID comes from the client, so
+`onSubmit` must validate it and restore server-controlled columns itself. In
+either mode, a failing `onSubmit` must not reorder or remove rows.
+
+Repeatable fields accept at most `mx.DefaultMaxRows` rows (1000) or the tag's
+`form:"maxrows=N"`: the add-row button disappears at the cap, and a POST
+exceeding it is rejected before binding. A readonly repeatable field with no
+rows shows `mx.FormTexts.NoRows` (`"None"`). Putting `form:"readonly"` on a
+repeatable field, section, nested struct, or embedded struct makes all of its
+fields readonly; `form:"-"` on an embedded struct omits its fields.
+
+### Option lists and trust boundaries
 
 Option-driven fields (selects, radio groups, checkbox sets) resolve their
-option lists via `mx.CollectOptions`: `Enums()`/`EnumStrings()` methods, the
-static `mx.OptionsProvider`/`mx.NamedOptionsProvider` interfaces, the
-context-aware `mx.NamedOptionsContextProvider`, or a `form:"options=name"`
-tag naming a provider registered with `mx.RegisterNamedOptions`. The last
-two are resolved at render time with the request context, so a dropdown can
-be per-request (a tenant-scoped partner list from the database) without the
-field type carrying any UI state. A submitted value is checked against the
-list on the server: a context list while the value is bound, a static one
-when the type has no validation method (`Validate`, `Valid`, `Normalize`) of
-its own, which is trusted to know its values:
+options via `mx.CollectOptions`, in order of capability: `Enums()` /
+`EnumStrings()` methods, static `mx.OptionsProvider` / `mx.NamedOptionsProvider`
+interfaces, context-aware `mx.NamedOptionsContextProvider`, or a
+`form:"options=name"` tag pointing to a provider registered with
+`mx.RegisterNamedOptions`. The context-aware providers run at render time with
+the request context, keeping per-request lists (such as tenant-scoped database
+rows) out of your domain types:
 
 ```go
 mx.RegisterNamedOptions("partners", func(ctx context.Context) ([]mx.NamedOption, error) {
@@ -464,62 +495,56 @@ type InvoiceDraft struct {
 }
 ```
 
-Common lists need no code of your own: after `stdoptions.Register()`, a field
-takes `form:"options=iso4217"` (currencies), `"iso639-1"` (languages) or
-`"iso3166-1"` (countries), named in English or German from Unicode CLDR per
+For standard lists, call `stdoptions.Register()` once and use
+`form:"options=iso4217"` (currencies), `"iso639-1"` (languages), or
+`"iso3166-1"` (countries), with English or German CLDR names selected via
 `stdoptions.ContextWithLanguage` (see [`stdoptions`](stdoptions/README.md)).
 
-The per-request option list is a trust boundary for values the browser
-submits: on POST the handler re-resolves the list with the request context
-and rejects submitted values outside it as a normal field validation error,
-so a tenant-scoped dropdown cannot be bypassed by posting another tenant's
-ID directly. On render, a select whose current value is no longer in that
-list shows a generic disabled placeholder (the filtered-out value is not
-echoed). A sensitive field uses that same generic placeholder: the value
-stays out of the markup, and an unchanged submit does not fall through to
-the first listed option. Because the placeholder is disabled, an unchanged submit sends no
-value for the field: required fields fail validation until a value is picked
-from the list, while non-required fields are cleared, which a note below an
-optional, editable select says.
+Submitted values are validated against the option list on the server — always
+for context-dependent lists, and for static lists whenever the field type has
+no `Validate`, `Valid`, or `Normalize` method of its own:
 
-When the option list has no empty value, a select with no current value
-gets a leading empty option so the browser does not submit the first real
-option. Required fields use a disabled "Choose…" option, which also makes
-the `required` attribute fire; optional fields use a selectable "(none)".
-An optional select that already has a listed value also gets "(none)"
-when the list has no empty value, so the choice can be cleared. A
-context-dependent list that comes back empty still renders: a stored value
-shows the same generic placeholder, and a blank required field shows
-"Choose…". An empty answer is a real "nothing to offer", so it does not
-fail the rest of the form. A provider that returns an error still does.
+- **Trust boundary:** On POST, the handler re-resolves context-dependent lists
+  and rejects submitted values outside them as a normal field validation error,
+  so a tenant-scoped dropdown cannot be bypassed by forging another tenant's
+  ID.
+- **Unavailable stored values (selects):** If a select's current value is no
+  longer in a context-dependent list (or the field is sensitive), it renders a
+  generic disabled placeholder without echoing the stored value. An unchanged
+  submit sends no value: required fields fail validation until a listed option
+  is chosen, while optional fields clear the value (noted below optional
+  editable selects).
+- **Leading empty options:** When an option list has no empty value, an unset
+  required select gets a disabled `"Choose…"` placeholder (so HTML `required`
+  fires), and an optional select gets a selectable `"(none)"` option (even when
+  a value is already set, so it can be cleared). An empty context-dependent
+  list renders normally with those placeholders rather than failing the form,
+  while a provider error still fails it.
+- **Enum-set checkbox groups:** Only options in the current list are rendered;
+  stored members absent from a context-dependent list are never echoed, and
+  saving replaces the set with the checked boxes (a note warns that unavailable
+  values will be removed on save; readonly groups keep them and omit the
+  removal warning). Static enum lists represent the whole domain, so POST
+  replaces the set directly. A blank optional enum is treated as no choice: the
+  type's `Validate` does not reject it, though a decider's `Validate` still
+  runs.
 
-An enum-set checkbox group renders only the options in the current list.
-Members already stored but absent from a context-dependent list are not
-shown and not echoed, and a save does not keep them: the checked boxes are
-the whole set that is stored, so a value the list stopped offering cannot
-be written back, and unchecking a box that was on the page removes it even
-if the list changes before the POST. The group says that some current
-values are not available and are removed when you save, without naming
-them (a readonly group, which is never saved, keeps them and says only that
-they are not available). A static enum list is the
-whole domain, so parse replaces the set from the submission. A blank
-optional enum is no choice: the type's `Validate` does not reject it, and
-a decider `Validate` still runs.
+### Form `action`
 
-The rendered `<form>` carries an explicit `action` attribute. By default it
-self-submits: the action is the request URI that served the form (path+query),
-forced same-origin (a leading `//` is collapsed so the action can never become
-a protocol-relative off-origin URL). This is what lets a form loaded as an HTMX
-fragment (via `hx-get` into a GET-only page) post back to its own handler
-rather than to the embedding document — without it a native submit would 405.
-Set `ReflectFormConfig.Action func(*http.Request) string` to point the form
-somewhere else; a non-nil `Action` is trusted and emitted as-is (escaped, but
-not scheme/host allow-listed), so do not feed it untrusted input.
+The rendered `<form>` always carries an explicit `action` attribute. By default
+it self-submits to the request URI that served the form (path + query), forced
+same-origin (leading `//` is collapsed so it cannot become a protocol-relative
+off-origin URL). That allows a form loaded as an HTMX fragment (via `hx-get`
+into a GET-only page) to post back to its own handler rather than 405-ing
+against the embedding page. Set `ReflectFormConfig.Action func(*http.Request)
+string` to override the target; a non-nil `Action` is trusted and emitted as-is
+(HTML-escaped, not scheme/host allowlisted), so never feed it untrusted input.
 
-See [`cmd/example-form`](cmd/example-form/main.go) for a complete
-worked example covering every supported field kind, section grouping,
-the repeatable invoice-line editor, and the `FieldErrors` cross-field
-error routing path.
+See [`cmd/example-form`](cmd/example-form/main.go) for a complete worked
+example covering most field kinds (text, email, textarea, numbers, booleans,
+enums, enum sets, dates, passwords, and named options), section grouping, the
+repeatable invoice-line editor, and cross-field error routing with
+`FieldErrors`.
 
 ## To Do
 
@@ -534,9 +559,9 @@ go-mx is licensed under the [MIT License](LICENSE), with one exception: the
 [class-variance-authority](https://github.com/joe-bell/cva) and is licensed
 under the Apache License, Version 2.0 (see [`shadcn/cva/LICENSE`](shadcn/cva/LICENSE)).
 
-Parts of the project port, adapt or inline other open-source work (shadcn/ui,
-clsx, tailwind-merge, GitHub's primer syntax palette, the
-[go-pdf/fpdf](https://codeberg.org/go-pdf/fpdf) engine inlined into `pdf`, and
-the Unicode CLDR data generated into `stdoptions`); their license texts and
-copyright notices are reproduced in
+Parts of the project port, adapt, or inline other open-source work — including
+shadcn/ui, Magic UI, clsx, tailwind-merge, GitHub's Primer syntax palette and
+Primer Octicons, One Monokai, the [go-pdf/fpdf](https://codeberg.org/go-pdf/fpdf)
+engine inlined into `pdf`, and the Unicode CLDR data generated into
+`stdoptions`. Their license texts and copyright notices are reproduced in
 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md).

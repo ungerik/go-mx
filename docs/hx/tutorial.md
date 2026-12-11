@@ -68,9 +68,9 @@ to find the two `<script>` tags in the `<head>`.
 ## Step 3: Post without a reload
 
 The feed itself is an append-only list in memory. It also needs a way to wake
-every stream that is waiting for the next post, which a channel that is closed
-and replaced on every post does for any number of waiters at once. Add it to
-`main.go` (and `"slices"`, `"strings"` and `"sync"` to the imports):
+every waiting stream when a post arrives: closing and replacing a channel on
+each post broadcasts to any number of waiters at once. Add it to `main.go` (and
+`"slices"`, `"strings"` and `"sync"` to the imports):
 
 ```go
 // feed is an append-only list of posts that wakes every waiting stream when a
@@ -112,7 +112,7 @@ clears the box once the request has finished.
 html.Form(
     hx.Post("/post"),
     hx.Swap(hx.SwapNone),
-    hx.OnHTMX("after-request", "this.reset()"),
+    hx.OnHTMX("after-request", "if(event.detail.successful) this.reset()"),
     html.Input(html.Type("text"), html.Name("text"), html.Required),
     html.Button(html.Type("submit"), "Post"),
 ),
@@ -146,8 +146,9 @@ Typing something and pressing *Post* now clears the box and nothing else — the
 browser's network tab shows the `POST /post` answered with `204`. The post is
 stored; the next step shows it.
 
-`hx.Swap` takes a typed `hx.SwapStyle`, so a misspelt style is a compile error
-rather than an attribute htmx silently ignores.
+`hx.Swap` takes a typed `hx.SwapStyle`, so using the `hx.Swap*` constants
+catches typos at compile time, and any out-of-set value fails at render time
+rather than emitting an attribute htmx silently ignores.
 
 ## Step 4: Stream the feed
 
@@ -224,18 +225,35 @@ every post is appended to the feed a second time.
 
 The fix is an id per event. The browser remembers the id of the last event it
 received and sends it back as the `Last-Event-ID` header when it reconnects;
-the handler resumes after it. Replace the `next := 0` line with these, and move
-them to the top of the handler, before `NewSSEResponse`:
+the handler resumes after it. Add a `resumeFrom` helper on `feed` (and add
+`"strconv"` to the imports):
 
 ```go
-next := 0
-if id, err := strconv.Atoi(mx.LastEventID(r)); err == nil && id >= 0 {
-    next = id + 1
+// resumeFrom returns the next post index after lastEventID, or 0 if the id is
+// missing, malformed, or past the current feed (for example after a restart).
+func (f *feed) resumeFrom(lastEventID string) int {
+    id, err := strconv.Atoi(lastEventID)
+    if err != nil || id < 0 {
+        return 0
+    }
+    f.mtx.Lock()
+    defer f.mtx.Unlock()
+    if id >= len(f.posts) {
+        return 0
+    }
+    return id + 1
 }
 ```
 
-and the `Send` call with `SendEvent`, which takes the id along with the name
-and the component:
+Then replace `next := 0` with this line at the top of `streamHandler`, before
+`NewSSEResponse`:
+
+```go
+next := f.resumeFrom(mx.LastEventID(r))
+```
+
+and replace the `Send` call with `SendEvent`, which sends the id along with the
+name and component:
 
 ```go
 err := sse.SendEvent(r.Context(), mx.SSEEvent{
@@ -249,9 +267,9 @@ if err != nil {
 ```
 
 Request input is read before `NewSSEResponse`, while a bad request could still
-get an error status. The id comes back from the client, so it is untrusted:
-anything that does not parse simply means "a new reader". Add `"strconv"` to
-the imports.
+get an error status. Because `Last-Event-ID` comes from the client, treat it as
+untrusted: anything malformed, negative, or out of range (which also avoids
+overflow or stalling after a server restart) falls back to `0`.
 
 A feed is quiet most of the time, and proxies and load balancers close
 connections that stay idle. One line keeps it open, right after `defer
@@ -293,7 +311,7 @@ one. Import `"unger.software/go-mx/shadcn"`.
 
 The last `Div` is the error sink. Once the `200` is committed a server-side
 failure can only travel as an event, and `sse.SendError` sends it under the name
-`mx.SSEEventError`. Binding it costs one line and turns a log that silently
+`mx.SSEEventError`. Binding it costs one line and turns a feed that silently
 stops into one that says why. It must sit inside the `sse-connect` element: an
 `sse-swap` outside it subscribes to nothing, without an error.
 
@@ -351,8 +369,8 @@ func TestStreamSendsAPost(t *testing.T) {
 ```
 
 `go test` passes. The stream never ends on its own, so the test reads exactly
-the frame it wants and lets the deferred `Close` and the end of `t.Context()`
-disconnect.
+the frame it wants and lets the deferred `resp.Body.Close()` run before
+`srv.Close()`, disconnecting the client so the handler exits cleanly.
 
 ## What you built
 

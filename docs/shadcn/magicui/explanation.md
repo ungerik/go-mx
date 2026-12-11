@@ -69,10 +69,10 @@ and the stagger, so segment *i* starts at `Delay + i × Duration / segments`,
 the same schedule motion's `staggerChildren` produces.
 
 **Springs become easings.** A motion spring has no CSS keyword, but its curve
-can be sampled into a CSS `linear()` easing function, which is what
-`Text3DFlip` and `ShinyButton` use. `BorderBeam` moves along the border with
-`offset-path: rect(…)` and a keyframe on `offset-distance`, where upstream
-animates the position from JavaScript.
+can be sampled into a CSS `linear()` easing function — which components such as
+`Text3DFlip`, `ShinyButton`, and `AnimatedList` use. `BorderBeam` moves along
+the border with `offset-path: rect(…)` and a keyframe on `offset-distance`,
+where upstream animates the position from JavaScript.
 
 **Randomness is drawn once, on the server, from a seed.** `Meteors`,
 `LightRays`, `SparklesText`, `WarpBackground`, a glowing `DotPattern` and a
@@ -89,18 +89,19 @@ must be switched off in a reduced-motion block, every `@keyframes` must be
 used, every `animate-*` class in the Go source must be defined, and none may
 redefine one of Tailwind's own animations that `shadcn` components rely on.
 
-**Defaults are classes; options that become CSS are validated.** An option
-left at its default is a class on the element, so a component at its
-defaults needs no `style` attribute, which a strict Content-Security-Policy
-would drop, and each component's root resets the values it reads, so a
-nested component of the same kind does not inherit them. The one exception
-is BorderBeam's border width, which the border inherits from the
-BorderBeam's parent, because the caller's classes go to the beam inside it.
-Colors and lengths
-from options that are set go into `style` as custom properties. A value that could end the declaration or
-load a resource (`;`, braces, angle brackets, quotes, backslashes, comment
-delimiters, unbalanced parentheses or brackets, `url(`) makes the component
-render an error instead.
+**Defaults are classes; options that become CSS are validated.** An option left
+at its default is emitted as a class on the element, so components at their
+defaults need no `style` attribute (which a strict Content-Security-Policy
+would drop). Each component's root also resets the CSS variables it reads so a
+nested component of the same kind does not inherit them. The one exception is
+`BorderBeam`'s border width, which the border inherits from the `BorderBeam`'s
+parent because caller classes apply to the beam inside it.
+
+Colors and lengths from explicitly set options go into `style` as custom
+properties. Any value that could end the declaration or load an external
+resource (`;`, braces, angle brackets, quotes, backslashes, comment delimiters,
+unbalanced parentheses or brackets, or `url(`) makes the component return a
+render error instead.
 
 ## Trade-offs
 

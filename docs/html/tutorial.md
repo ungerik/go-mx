@@ -125,21 +125,21 @@ func main() {
 }
 ```
 
-Two new ideas:
+Three new ideas:
 
 - **Children nest.** `html.Nav(html.UL(...))` puts the `<ul>` inside the `<nav>`.
 - **`html.ForEach(slice, fn)`** calls `fn` for each element and collects the
   results as children. Here each section name becomes an `<li><a>…</a></li>`.
-- **`html.Class("lead")`** is an attribute. go-mx sorts arguments at build time:
-  `mx.Attrib` values become attributes, everything else becomes a child — so you
-  pass them in any order.
+- **`html.Class("lead")`** is an attribute. go-mx sorts arguments at
+  construction time: `mx.Attrib` values become attributes and everything else
+  becomes a child, so you can pass them in any order.
 
 Run `go run .` again: the nav list now renders with three links.
 
 ## Step 5: Render different markup based on state
 
 Pages change with data. `html.If(cond, ...).Else(...)` picks between two
-branches at build time. Add a login control to the nav:
+branches when the element tree is constructed. Add a login control to the nav:
 
 ```go
 func homePage(loggedIn bool) *html.Document {
@@ -166,9 +166,19 @@ func homePage(loggedIn bool) *html.Document {
 }
 ```
 
-Update `main` to pass a value, for example `homePage(false)`. Flip it
-to `true` and the link changes to "Log out". Because the page is plain Go, the
-condition can be anything — a session lookup, a feature flag, a database result.
+Update `main` to pass a value:
+
+```go
+func main() {
+    http.Handle("/", homePage(false))
+    log.Println("listening on http://localhost:8080")
+    log.Fatal(http.ListenAndServe(":8080", nil))
+}
+```
+
+Flip `false` to `true` and the link changes to "Log out". Because the page is
+plain Go, the condition can be anything — a session lookup, a feature flag, or a
+database result.
 
 ## Step 6: Test the markup without a server
 
@@ -202,17 +212,18 @@ go test .
 ```
 
 `mx.NewCheckedWriter` escapes text and attribute values and validates structure
-(it rejects, for example, two attributes with the same name on one element). The
-same writer backs `ServeHTTP`, so what you test is what you serve.
+(for example, rejecting two attributes with the same name on one element).
+`ServeHTTP` uses the same `CheckedWriter` with `.WithIndent("", "  ")` enabled,
+so you are testing the same escaping and validation rules you serve.
 
 ## What you built
 
-A server that renders a structured, stateful HTML page entirely from Go — nav,
-heading, a list generated from a slice, and a branch that changes with state —
+A server that renders a structured HTML page entirely from Go — nav, heading, a
+list generated from a slice, and a branch that changes with a Go condition —
 plus a test that checks the output directly. You used:
 
 - `html.NewDocument` and `ServeHTTP` to assemble and serve a full page.
-- Element constructors (`Div`, `Nav`, `UL`, `LI`, `A`, `H1`, `P`) that nest.
+- Element constructors (`Nav`, `UL`, `LI`, `A`, `H1`, `P`) that nest.
 - Attributes (`Class`, `HRef`) mixed freely with children.
 - `html.ForEach` for iteration and `html.If(...).Else(...)` for conditionals.
 - `mx.NewCheckedWriter` to render to a string for testing.

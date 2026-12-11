@@ -54,6 +54,7 @@ func main() {
 
 import "fmt"
 
+// main prints a greeting.
 func main() {
 	fmt.Println("hello, highlight")
 }
@@ -72,8 +73,9 @@ func main() {
 
 Three calls do the work: `highlight.Component(src)` builds the `<pre><code>`
 tree, `highlight.LightTheme.StyleElement("")` builds the `<style>` that colors
-it, and `mx.NewCheckedWriter` renders the tree to bytes (no writer breaks lines
-inside a `<pre>`, so the code layout survives).
+it, and `mx.NewCheckedWriter` renders the tree to bytes (`mx.CheckedWriter`
+never breaks lines inside a `<pre>`, even when indenting, so the code layout
+survives).
 
 ### Step 2: run it into a file
 
@@ -91,10 +93,10 @@ whose `<pre>` holds spans like `<span class="hl-keyword">func</span>`.
 open highlighted.html      # macOS; use xdg-open on Linux
 ```
 
-You see the snippet with red keywords, purple function names, and a gray italic
-comment on a light background. Switch the look by swapping `LightTheme` for
-`DarkTheme` in both the `StyleElement` call and (if you want) nothing else: the
-markup is theme-independent, so only the `<style>` changes.
+You see the snippet with red keywords, purple function names, dark blue strings,
+and a gray italic comment on a light background. Switch the look by swapping
+`LightTheme` for `DarkTheme` in the `StyleElement` call — nothing else changes,
+because the markup is theme-independent.
 
 ### What you built
 
@@ -134,10 +136,11 @@ inside a `<pre>`.
 lines := highlight.Default.Lines(highlight.TokenizeGo(src)) // []mx.Components
 ```
 
-cuts the same markup at the line breaks, one `mx.Components` per source line,
-for line numbers or marks such as `shadcn.CodeBlockLine`. A token spanning
-lines, a block comment or a raw string, becomes one `<span>` per line; the line
-breaks themselves are left out.
+`Default.Lines` splits the highlighted markup at line breaks into one
+`mx.Components` per source line, for line numbers or line marks such as
+`shadcn.CodeBlockLine`. A token spanning multiple lines (such as a block
+comment or a raw string) becomes one `<span>` per line, and the line breaks
+themselves are omitted.
 
 ### Generated go-mx source
 
@@ -145,7 +148,7 @@ breaks themselves are left out.
 code := highlight.GoSource(src)
 ```
 
-returns gofmt-formatted Go source that reproduces the markup above:
+`GoSource` returns `gofmt`-formatted Go source that reproduces the markup above:
 
 ```go
 html.PreClass("hl",
@@ -182,17 +185,17 @@ theme, err := highlight.ParseVSCodeTheme(data)
 theme, err = highlight.LoadVSCodeTheme(os.DirFS(dir), "themes/x-color-theme.json")
 ```
 
-The token classes take the colors the theme's TextMate rules give the scopes
-of VS Code's Go grammar, so the result is close to the editor but not exact:
-the scopes are finer than the token classes, and language-server colors
+Token classes take the colors the theme's TextMate rules assign to VS Code's
+Go grammar scopes. The result is close to the editor but not exact: TextMate
+scopes are finer than `highlight`'s token classes, and language-server colors
 (`semanticTokenColors`) are ignored. Colors must be hex values.
 
 ## Customizing
 
 ```go
 h := &highlight.Highlighter{
-	Prefix:      "syn-",                                      // class prefix; block class becomes "syn"
-	Highlighted: map[highlight.TokenClass]bool{               // which classes get a <span>
+	Prefix: "syn-", // class prefix; block class becomes "syn"
+	Highlighted: map[highlight.TokenClass]bool{ // replaces DefaultHighlighted
 		highlight.ClassKeyword:  true,
 		highlight.ClassString:   true,
 		highlight.ClassOperator: true, // off by default
@@ -201,9 +204,12 @@ h := &highlight.Highlighter{
 out := h.Component(src)
 ```
 
-By default the highlighted classes are keyword, type, function, builtin,
-constant, string, number and comment; operators, punctuation and plain
-identifiers render as text to keep the markup small.
+By default (`Highlighted == nil`), `DefaultHighlighted` highlights keywords,
+types, functions, builtins, constants, strings, numbers, and comments;
+operators, punctuation, and plain identifiers render as text to keep the markup
+small. A non-nil `Highlighted` map replaces `DefaultHighlighted` completely —
+clone `highlight.DefaultHighlighted` (with `maps.Clone`) if you want to add
+classes while keeping the defaults.
 
 ## Token classes
 

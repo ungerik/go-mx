@@ -9,9 +9,10 @@
 
 Maps HTML5 elements and attributes to go-mx: every element is a function
 returning a `*mx.Element` (`Div`, `Span`, `Img`, …) and every attribute is a
-function or constant returning an `mx.Attrib` (`Class`, `ID`, `HRef`, …). Markup
-is ordinary Go, so it composes, refactors, and type-checks with the rest of your
-code — no templates and no separate template language.
+function returning an `mx.Attrib` (or a constant implementing it, like
+`Disabled` or `DirRTL`). Markup is ordinary Go, so it composes, refactors, and
+type-checks with the rest of your code — no templates and no separate template
+language.
 
 ```go
 import "unger.software/go-mx/html"
@@ -54,7 +55,6 @@ task recipes see:
 - [Templates and table views](#templates-and-table-views)
 - [The deferred-error pattern](#the-deferred-error-pattern)
 - [Online sources](#online-sources)
-- [Tips](#tips)
 
 ## Relationship to the `mx` package
 
@@ -158,25 +158,25 @@ a number with no empty value to leave out, a `<link>` needs `rel` as well as
 ## Convenience constructors
 
 The `*Button`, `OL*`, and `Input*` families above bake a common attribute
-into an element. `shortcuts.go` extends that idea to the element-and-attribute
-pairings you write in almost every document — `<meta>`, `<script>`, and
-`<link>` — so one call replaces the boilerplate:
+into an element. Shortcut constructors extend that idea to the
+element-and-attribute pairings you write in almost every document — `<meta>`,
+`<script>`, and `<link>` — so one call replaces the boilerplate:
 
 | Function                          | Renders                              |
 |-----------------------------------|--------------------------------------|
-| `MetaCharset(charset)`            | `<meta charset="…">`                 |
+| `MetaCharset(charset)`            | `<meta charset="…"/>`                |
 | `MetaCharsetUTF8`                 | `<meta charset="UTF-8">` as a `Raw` constant |
-| `MetaName(name, content)`         | `<meta name="…" content="…">`        |
-| `MetaProperty(property, content)` | `<meta property="…" content="…">` (Open Graph) |
-| `MetaViewport(content)`           | `<meta name="viewport" content="…">` |
-| `ScriptSrc(url, …)`               | `<script src="…">` external classic script |
+| `MetaName(name, content)`         | `<meta name="…" content="…"/>`       |
+| `MetaProperty(property, content)` | `<meta property="…" content="…"/>` (Open Graph) |
+| `MetaViewport(content)`           | `<meta name="viewport" content="…"/>` |
+| `ScriptSrc(url, …)`               | `<script src="…"></script>` external classic script |
 | `ScriptJS(js…)`                   | `<script>…</script>` inline classic script |
-| `ScriptModule(…)`                 | `<script type="module">` ES module   |
+| `ScriptModule(…)`                 | `<script type="module"></script>` ES module |
 | `ScriptModuleJS(js…)`             | `<script type="module">…</script>` inline ES module |
 | `JSONLD(v)`                       | `<script type="application/ld+json">…</script>` structured data, safe for untrusted values |
-| `StyleSheet(href, …)`             | `<link rel="stylesheet" href="…">`   |
-| `Icon(href, …)`                   | `<link rel="icon" href="…">` favicon |
-| `LinkPreload(href, as, …)`        | `<link rel="preload" href="…" as="…">` |
+| `StyleSheet(href, …)`             | `<link rel="stylesheet" href="…"/>`  |
+| `Icon(href, …)`                   | `<link rel="icon" href="…"/>` favicon |
+| `LinkPreload(href, as, …)`        | `<link rel="preload" href="…" as="…"/>` |
 
 `JSONLD` marshals `v` with `encoding/json`, whose HTML escaping turns `<`, `>`
 and `&` inside strings into `\u003c`, `\u003e` and `\u0026`, so unlike
@@ -189,10 +189,10 @@ returned element's `Err`). The typed schema.org values of
 `AsFont`, …); it is named `LinkPreload` rather than `Preload` because `Preload`
 is the media-element preload attribute enum.
 
-A companion family in `elements.go` bakes the single most common attribute into
-the element you reach for most — an element plus its `class` or `id`, an `<a>`
-plus its `href`, a `<label>` plus its `for` — so
-`DivClass("card", …)` replaces `Div(Class("card"), …)`:
+A companion family bakes the single most common attribute into the element you
+reach for most — an element plus its `class` or `id`, an `<a>` plus its `href`,
+a `<label>` plus its `for` — so `DivClass("card", …)` replaces
+`Div(Class("card"), …)`:
 
 | Function                          | Renders                              |
 |-----------------------------------|--------------------------------------|
@@ -236,7 +236,7 @@ or an id-list attribute such as `aria-describedby` cannot name.
 
 ## Children
 
-Children are passed as `...any` and converted at render-build time by `mx`'s
+Children are passed as `...any` and converted at construction time by `mx`'s
 `AsComponent`:
 
 | You pass                 | Renders as                                |
@@ -245,7 +245,7 @@ Children are passed as `...any` and converted at render-build time by `mx`'s
 | `string`                 | escaped `Text`                            |
 | `mx.Component`           | itself (passes through)                   |
 | attributes (`mx.Attrib`, `[]mx.Attrib`, `mx.Attribs`, …) | escaped text `name='value'`, space-separated |
-| a function               | wrapped as a `ComponentFunc`              |
+| a supported render function (e.g. `func() mx.Component`, `func(context.Context, mx.Writer) error`) | wrapped as a `ComponentFunc` |
 | `error` / `fmt.Stringer` | escaped text of `Error()` / `String()`    |
 | anything else            | go-pretty representation, escaped as text |
 
@@ -294,18 +294,20 @@ html.Input(html.Type("checkbox"), html.Checked, html.Disabled)
 // <input type="checkbox" checked="checked" disabled="disabled"/>
 ```
 
-Available: `Checked`, `Disabled`, `Required`, `Readonly`, `Selected`, `Multiple`,
-`Hidden`, `Async`, `Defer`, `AutoFocus`, `AutoPlay`, `Controls`, `Loop`, `Muted`,
-`Open`, `Reversed`, `Inert`, `IsMap`, `ItemScope`, `NoValidate`,
-`FormNoValidate`, `PlaysInline`, `NoModule`, `Default`, `Alpha`, and more.
+All 25 boolean attributes: `Checked`, `Disabled`, `Required`, `Readonly`,
+`Selected`, `Multiple`, `Hidden`, `Async`, `Defer`, `AutoFocus`, `AutoPlay`,
+`Controls`, `Loop`, `Muted`, `Open`, `Reversed`, `Inert`, `IsMap`, `ItemScope`,
+`NoValidate`, `FormNoValidate`, `PlaysInline`, `NoModule`, `Default`, and
+`Alpha`.
 
-`BoolAttrib` is exported so you can declare your own: `const HxBoosted =
-html.BoolAttrib("hx-boost")`.
+`BoolAttrib` is exported so you can declare your own: `const MyFlag =
+html.BoolAttrib("my-flag")`.
 
 ### Fixed-value constants
 
 A few attributes have a small fixed set of values exposed as
-`mx.ConstAttrib` constants (rendering `name=value`):
+`mx.ConstAttrib` constants (defined as `"name=value"`, rendering
+`name="value"`):
 
 ```go
 html.A(html.HRef("/"), html.TargetBlank)   // target="_blank"
@@ -397,8 +399,11 @@ string for you:
 | `WidthPx` / `HeightPx`       | `(float64)`              | `width="64px"`     |
 | `WidthEm` / `HeightEm`       | `(float64)`              | `width="4em"`      |
 
-`Width`/`Height` themselves take a `string` (so `"100%"` works); the `*Px`/`*Em`
-variants are convenience wrappers.
+`Width`, `Height`, `Min`, `Max`, `Step`, `Size`, `SpanAttr`, `Start`,
+`TabIndex`, `Value`, and `Attrib` are generic over `AttribValue` (strings as
+well as signed/unsigned integers and floats), so both `Width(100)` and
+`Width("100%")` work. The `*Px`/`*Em` variants are convenience wrappers that
+append the unit.
 
 ### `data-*` attributes
 
@@ -422,14 +427,15 @@ html.Button(html.OnClick("save()"), "Save")
 ### Name collisions: the `Attr` / `Elem` suffixes
 
 Some HTML element names and attribute names are identical (`<cite>` the element
-vs the `cite` attribute). Where both exist, the element keeps the plain name and
-the attribute gets an `Attr` suffix — or vice-versa where the attribute is more
-common. The full set:
+vs the `cite` attribute), and `<template>` collides with the `html.Template`
+struct. Where a collision exists, the element keeps the plain name and the
+attribute gets an `Attr` suffix — or vice-versa where the attribute or type is
+more common:
 
 | HTML name  | Element constructor | Attribute constructor |
 |------------|---------------------|-----------------------|
 | `cite`     | `Cite`              | `CiteAttr`            |
-| `content`  | `Content`           | `ContentAttr`         |
+| `content`  | — (obsolete)        | `ContentAttr`         |
 | `data`     | `Data`              | `DataAttr` (`data-*`) |
 | `form`     | `Form`              | `FormAttr`            |
 | `label`    | `Label`             | `LabelAttr`           |
@@ -437,8 +443,7 @@ common. The full set:
 | `span`     | `Span`              | `SpanAttr`            |
 | `style`    | `StyleElem`         | `Style`               |
 | `title`    | `TitleElem`         | `Title`               |
-| `template` | `TemplateElem`      | —                     |
-| `textarea` | `TextArea`          | —                     |
+| `template` | `TemplateElem` (avoids `html.Template`) | — |
 
 (`Lang` and `Language` are both attributes — they map to the distinct `lang` and
 `language` HTML attributes.)
@@ -482,8 +487,7 @@ html.UL(
 )
 ```
 
-- `If(cond, comps...)` returns an `mx.IfElse` with `.Else(...)`, `.ElseIf(...)`,
-  and `.ElseIff(...)`.
+- `If(cond, comps...)` returns an `mx.IfElse` with `.Else(...)`.
 - `Iff(condFunc, comps...)` is like `If` but takes the condition as a
   `func() bool`; the func is called immediately when the `IfElse` is built.
 - `ForEach(slice, fn)` maps a slice to components; `ForEachIter(seq, fn)` does the
@@ -511,24 +515,29 @@ type Document struct {
 }
 ```
 
-`NewDocument(title, body...)` is the quick constructor. It sorts the body
-args like an element constructor does: attributes go to `BodyAttribs`
-(`NewDocument("T", html.Class("dark"), content)` → `<body class="dark">`),
-everything else to `BodyChildren`, which stays nil without children. There
-are two exceptions. A `Component` is always a child, even one that also
-provides attributes. A `lang` attribute sets `Lang`, the language of the page
-on `<html>`, instead of going to `<body>`:
-`NewDocument("Seite", html.Lang("de"), content)` → `<html lang="de">`. Only a
-static value (`mx.Attribute`, `mx.ConstAttrib`, what `html.Lang` returns) can
-be moved; any other `lang`, and a second one, makes `Render` return an error.
-A nil argument, and a nil `mx.Attrib` inside an attribute slice (also a typed nil, see `mx.IsNilAttrib`), is skipped.
-The document writes a `<head>` with a UTF-8 `<meta>`, the
-title, sorted meta tags, your stylesheets, and any inline style, then your body.
+`NewDocument(title, body...)` is the quick constructor. It sorts its variadic
+arguments like an element constructor — attributes go to `BodyAttribs`
+(`NewDocument("T", html.Class("dark"), content)` → `<body class="dark">`) and
+everything else goes to `BodyChildren` (which stays nil if no children are
+passed) — with two exceptions:
 
-`NewDocument` is for a page that needs only a title and a body (and the
-`lang` argument above). As soon as other fields are set (meta tags,
-stylesheets, head content), write a `Document` literal instead of assigning
-them to the result one by one:
+- A `mx.Component` is always treated as a child, even if it also provides
+  attributes.
+- A static `lang` attribute (`mx.Attribute` or `mx.ConstAttrib`, such as
+  `html.Lang("de")`) sets `Document.Lang` on `<html>` instead of going to
+  `<body>`: `NewDocument("Seite", html.Lang("de"), content)` →
+  `<html lang="de">`. A non-static `lang` or a second `lang` returns an error
+  from `Render`.
+
+Nil arguments and nil `mx.Attrib` entries inside slices (including typed nils,
+via `mx.IsNilAttrib`) are skipped. Rendering writes `<head>` with a UTF-8
+`<meta>`, `<title>`, sorted `Meta` and `MetaProperty` tags, `Stylesheets`,
+inline `Style`, and `HeadCustom`, followed by `<body>`.
+
+`NewDocument` is for a page that needs only a title and a body (plus an
+optional `lang`). As soon as other fields are set (meta tags, stylesheets, head
+content), write a `&html.Document{…}` literal instead of mutating fields one by
+one:
 
 ```go
 doc := &html.Document{
@@ -540,20 +549,17 @@ doc := &html.Document{
 }
 ```
 
-Set `Lang` to put a `lang` attribute on the `<html>` root
-(`Document{Lang: "de-AT"}` → `<html lang="de-AT">`) — the WCAG 3.1.1 fix every
-non-English page needs. The empty string renders the bare `<html>` tag as
-before. The value must be a BCP 47 tag charset
-(`[A-Za-z]{1,8}(-[A-Za-z0-9]{1,8})*`); anything else makes `Render` return an
-error instead of emitting the attribute. `ValidLangTag(tag)` is that check on
-its own, for validating a tag before it reaches a document.
+Set `Lang` to emit `<html lang="…">` (`&html.Document{Lang: "de-AT"}` →
+`<html lang="de-AT">`) — the WCAG 3.1.1 attribute every non-English page needs.
+An empty string renders a bare `<html>` tag. Non-empty values must match the
+BCP 47 character set (`[A-Za-z]{1,8}(-[A-Za-z0-9]{1,8})*`), or `Render` returns
+an error. `ValidLangTag(tag)` exposes that check directly.
 
-`HTMLAttribs` and `BodyAttribs` put further attributes on the root and on
-`<body>`, for a theme whose CSS selects on body classes or a script that
-expects `class="no-js"` on the root:
+`HTMLAttribs` and `BodyAttribs` add further attributes to `<html>` and `<body>`
+(for example, theme classes on `<body>` or `class="no-js"` on `<html>`):
 
 ```go
-html.Document{
+&html.Document{
     Lang:         "en",
     HTMLAttribs:  []mx.Attrib{html.Class("no-js")},
     BodyAttribs:  []mx.Attrib{html.Class("home page-template"), html.ID("top")},
@@ -562,20 +568,19 @@ html.Document{
 // <html lang="en" class="no-js"> … <body class="home page-template" id="top">
 ```
 
-`BodyAttribs` are written by the page's writer and `HTMLAttribs` by a copy of
-it (a default `CheckedWriter` when the page renders to another writer), so
-their names are checked and their values escaped and quoted as on any element;
-empty values render as `name=""`. `HTMLAttribs` follow `lang` in the order given. `Render` returns
-an error for an attribute named `lang` in `HTMLAttribs` (set `Lang` instead),
-and in either field for a nil entry, a duplicate (also one differing only in
-letter case, as HTML names are case-insensitive) or a name that is not a valid
-attribute name. These and every other `HTMLAttribs` error stop `Render`
-before anything is written; only a failing `BodyAttribs` value surfaces when
-`<body>` is written, after the `<head>`. Without either field
-the page renders exactly as before, except that `BodyChildren` are always the
-children of `<body>`: a value that also converts to attributes (an
-`mx.AttribProvider`, a struct with `attr` tags) no longer becomes attributes
-of `<body>`, as it did through the old `Body` field.
+Validation and rendering rules for `HTMLAttribs` and `BodyAttribs`:
+
+- Names are checked and values are escaped and quoted like any element (empty
+  values render as `name=""`), with `HTMLAttribs` rendered after `lang` in
+  order.
+- `Render` returns an error for a `lang` attribute in `HTMLAttribs` (set
+  `Document.Lang` instead), and in either slice for a nil entry, an invalid
+  attribute name, or a duplicate name (matched case-insensitively).
+- All `HTMLAttribs` errors and structural `BodyAttribs` checks fail `Render`
+  before any bytes are written; a dynamic `BodyAttribs` value that fails on
+  evaluation surfaces when `<body>` is written.
+- `BodyChildren` are always rendered as children of `<body>` (values that also
+  implement `mx.AttribProvider` are not promoted to `<body>` attributes).
 
 Serving:
 
@@ -600,10 +605,6 @@ log.Fatal(http.ListenAndServe(":8080", nil))
 ```
 
 ## Forms
-
-Two ways to turn a Go struct into a form, one current and one deprecated.
-
-### `FieldDecider` — the current path
 
 `html.FieldDecider` is the plain-HTML implementation of `mx.FieldDecider`. Paired
 with `mx.ReflectFormHandler`, it renders, parses, and validates a form for a
@@ -638,22 +639,29 @@ where it renders ticked while nothing is stored. The layered renderers in [`hx`]
 [`shadcn`](../shadcn) wrap this decider, customizing the kinds they care about
 and delegating the rest.
 
-Tag keys (comma-separated inside `form:"…"`): `required`, `readonly`,
-`sensitive` (never echo the value back; left blank, a text, number or date
-input keeps the stored value; `widget=password` implies it), `hidden`, `-` (skip),
-`placeholder=…`, `help=…`, `pattern=…`, `min=…`, `max=…`, `step=…`,
-`minlength=…`, `maxlength=…` (also checked on the server), `autocomplete=…`,
-`inputmode=…`, `accept=…` (a file input's picker),
-`label=…`, `widget=…` (`textarea`, `email`, `url`, `tel`, `password`, `date`,
-`datepicker` (a date input here, shadcn's date picker in `shadcn`), `time`,
-`radio`, `combobox` (a select here, a searchable `shadcn.Combobox` in
-`shadcn`), `file`, …).
+Common tag keys (comma-separated inside `form:"…"`):
+
+- **Visibility and editability:** `required`, `readonly`, `hidden`, `-` (skip),
+  `sensitive` (never echoes the value; leaving a text, number, or date input
+  blank preserves the stored value; implied by `widget=password`).
+- **Labels and hints:** `label=…`, `placeholder=…`, `help=…`,
+  `autocomplete=…`, `inputmode=…`, `accept=…` (file picker filter).
+- **Constraints:** `pattern=…`, `min=…`, `max=…`, `step=…`, `minlength=…`,
+  `maxlength=…` (enforced on the server too).
+- **Structure and options:** `section=…`, `nested`, `repeatable`, `maxrows=…`,
+  `key`, `options=…` (named option provider).
+- **Widgets (`widget=…`):** `textarea`, `email`, `url`, `tel`, `password`,
+  `date`, `datetime`, `time`, `datepicker` (date input here, calendar popover
+  in `shadcn`), `radio`, `combobox` (`<select>` here, searchable
+  `shadcn.Combobox` in `shadcn`), `file`, and more.
 
 ## Templates and table views
 
-- `Template{File, Data, Funcs}` is a `Component` that parses a `text/template`
-  glob and executes it into the writer — an interop bridge when you already have
-  template files.
+- `Template{File, Data, Funcs}` is a `Component` that parses a **`text/template`**
+  glob on each render and executes it directly into the writer — an interop
+  bridge for trusted template files. Because it uses `text/template` rather than
+  `html/template`, it performs **no HTML escaping** on `Data`; never pass
+  untrusted user input to it.
 - `TableView` is an interface (`Title`, `Columns`, `NumRows`, `Cell`) for types
   that expose tabular data in a uniform way.
 
@@ -704,9 +712,4 @@ for the full rationale.
 
 - [All HTML elements and attributes](https://github.com/nickytonline/all-html-elements-and-attributes) - Comprehensive list
 - [Can I use](https://caniuse.com/) - Browser compatibility tables
-
-## Tips
-
-### Use HTML without JavaScript
-
-https://www.htmhell.dev/adventcalendar/2025/27/
+- [Use HTML without JavaScript (HTMHell Advent Calendar 2025)](https://www.htmhell.dev/adventcalendar/2025/27/)
