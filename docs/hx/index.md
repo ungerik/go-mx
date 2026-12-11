@@ -11,7 +11,10 @@ constrains the value, and adds the handler side: request readers and
 response-header setters.
 
 ```go
-import "unger.software/go-mx/hx"
+import (
+    "unger.software/go-mx/html"
+    "unger.software/go-mx/hx"
+)
 
 html.Button(
     hx.Post("/clicked"),
@@ -33,7 +36,7 @@ and htmx's `sse` extension swaps each one into the page. The pieces:
 | `hx.SSEConnect`, `hx.SSESwap`, `hx.SSEClose` | `hx` | the extension's attributes: open the connection, swap named events, close it |
 | `mx.KeyedID`, `mx.KeyedIDValue` | root `mx` | an element id a later event can reproduce, so it can append to what an earlier event rendered |
 | `shadcn.StickToBottom` | `shadcn` | makes a `ScrollArea` follow the stream until the reader scrolls up |
-| `logview` | `logview` | a complete log viewer on top of all of the above: JSON records rendered as fields, filter or server-side search, pause |
+| `logview` | `logview` | a complete log viewer on top of all of the above: JSON records rendered as fields, client-side filtering or server-side search, and pause/resume |
 
 This documentation follows the [Diátaxis](https://diataxis.fr) framework.
 
@@ -50,12 +53,11 @@ New to htmx or streaming? Start here.
 
 Task-oriented recipes for things you'll actually need.
 
-- **[hx and streaming how-to guides](how-to.html)** — load htmx, swap a
-  fragment, answer htmx and plain requests from one handler, steer the client
-  from the response, update several places at once, stream components, make a
-  stream resumable, keep it alive, report a failure after the 200, append to an
-  element an earlier event rendered, follow a growing transcript, stream and
-  search a log, and find out why a stream shows nothing.
+- **[hx and streaming how-to guides](how-to.html)** — loading htmx, swapping
+  fragments and out-of-band updates, response headers, streaming with
+  `SSEResponse` (resumption, keepalives, in-band errors, `KeyedID`), scroll
+  anchoring, streaming/searching logs with `logview`, and troubleshooting silent
+  streams.
 
 ## Reference
 
@@ -89,9 +91,10 @@ Why streaming works the way it does:
 - **Buffered events, committed status.** go-mx buffers every response so that a
   render error becomes a clean 500 instead of a truncated page. An
   `SSEResponse` keeps that guarantee per event — a failed render is reported
-  before a byte of its frame is written — but `NewSSEResponse` commits the 200,
-  so anything that should fail with a 500 has to happen before it, and later
-  failures travel in band as the `mx.SSEEventError` event.
+  before a byte of its frame is written. However, `NewSSEResponse` commits the
+  200 status immediately, so anything that should fail with a 500 must happen
+  before calling it; later failures travel in band as the `mx.SSEEventError`
+  event.
 - **Why the error event is `mx-error`, not `error`.** A browser already
   dispatches its own transport failures at the `EventSource` under the name
   `error`, with no data. A subscription to `error` would fire on every dropped

@@ -9,32 +9,41 @@ The same executable either **serves** the gallery or **writes it as static
 files**:
 
 ```bash
-go run ./cmd/shadcn-gallery               # serve on http://localhost:8080
-go run ./cmd/shadcn-gallery -out ./dist   # write static HTML to ./dist, then exit
+go run ./cmd/shadcn-gallery                     # serve on http://localhost:8080
+go run ./cmd/shadcn-gallery -addr :9090         # serve on another address
+go run ./cmd/shadcn-gallery -out ./dist         # write static HTML to ./dist, then exit
 ```
 
-The static output is the same pages the server serves — `dist/index.html` plus
-`dist/components/<slug>/index.html` — and the fragments the examples load
-after the page, `dist/fragments/<path>`: the calendar examples set
-`CalendarOptions.MonthURL`, and every month they can navigate to is
-pre-rendered there (`examples/fragments.go`), so month navigation works on a
-static host. The export replaces the whole `fragments` directory. The pages link to each other with
-relative URLs that name the `index.html` files (`components/button/index.html`,
-`../../index.html`), so the directory works served from any URL path, such as a
-GitHub Pages project page, and opened straight from disk. The server answers
-the same `…/index.html` paths. From disk, browsers refuse the `fetch` of a
-calendar's month fragments, so month navigation needs the directory served
-(e.g. `python3 -m http.server` inside `./dist`).
+### Flags
+
+| Flag | Default | Purpose |
+|------|---------|---------|
+| `-addr` | `:8080` | Listen address when serving (ignored with `-out`). |
+| `-out` | `""` | Write the gallery as static HTML to this directory and exit. |
+| `-static-highlight` | `false` | Highlight Go snippets server-side with `highlight` instead of Shiki in the browser. |
+| `-home` | `""` | Add a sidebar link back to the site home page, relative to the gallery index. |
+
+The static export writes the same pages the server serves (`dist/index.html`
+and `dist/components/<slug>/index.html`) using relative links to `index.html`
+files (`components/button/index.html`, `../../index.html`). The output works
+under any URL sub-path (such as GitHub Pages project sites) and opened directly
+from disk; the live server also answers the same `…/index.html` paths.
+
+Calendar examples that set `CalendarOptions.MonthURL` pre-render every
+navigable month under `dist/fragments/<path>` (`examples/fragments.go`,
+replaced cleanly on each export), so month navigation works on any static host.
+Browsers block `fetch` over `file://`, so testing month navigation locally
+requires serving `./dist` over HTTP (e.g. `python3 -m http.server` inside
+`./dist`).
 
 ```bash
 go run ./cmd/shadcn-gallery -out ./dist -static-highlight -home ../../index.html
 ```
 
 This is how the documentation site
-([`tools/gen-docs-site`](../../tools/gen-docs-site/main.go)) writes the gallery
-it publishes at <https://ungerik.github.io/go-mx/shadcn/gallery/>
-whenever `main` changes; the output is not committed. `-home` adds a link from
-the sidebar back to the site's home page, given relative to the gallery index.
+([`tools/gen-docs-site`](../../tools/gen-docs-site/main.go)) builds the gallery
+published at <https://ungerik.github.io/go-mx/shadcn/gallery/> whenever `main`
+changes; the output is not committed.
 
 An internet connection is required: Tailwind v4 is loaded from a CDN (see below).
 

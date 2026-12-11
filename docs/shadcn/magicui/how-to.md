@@ -60,6 +60,7 @@ not look in the Go module cache where the components' class names live.
        "os"
        "os/exec"
        "path/filepath"
+       "strconv"
        "strings"
 
        "unger.software/go-mx/shadcn/magicui"
@@ -70,12 +71,15 @@ not look in the Go module cache where the components' class names live.
        if err != nil {
            log.Fatal(err)
        }
-       dir, err := exec.Command("go", "list", "-m", "-f", "{{.Dir}}", "unger.software/go-mx").Output()
+       dir, err := exec.Command("go", "list", "-f", "{{.Dir}}", "unger.software/go-mx/shadcn").Output()
        if err != nil {
            log.Fatal(err)
        }
-       shadcnDir := filepath.ToSlash(filepath.Join(strings.TrimSpace(string(dir)), "shadcn"))
-       err = os.WriteFile("assets/go-mx-source.css", []byte(`@source "`+shadcnDir+`";`+"\n"), 0o644)
+       shadcnDir := filepath.ToSlash(strings.TrimSpace(string(dir)))
+       if shadcnDir == "" {
+           log.Fatal("go list returned an empty directory for unger.software/go-mx/shadcn")
+       }
+       err = os.WriteFile("assets/go-mx-source.css", []byte("@source "+strconv.Quote(shadcnDir)+";\n"), 0o644)
        if err != nil {
            log.Fatal(err)
        }
@@ -194,10 +198,13 @@ the component's (`… flex-row [--duration:20s] [--gap:2rem]`) and replaces its
 
 A site whose `Content-Security-Policy` has `style-src 'self'` (no
 `'unsafe-inline'`) loads CSS only from its stylesheets, and the browser
-ignores every `style` attribute. A component left at its defaults writes
-none, so it works as it is; the
+ignores every `style` attribute. Most components (26 of 41) write no `style`
+attribute when left at their defaults, so they work under a strict `style-src`
+policy (note that `HeroVideoDialog` builds on `shadcn.Dialog` and emits inline
+`onclick`/`onclose` handlers plus an `<iframe>`, which also affect `script-src`
+and `frame-src`); the
 [reference](https://github.com/ungerik/go-mx/blob/main/shadcn/magicui/README.md#strict-content-security-policy)
-names the 15 components that need a `style` attribute anyway.
+names the 15 components that still require a `style` attribute.
 
 ### Steps
 
@@ -332,8 +339,9 @@ are identical. An `Iphone` without an `ID` differs between two renders; with
 ### Troubleshooting
 
 - **`magicui: invalid id "…": only letters, digits, '_' and '-' are
-  allowed`**: the id ends up inside `url(#…)` in CSS, where other characters
-  could end the reference. Use a plain slug.
+  allowed`**: the id is interpolated into `url(#…)` in SVG/CSS or a `<dialog>`
+  id/handler, where other characters could break out of the reference. Use a
+  plain slug.
 
 ---
 
@@ -379,7 +387,7 @@ error says what to fix:
 
 | Error | Cause | Fix |
 |---|---|---|
-| `magicui: invalid CSS value "…" for --shimmer-color` | A color, length or other CSS option holds `;`, a brace, an angle bracket, a backslash, a quote, a comment delimiter, `url(` or an unbalanced parenthesis or bracket, any of which could break out of the `style` attribute | Pass a plain CSS value such as `#3b82f6`, `oklch(70% 0.2 250)` or `12px`. Check user-supplied values before passing them in. |
+| `magicui: invalid CSS value "…" for --shimmer-color` | A CSS option contains forbidden syntax (`;`, `{`, `}`, `<`, `>`, `\`, quotes, comment delimiters, `url(`, or unbalanced `()` / `[]`) that could break out of `style` | Pass a plain CSS value such as `#3b82f6`, `oklch(70% 0.2 250)`, or `12px`. Validate user-supplied values first. |
 | `magicui: invalid id "…": only letters, digits, '_' and '-' are allowed` | An `ID` option holds another character | Use a slug like `hero-phone` |
 | `magicui: Marquee Repeat -1 is negative` | A count option is negative | Use 0 for the default, or a positive count |
 | `magicui: … children must be text, got …` | `TextAnimate`, `TextReveal`, `SpinningText`, `Text3DFlip` or `LineShadowText` got a non-text child | Pass strings; put attributes such as `html.Class` before them |

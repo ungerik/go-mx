@@ -58,7 +58,7 @@ go run .
 You'll see the HTML the component produced:
 
 ```html
-<button data-slot="button" data-variant="default" data-size="default" type="button" class="...">Sign in</button>
+<button data-slot="button" type="button" data-variant="default" data-size="default" class="...">Sign in</button>
 ```
 
 That's the whole idea: `shadcn.Button(...)` is a Go value that knows how to write
@@ -130,11 +130,15 @@ import (
 //go:embed theme.css
 var themeCSS string
 
-// head loads Tailwind v4 from the CDN and injects the shadcn theme tokens.
+// head loads a pinned Tailwind v4 CDN build (with SRI) and injects the shadcn theme tokens.
 func head() mx.Component {
     return mx.Components{
         html.Element("style", html.Type("text/tailwindcss"), html.Raw(themeCSS)),
-        html.Script(html.Src("https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4")),
+        html.ScriptSrc(
+            "https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js",
+            html.Integrity("sha384-t+qLIxS5zM/KF99/doWY+dxTsavdvgayaZt8A9ntLsUjEkiXzYl5M3Ij8zVFPL9j"),
+            html.CrossOriginAnonymous,
+        ),
     }
 }
 
@@ -165,7 +169,8 @@ go run .
 Reload <http://localhost:8080>. The button is now a proper shadcn button,
 centered on the page. There's a brief flash before Tailwind compiles — that's the
 CDN trade-off, fine for development. (For production you'd run the Tailwind v4
-CLI over your Go source instead; see the [how-to guides](how-to.html).)
+CLI over your Go source and the `shadcn` package in the Go module cache; see the
+[how-to guides](how-to.html).)
 
 ## Step 5: Build the sign-in card
 
@@ -215,8 +220,8 @@ JavaScript.
 Notice the two ways you passed classes:
 - The components carry their own base classes (`Card` already looks like a card).
 - You added layout classes — `w-full max-w-sm`, `grid gap-2` — by passing
-  `html.Class("…")` alongside the children. go-mx merges them into one `class`
-  attribute, with your classes winning any Tailwind conflict.
+  `html.Class("…")` alongside the children. The `shadcn` components merge them
+  into one `class` attribute, with your classes winning any Tailwind conflict.
 
 ## What you built
 

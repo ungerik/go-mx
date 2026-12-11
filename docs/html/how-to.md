@@ -30,7 +30,6 @@ import (
     "strings"
 
     "unger.software/go-mx"
-    "unger.software/go-mx/html"
 )
 
 func renderString(c mx.Component) (string, error) {
@@ -73,8 +72,9 @@ document), use `html.Serve(addr, component)`.
 your `<h1>` and `<p>` inside `<body>`.
 
 **Troubleshooting:** a render error becomes a `500` with a generic message (the
-error string is never sent to the client). Set `mx.ReportError` once at start-up
-to log it server-side if you need the detail.
+error string is not sent to the client by default; `mx.RevealInternalServerErrors`
+turns that off for debugging). Set `mx.ReportError` once at startup to log it
+server-side.
 
 ## Add CSS and JavaScript to a page
 
@@ -86,15 +86,15 @@ doc := &html.Document{
     Title:        "Styled",
     Stylesheets:  []string{"/static/app.css"},   // <link rel="stylesheet" href=...>
     Style:        "body{font-family:system-ui}", // inline <style> after the links
-    HeadCustom:   html.Script(html.Src("/static/app.js"), html.Defer),
+    HeadCustom:   html.ScriptSrc("/static/app.js", html.Defer),
     BodyChildren: mx.Components{html.H1("Hi")},
 }
 ```
 
 For an inline stylesheet element anywhere, use `html.StyleElem(css)` (it wraps
-the CSS in `Raw`, so it is not escaped). For inline JS, put the code in a
-`html.Script(html.Raw(js))` — and remember `Raw` is unescaped, so never build it
-from user input.
+the CSS in `Raw`, so it is not escaped). For inline JS, use `html.ScriptJS(js)`
+(shorthand for `html.Script(html.Raw(js))`) — and remember `Raw` is unescaped,
+so never build it from user input.
 
 ## Set boolean attributes and keyword enums
 
@@ -141,8 +141,9 @@ attributes).
 
 ## Insert trusted raw HTML safely
 
-A bare `string` child is always escaped. To emit HTML you already trust (a
-Markdown render, a stored snippet you control), wrap it in `Raw`:
+A bare `string` child is always escaped. To emit HTML you already trust
+(author-controlled or sanitized Markdown output, or a stored snippet you
+control), wrap it in `Raw`:
 
 ```go
 html.Article(html.Raw(renderedMarkdownHTML))   // emitted verbatim
@@ -172,8 +173,9 @@ html.If(loggedIn,
 ```
 
 `ForEach` maps a slice to components; `ForEachIter` does the same for an
-`iter.Seq`. `If(...).Else(...)` also offers `.ElseIf(cond, …)`; `Iff(func() bool,
-…)` takes the condition as a func that is called immediately, not at render time.
+`iter.Seq`. `If(cond, …)` returns an `mx.IfElse` with `.Else(…)`; `Iff(func() bool,
+…)` takes the condition as a function that is called immediately when the
+element tree is built, not at render time.
 
 ## Build a form from a struct
 
@@ -198,12 +200,13 @@ type Signup struct {
 }
 
 func main() {
+    onSubmit := func(ctx context.Context, s *Signup) error {
+        // persist s here; return mx.FieldErrors{"Email": err} for inline errors
+        return nil
+    }
     handler := mx.ReflectFormHandler(
         nil, // load: nil for a submit-only form (seeded with new(Signup))
-        func(ctx context.Context, s *Signup) error {
-            // persist s here; return mx.FieldErrors{"Email": err} for inline errors
-            return nil
-        },
+        onSubmit,
         html.FieldDecider,
     )
     http.Handle("/signup", handler)
@@ -211,14 +214,19 @@ func main() {
 }
 ```
 
-The handler renders the `<form>` on GET and, on POST, parses **only the fields it
-rendered** (an allowlist against mass-assignment), validates, and either
-re-renders with inline errors or 303-redirects on success. Return
-`mx.FormMessage("…")` from `onSubmit` for a message shown above the form, or any
-error with a `UserMessage() string` method, also wrapped, which a domain package
-can define without importing go-mx; any other error shows the generic
-`mx.FormTexts.Error`, so internal details stay out of the page, and goes to
-`mx.ReportError` for the application to log.
+On GET, the handler renders the `<form>`. On POST, it parses **only the fields
+it rendered** (an allowlist against mass-assignment), runs validation, and
+either re-renders with inline errors or 303-redirects on success.
+
+Error visibility from `onSubmit`:
+
+- Return `mx.FieldErrors{"Field": err}` to show messages under specific fields.
+- Return `mx.FormMessage("…")` — or any error (even wrapped) implementing
+  `UserMessage() string`, which domain packages can define without importing
+  go-mx — to show a message above the form.
+- Any other error displays the generic `mx.DefaultFormTexts.Error` (from
+  `mx.FormTexts`) so internal details stay off the page, and passes the
+  underlying error to `mx.ReportError` for server-side logging.
 
 **Editing an existing record:** pass a non-nil `load` that returns the current
 `*T`; the form is seeded with its values.
@@ -245,19 +253,25 @@ request context"*, you neither passed a decider nor wrapped the handler in
 html.Element("my-widget", html.Attrib("variant", "compact"), "child text")
 // <my-widget variant="compact">child text</my-widget>
 
-html.VoidElement("custom-input", html.ID("x"))
-// <custom-input id="x"/>
+html.VoidElement("meta", html.Name("theme-color"), html.ContentAttr("#000"))
+// <meta name="theme-color" content="#000"/>
 ```
+
+HTML5 custom elements cannot be self-closing (browsers only treat the standard
+HTML void tags as self-closing), so always use `html.Element` for web
+components.
 
 For a custom boolean attribute, declare a `BoolAttrib` constant:
 
 ```go
-const HxBoost = html.BoolAttrib("hx-boost")
-html.Div(HxBoost) // <div hx-boost="hx-boost"></div>
+const MyFlag = html.BoolAttrib("my-flag")
+html.Div(MyFlag) // <div my-flag="my-flag"></div>
 ```
 
-(For htmx specifically, the [`hx`](https://pkg.go.dev/unger.software/go-mx/hx)
-package already provides typed constructors.)
+(For htmx attributes specifically, use the typed constructors in
+[`hx`](https://pkg.go.dev/unger.software/go-mx/hx) — for example, `hx.Boost(true)`
+takes a `bool` because htmx requires `"true"` or `"false"`, while `hx.Disable`
+and `hx.Preserve` are boolean attributes.)
 
 ## Pretty-print the output
 

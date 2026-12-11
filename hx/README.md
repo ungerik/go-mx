@@ -57,11 +57,13 @@ in Go rather than left to a raw string:
   typed [`SwapStyle`](enums.go) keyword enum (`hx.SwapInnerHTML`,
   `hx.SwapOuterHTML`, `hx.SwapTextContent`, `hx.SwapBeforeBegin`,
   `hx.SwapAfterBegin`, `hx.SwapBeforeEnd`, `hx.SwapAfterEnd`, `hx.SwapDelete`,
-  `hx.SwapNone`). Modifiers (`"swap:1s"`, `"settle:1s"`, `"scroll:bottom"`, …)
-  are passed through verbatim. An out-of-set style is not silently emitted: it
-  returns an `mx.ErrAttrib`, so rendering the enclosing element fails with a
-  descriptive error. The bare conversion `hx.SwapStyle("innerHTML")` also works
-  for dynamic values, and the generated `Valid`/`Validate`/`Enums`/`EnumStrings`/
+  `hx.SwapNone`). A `SwapStyle` also implements `mx.Attrib` directly (so
+  `html.Div(hx.SwapOuterHTML)` works when you need no modifiers). Modifiers
+  (`"swap:1s"`, `"settle:1s"`, `"scroll:bottom"`, …) are passed through
+  verbatim. An out-of-set style is not silently emitted: it returns an
+  `mx.ErrAttrib`, so rendering the enclosing element fails with a descriptive
+  error. The bare conversion `hx.SwapStyle("innerHTML")` also works for dynamic
+  values, and the generated `Valid`/`ValidOr`/`Validate`/`Enums`/`EnumStrings`/
   `String` methods report whether a value is in the set.
 - **`hx.Boost(enable bool)`, `hx.History(enable bool)`,
   `hx.Validate(enable bool)`** — htmx accepts only `"true"` / `"false"` here, so
@@ -95,15 +97,16 @@ spelled without the `hx-` prefix and need `hx.Ext("sse")` on the connecting
 element (or an ancestor).
 
 - **`hx.SSEConnect(url string)`** opens the connection whose events are
-  available to the element and its descendants.
+  available to the element and its descendants (an empty URL defers an error).
 - **`hx.SSESwap(events ...string)`** swaps the named events into the element,
-  joining several names with a comma. With no names it defers an error rather
-  than emit a subscription to nothing.
-- **`hx.SSEClose(event string)`** closes the connection when that event arrives.
+  joining several names with a comma. Passing no names or any blank/whitespace
+  name defers an error rather than emitting a broken subscription.
+- **`hx.SSEClose(event string)`** closes the connection when that event arrives
+  (an empty or whitespace name defers an error).
 
 An `sse-swap` element that ends up outside the `sse-connect` subtree subscribes
-to nothing and never updates. The extension reports that neither as an event nor
-on the console, so it looks exactly like a server that is not sending.
+to nothing and never updates. The extension emits no event and logs no console
+warning, so it looks exactly like a server that is not sending.
 
 ```go
 html.Div(hx.Ext("sse"), hx.SSEConnect("/chat/stream"), hx.SSEClose("done"),
@@ -113,13 +116,13 @@ html.Div(hx.Ext("sse"), hx.SSEConnect("/chat/stream"), hx.SSEClose("done"),
 ```
 
 The server side is [`mx.SSEResponse`](../sse.go), which renders one component
-per event. Note the two error paths: `hx.EventSSEError` is raised by htmx for a
-*transport* failure, while a failure the server reports in-band arrives as the
-ordinary named event `mx.SSEEventError`. A complete UI binds both. Note also
-that `mx.SSEEventError` is `"mx-error"` rather than `"error"`: a browser
-dispatches its own transport failures at the `EventSource` under the name
-`error`, so an `sse-swap="error"` would fire on every dropped connection with
-an event that has no data for htmx to swap.
+per event. There are two error paths, and a complete UI binds both:
+`hx.EventSSEError` is raised by htmx for a *transport* failure, while a failure
+the server reports in-band arrives as the ordinary named event
+`mx.SSEEventError`. `mx.SSEEventError` is `"mx-error"` rather than `"error"`
+because a browser dispatches its own transport failures at the `EventSource`
+under the name `error` — an `sse-swap="error"` would fire on every dropped
+connection with an event that has no data for htmx to swap.
 
 The extension's remaining events are constants as well: `hx.EventSSEOpen` and
 `hx.EventSSEClose` for the connection itself, and `hx.EventSSEBeforeMessage`
@@ -132,8 +135,10 @@ message.
   holding its full `htmx:`-prefixed name: `hx.EventLoad`, `hx.EventConfigRequest`,
   `hx.EventBeforeRequest`, `hx.EventAfterRequest`, `hx.EventBeforeSwap`,
   `hx.EventAfterSwap`, `hx.EventAfterSettle`, … (request, swap, node-processing,
-  history, validation, XHR-progress and SSE groups). Use them with `hx.Trigger`,
-  `hx.OnHTMX`, or the response-header trigger setters: `hx.Trigger(hx.EventLoad)`.
+  history, validation, XHR-progress and SSE groups). Use them with `hx.Trigger`
+  (`hx.Trigger(hx.EventLoad)`) and DOM/JS event listeners — not with
+  `hx.OnHTMX`, which already adds the `htmx:` prefix and expects unprefixed
+  kebab-case names like `"after-request"`.
 - **CSS classes** ([classes.go](classes.go)) — the classes htmx applies during
   the request lifecycle: `hx.ClassAdded`, `hx.ClassIndicator`, `hx.ClassRequest`,
   `hx.ClassSettling`, `hx.ClassSwapping`. Use them with `html.Class(...)` to
@@ -146,10 +151,13 @@ for `net/http` handlers.
 
 **Header name constants** cover the full request and response header sets from
 the [htmx reference](https://htmx.org/reference/#request_headers):
-`hx.HeaderRequest`, `hx.HeaderBoosted`, `hx.HeaderTrigger`, `hx.HeaderTarget`,
-`hx.HeaderCurrentURL`, `hx.HeaderPrompt`, `hx.HeaderLocation`, `hx.HeaderPushURL`,
-`hx.HeaderRedirect`, `hx.HeaderRefresh`, `hx.HeaderReplaceURL`, `hx.HeaderReswap`,
-`hx.HeaderRetarget`, `hx.HeaderReselect`, and the `HX-Trigger-After-*` names.
+`hx.HeaderRequest`, `hx.HeaderBoosted`, `hx.HeaderCurrentURL`,
+`hx.HeaderHistoryRestoreRequest`, `hx.HeaderPrompt`, `hx.HeaderTarget`,
+`hx.HeaderTrigger`, `hx.HeaderTriggerName`, `hx.HeaderLocation`,
+`hx.HeaderPushURL`, `hx.HeaderRedirect`, `hx.HeaderRefresh`,
+`hx.HeaderReplaceURL`, `hx.HeaderReswap`, `hx.HeaderRetarget`,
+`hx.HeaderReselect`, `hx.HeaderTriggerAfterSettle`, and
+`hx.HeaderTriggerAfterSwap`.
 
 **Request readers** take an `*http.Request` and return a `bool`:
 
@@ -171,10 +179,10 @@ correspondingly-named `HX-*` header:
   `hx.SetTriggerAfterSwapJSON`) take a `map[string]any` event-to-detail payload
   and return an error if it cannot be marshaled.
 
-`hx.SetReswap(w, style hx.SwapStyle, modifiers ...string) error` accepts the
-same typed style and modifiers as `hx.Swap`. An invalid style returns an error
-and leaves `HX-Reswap` unset. For a style supplied by a request, handle the
-error before writing the response:
+`hx.SetReswap(w http.ResponseWriter, style hx.SwapStyle, modifiers ...string) error`
+accepts the same typed style and modifiers as `hx.Swap`. An invalid style
+returns an error and leaves `HX-Reswap` unset. For a style supplied by a
+request, handle the error before writing the response:
 
 ```go
 style := hx.SwapStyle(r.URL.Query().Get("swap"))
@@ -184,13 +192,16 @@ if err := hx.SetReswap(w, style, "scroll:bottom"); err != nil {
 }
 ```
 
+A handler that expects only htmx requests can guard with `hx.IsRequest` and
+trigger client-side events with no response body:
+
 ```go
 func handler(w http.ResponseWriter, r *http.Request) {
     if !hx.IsRequest(r) {
         http.Redirect(w, r, "/", http.StatusFound)
         return
     }
-    hx.SetTrigger(w, hx.EventLoad, "myEvent")
+    hx.SetTrigger(w, "itemSaved", "refreshList")
     w.WriteHeader(http.StatusNoContent) // 204, no body
 }
 ```
@@ -221,7 +232,7 @@ every event name, so it is not a drop-in upgrade; npm still publishes 2.x as
 ## Online sources
 
 - [htmx attribute reference](https://htmx.org/reference/#attributes)
-- [htmx request & response headers](https://htmx.org/reference/#headers)
+- [htmx request headers](https://htmx.org/reference/#request_headers) & [response headers](https://htmx.org/reference/#response_headers)
 - [htmx events](https://htmx.org/events/)
 - [htmx CSS class reference](https://htmx.org/reference/#classes)
 - [hx-on attribute](https://htmx.org/attributes/hx-on/)

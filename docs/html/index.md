@@ -6,9 +6,9 @@ title: html for go-mx
 
 The core HTML vocabulary for go-mx. Every HTML5 element is a Go function
 returning a `*mx.Element` (`Div`, `Span`, `Img`, …) and every attribute is a
-function or constant returning an `mx.Attrib` (`Class`, `ID`, `HRef`, …). Calls
-compose into a tree that renders to escaped, validated HTML — no templates, no
-separate template language.
+function returning an `mx.Attrib` (or a constant implementing it, like
+`Disabled` or `DirRTL`). Calls compose into a tree that renders to escaped,
+validated HTML — no templates, no separate template language.
 
 ```go
 import "unger.software/go-mx/html"
@@ -21,8 +21,9 @@ html.Div(html.Class("card"),
 
 It is the foundation the other packages build on:
 [`svg`](https://github.com/ungerik/go-mx/blob/main/svg/README.md) mirrors it for
-SVG, [`hx`](../hx/) adds htmx attributes and streaming,
-and [`shadcn`](../shadcn/) ports styled components on top.
+SVG, [`xml`](https://github.com/ungerik/go-mx/blob/main/xml/README.md) shares
+the same component model for generic XML, [`hx`](../hx/) adds htmx attributes
+and streaming, and [`shadcn`](../shadcn/) ports styled components on top.
 
 This documentation follows the [Diátaxis](https://diataxis.fr) framework.
 
@@ -30,18 +31,17 @@ This documentation follows the [Diátaxis](https://diataxis.fr) framework.
 
 New to the package? Start here.
 
-- **[Build your first page](tutorial.html)** — from an empty module to a served,
-  stateful page with a nav, a list generated from a slice, a conditional login
-  link, and a test that asserts on the rendered HTML.
+- **[Build your first page](tutorial.html)** — from an empty module to a served
+  page with a nav, a list generated from a slice, a conditional login link, and
+  a test that asserts on the rendered HTML.
 
 ## How-to guides
 
 Task-oriented recipes for things you'll actually need.
 
-- **[html how-to guides](how-to.html)** — render a component to a string, serve a
-  document, add CSS/JS, set boolean and keyword-enum attributes, add `data-*` and
-  ARIA, insert trusted raw HTML, iterate and branch, build a form from a struct,
-  use custom elements, and pretty-print output.
+- **[html how-to guides](how-to.html)** — rendering and serving documents,
+  adding CSS/JS, boolean/enum/`data-*`/ARIA attributes, trusted raw HTML, lists
+  and conditionals, reflected forms, custom elements, and pretty-printing.
 
 ## Reference
 

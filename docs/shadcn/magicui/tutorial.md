@@ -91,8 +91,8 @@ CSS turn them into a moving page:
   [`internal/shadcntheme/theme.css`](https://github.com/ungerik/go-mx/blob/main/internal/shadcntheme/theme.css)
   from the go-mx repo into your project as `theme.css`. It is shadcn's
   `globals.css`: the `--background`, `--primary`, … tokens.
-- **`magicui.CSS`.** A Go string constant in the package holding every
-  animation: the `@keyframes`, the `animate-*` utilities and the
+- **`magicui.CSS`.** A package-level Go string variable holding every
+  animation: the `@keyframes`, the `animate-*` utilities, and the
   reduced-motion rules.
 
 Replace `main.go` with:
@@ -114,13 +114,17 @@ import (
 //go:embed theme.css
 var themeCSS string
 
-// head loads Tailwind v4 from the CDN and compiles the shadcn theme tokens
-// plus the Magic UI animations in the browser.
+// head loads a pinned Tailwind v4 CDN build (with SRI) and compiles the shadcn
+// theme tokens plus the Magic UI animations in the browser.
 func head() mx.Component {
     return mx.Components{
         html.Element("style", html.Type("text/tailwindcss"),
             html.Raw(themeCSS+"\n"+magicui.CSS)),
-        html.ScriptSrc("https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"),
+        html.ScriptSrc(
+            "https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.5/dist/index.global.js",
+            html.Integrity("sha384-t+qLIxS5zM/KF99/doWY+dxTsavdvgayaZt8A9ntLsUjEkiXzYl5M3Ij8zVFPL9j"),
+            html.CrossOriginAnonymous,
+        ),
     }
 }
 

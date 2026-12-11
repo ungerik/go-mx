@@ -35,12 +35,10 @@ This documentation follows the [Diátaxis](https://diataxis.fr) framework.
 
 ## How-to guides
 
-- **[Magic UI how-to guides](how-to.html)**: build the CSS for production
-  (with the Tailwind `@source` line the Go module cache needs), change speeds
-  and gaps, use the components under a strict Content-Security-Policy, play
-  entrances on scroll, give a link the rainbow button look,
-  render the same markup on every request, check reduced motion, and fix a
-  component that renders an error.
+- **[Magic UI how-to guides](how-to.html)**: production Tailwind builds
+  (including the Go module cache `@source` line), tuning speeds and gaps,
+  strict CSP usage, scroll-triggered entrances, rainbow button links,
+  deterministic markup, reduced motion, and debugging render errors.
 
 ## Reference
 

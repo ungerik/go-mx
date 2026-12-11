@@ -26,6 +26,7 @@ doc := xml.NewDocument(
         xml.Element("body", xml.CDATA("unescaped <raw> & text")),
     ),
 )
+// Rendered with an indenting writer (such as Document.ServeHTTP or xml.Serve):
 // <?xml version="1.0" encoding="UTF-8"?>
 // <note id="42">
 //   <to>Tove</to>
@@ -79,8 +80,8 @@ xml.ElementNS("soap", "Envelope",
 
 Children are passed as `...any` and converted by `mx`: a `string` becomes
 escaped `Text`, a `Component` (including the constructs below) passes through,
-and other values are stringified. Use `Text`/`Textf` for explicit text and
-`Raw`/`RawBytes` for pre-formed markup that must not be escaped.
+and other values are stringified and escaped. Use `Text`/`Textf` for explicit
+text and `Raw`/`RawBytes` for pre-formed markup that must not be escaped.
 
 ## Attributes
 
@@ -89,10 +90,10 @@ and other values are stringified. Use `Text`/`Textf` for explicit text and
 | `Attrib(name, value)`               | `name="value"`           |
 | `AttribNS(prefix, name, value)`     | `prefix:name="value"`    |
 
-`Attrib` is generic over [`AttribValue`](attributes.go) (a string or any integer
-or floating-point type): strings pass through and floats render as plain
-decimals, never scientific notation, so `Attrib("w", 100)`, `Attrib("ratio", 0.5)`
-and `Attrib("id", "x1")` all work.
+Both `Attrib` and `AttribNS` are generic over [`AttribValue`](attributes.go) (a
+string or any integer/floating-point type except `uintptr`): strings pass
+through and floats render as plain decimals, never scientific notation, so
+`Attrib("w", 100)`, `Attrib("ratio", 0.5)` and `Attrib("id", "x1")` all work.
 
 To pass a dynamic set of attributes, build an `Attribs` (an alias for
 [`mx.Attribs`](https://pkg.go.dev/unger.software/go-mx#Attribs), a
@@ -121,7 +122,7 @@ mean the same thing in every document:
 | `CDATA("text")`            | `<![CDATA[text]]>`                       |
 | `ProcInst{Target, Data}`   | `<?Target Data?>`                        |
 | `Declaration`              | `<?xml version="1.0" encoding="UTF-8"?>` |
-| `Decl(version, encoding)`  | `<?xml version="..." encoding="..."?>`   |
+| `Decl(version, encoding)`  | `<?xml version="..." encoding="..."?>` (empty `encoding` omits it) |
 | `Doctype("text")`          | `<!DOCTYPE text>`                        |
 
 `Comment` and `CDATA` are `string` types (like `Text` and `Raw`), so they read
@@ -131,15 +132,14 @@ terminator `]]>`, fails to render with an error rather than producing invalid
 XML. This is the package's [deferred-error pattern](../doc.go): the problem
 surfaces when the affected subtree is rendered.
 
-`ProcInst` validates its `Target` (non-empty, not the reserved `xml`, no
-whitespace) and that neither part contains `?>`. `Declaration`/`Decl` build the
-XML declaration and `Doctype` a document type declaration. They are bare `Raw`
-values with no trailing newline; the `mx.CheckedWriter` recognizes the closing
-`?>` of a declaration or processing instruction and breaks the line after it, so
-each sits on its own line in both compact and indented output (this also applies
-to HTML rendering, where `?>` simply never occurs). `Declaration`/`Decl` and
-`Doctype` are `Raw`; `ProcInst` is a struct component, but all of them are
-`mx.Component`s, so they compose freely or serve as a `Document`'s
+`ProcInst` is a struct component that validates its `Target` (non-empty, not the
+reserved `xml`, no whitespace) and checks that neither part contains `?>`.
+`Declaration`/`Decl` and `Doctype` are bare `Raw` values with no trailing
+newline. `mx.CheckedWriter` automatically writes a newline after a closing `?>`
+(outside preformatted elements), so XML declarations and processing instructions
+sit on their own line in both compact and indented output; `Doctype` ends in
+`>`, so it only gets a newline when indentation is enabled. All of these
+implement `mx.Component`, so they compose freely or serve as a `Document`'s
 `Declaration`/`Prolog`.
 
 ## Conditional rendering and iteration
@@ -175,8 +175,8 @@ http.Handle("/feed.xml", doc) // Content-Type: application/xml
 ```
 
 `Serve(addr, component)` serves any component as indented XML — `doc.Serve(addr)`
-is the shorthand for a `Document` — and `String(c)` renders a component to a
-string for tests and one-off use.
+is the shorthand for a `Document` — and `String(c) (string, error)` renders a
+component to a string for tests and one-off use.
 
 ## Escaping helpers
 

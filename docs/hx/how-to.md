@@ -68,7 +68,8 @@ into a 500 instead of a half-written fragment:
 ```go
 func stats(w http.ResponseWriter, r *http.Request) {
     fragment := html.P(fmt.Sprintf("%d invoices open", countOpen(r.Context())))
-    mx.ComponentHTTPHandler(fragment, mx.DefaultWriterFactory, nil)(w, r)
+    hdr := http.Header{"Content-Type": {mx.ContentTypeHTML}}
+    mx.ComponentHTTPHandler(fragment, mx.DefaultWriterFactory, hdr)(w, r)
 }
 ```
 
@@ -83,9 +84,12 @@ htmx. Answer the fragment to htmx and the whole page to everyone else:
 
 ```go
 func invoices(w http.ResponseWriter, r *http.Request) {
+    // Both answers share one URL, so caches must separate htmx and full-page responses.
+    w.Header().Add("Vary", hx.HeaderRequest)
     list := invoiceList(r.Context())
     if hx.IsRequest(r) {
-        mx.ComponentHTTPHandler(list, mx.DefaultWriterFactory, nil)(w, r)
+        hdr := http.Header{"Content-Type": {mx.ContentTypeHTML}}
+        mx.ComponentHTTPHandler(list, mx.DefaultWriterFactory, hdr)(w, r)
         return
     }
     html.NewDocument("Invoices", list).ServeHTTP(w, r)
@@ -110,8 +114,8 @@ if err := hx.SetReswap(w, hx.SwapOuterHTML); err != nil {
 ```
 
 `hx.SetTriggerJSON(w, map[string]any{"invoice-saved": map[string]any{"id": id}})`
-sends an event with a detail payload. The full set, including `HX-Push-Url` and
-`HX-Refresh`, is in the
+sends an event with a detail payload and returns an `error` if JSON marshaling
+fails. The full set, including `HX-Push-Url` and `HX-Refresh`, is in the
 [hx reference](https://github.com/ungerik/go-mx/blob/main/hx/README.md#server-side-http-headers).
 
 ## Update several places with one response
@@ -211,8 +215,9 @@ so that "everything after this" is answerable — a sequence number or a message
 id, not a hash.
 
 `sse.SetRetry(500 * time.Millisecond)`, sent once before the first event, sets
-how long the browser waits before reconnecting; the default is about three
-seconds.
+how long the browser waits before reconnecting (the default is about three
+seconds); it returns an `error` if the duration is below 1 ms or writing the
+frame fails.
 
 **Verify it:** run
 [`cmd/example-sse`](https://github.com/ungerik/go-mx/tree/main/cmd/example-sse)
@@ -271,15 +276,19 @@ a counter and cannot do that; `mx.KeyedID` derives the id from key parts:
 
 ```go
 // The event that opens the reply renders the container.
-sse.Send(ctx, "message", html.Div(
+if err := sse.Send(ctx, "message", html.Div(
     html.Strong("assistant: "),
     html.Span(mx.KeyedID("reply", msgID)),
-))
+)); err != nil {
+    return
+}
 
 // Every later event appends a token to it out of band.
 target := "#" + mx.KeyedIDValue("reply", msgID)
 for token := range tokens {
-    sse.Send(ctx, "message", html.Span(hx.SwapOOB(hx.SwapBeforeEnd, target), token))
+    if err := sse.Send(ctx, "message", html.Span(hx.SwapOOB(hx.SwapBeforeEnd, target), token)); err != nil {
+        return
+    }
 }
 ```
 
@@ -308,9 +317,10 @@ shadcn.ScrollArea(
 
 The inline height and overflow make the area scroll even without a Tailwind
 build. `shadcn.StickToBottomThreshold(px)` replaces the default distance from
-the bottom that still counts as following (at most
-`shadcn.StickToBottomDefaultThresholdPx`). `role="log"` with `aria-live` is what
-announces the new content to a screen reader.
+the bottom that still counts as following (which scales down to 20% of the
+area's height for short containers, capped at
+`shadcn.StickToBottomDefaultThresholdPx`, 48px). `role="log"` with `aria-live`
+is what announces new content to a screen reader.
 
 ## Stream a log
 
@@ -361,17 +371,32 @@ lines `MaxLines` dropped or the backlog behind the stream. With `SearchParam`
 set, a change of filter reconnects the stream with the filter as a query
 parameter, and the handler answers with what matches:
 
+Set `SearchParam` on a shared `*logview.Config`, render the page with
+`logs.View(...)` (and `logs.StyleElement()`), and filter in the handler with
+`logs.Matches` and `logs.Line`:
+
 ```go
 var logs = &logview.Config{SearchParam: "q"}
 
+// On the page:
+// logs.View(hx.Ext("sse"), hx.SSEConnect("/logs/stream"), hx.SSEClose("done"))
+
 func stream(w http.ResponseWriter, r *http.Request) {
     query := r.URL.Query().Get(logs.SearchParam)
-    // ...
-    for line := range tail(r.Context(), mx.LastEventID(r)) {
+    after := mx.LastEventID(r)
+    // ... create sse, err := mx.NewSSEResponse(w, nil) ...
+    for line := range tail(r.Context(), after) {
         if !logs.Matches(line.Text, query) {
             continue
         }
-        // send it as above, with logs.Line
+        err := sse.SendEvent(r.Context(), mx.SSEEvent{
+            Name: logs.EventName(),
+            ID:   line.Seq,
+            Comp: logs.Line(line.Text),
+        })
+        if err != nil {
+            return
+        }
     }
 }
 ```
@@ -379,8 +404,9 @@ func stream(w http.ResponseWriter, r *http.Request) {
 `Matches` compares the line as the view renders it, case-insensitively, so the
 server sends exactly what the filter would show: a reader typing `status=500`
 finds the record that carries `"status":500`. A search is answered like a
-resume — the matching history, then matching live lines — and a reconnect of a
-search sends `Last-Event-ID` too, so ids must stay those of the log itself.
+resume — the matching history, then matching live lines. Reconnecting a search
+stream also sends `Last-Event-ID`, so event ids must stay those of the log
+itself.
 
 **Verify it:** run
 [`cmd/example-logstream`](https://github.com/ungerik/go-mx/tree/main/cmd/example-logstream),

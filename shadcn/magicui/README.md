@@ -88,7 +88,10 @@ browser ignore every `style` attribute. Most components need none:
 
 - **Left at their defaults, 26 of the 41 write no `style` attribute.** Their
   defaults are classes, and their fixed declarations are classes too, or
-  `@utility` rules in `magicui.CSS`.
+  `@utility` rules in `magicui.CSS`. (Note: `HeroVideoDialog` builds on
+  `shadcn.Dialog` and emits inline `onclick`/`onclose` handlers plus an
+  `<iframe>`, so a strict `script-src` / `frame-src` policy still affects it;
+  see `shadcn`'s [port-wide limitation](../README.md#port-wide-limitation).)
 - **To change a value under such a policy, pass a class instead of the
   option**: the variable the option sets, as an arbitrary property, which
   `Cn` puts in place of the default. For example
@@ -143,20 +146,21 @@ writes a `style` attribute with its defaults fails it.
 
 The gallery shows each of them with its Go source:
 [ungerik.github.io/go-mx/shadcn/gallery](https://ungerik.github.io/go-mx/shadcn/gallery/).
+
 ### Text effects
 
 - **AnimatedGradientText** — `AnimatedGradientText(opts AnimatedGradientTextOptions, attribsChildren ...any)`: text filled with a gradient that keeps flowing from `ColorFrom` through `ColorTo`; `Speed` scales `--bg-size`.
 - **AnimatedShinyText** — `AnimatedShinyText(opts AnimatedShinyTextOptions, attribsChildren ...any)`: muted text swept by a glare `ShimmerWidth` pixels wide. Under reduced motion the glare rests outside the text.
 - **AuroraText** — `AuroraText(opts AuroraTextOptions, attribsChildren ...any)`: text filled with a swirling gradient of `Colors`, one cycle every 10s divided by `Speed`, with an sr-only copy for screen readers. Every attribute goes to the root span (upstream passes on only `className`).
-- **ComicText** — `ComicText(opts ComicTextOptions, attribsChildren ...any)`: comic-book lettering (Bangers font stack, halftone fill, black outline, skew) that pops in once; the motion spring is a CSS keyframe with upstream's cubic-bezier. Any children are accepted, not only a string. FontSize (the `--comic-text-font-size` variable) scales the outline with the text; a caller `text-*` size class replaces the font size but leaves the outline at FontSize's width.
+- **ComicText** — `ComicText(opts ComicTextOptions, attribsChildren ...any)`: comic-book lettering (Bangers font stack, halftone fill, black outline, skew) that pops in once; the motion spring is a CSS keyframe with upstream's cubic-bezier. Any children are accepted, not only a string. `FontSize` (the `--comic-text-font-size` variable) scales the outline with the text; a caller `text-*` size class replaces the font size but leaves the outline at `FontSize`'s width.
 - **KineticText** — `KineticText(opts KineticTextOptions, attribsChildren ...any)`: `opts.Text` as one aria-hidden span per letter plus an sr-only copy, in the element chosen by `As`; the letter under the pointer swells to weight 900 with a stroke, by CSS transitions. The text is split into code points, not UTF-16 units.
 - **LineShadowText** — `LineShadowText(opts LineShadowTextOptions, attribsChildren ...any)`: text with a moving hatched shadow in `ShadowColor`, in the element chosen by `As`. The children must be strings, because they also fill `data-text`.
 - **SparklesText** — `SparklesText(opts SparklesTextOptions, attribsChildren ...any)`: bold text with stars twinkling at positions drawn from `Seed`. The sparkles keep their places (upstream moves each one every 5–15s with `setInterval`) and are hidden under reduced motion.
 - **SpinningText** — `SpinningText(opts SpinningTextOptions, attribsChildren ...any)`: text laid out on a circle that turns endlessly. The `transition` and `variants` props are not ported.
-- **Text3DFlip** — `Text3DFlip(opts Text3DFlipOptions, attribsChildren ...any)`: each letter rolls over in 3D on hover with a staggered delay (from the first, last or center letter, an index, or a random order from `Seed`). As a CSS hover transition the letters stay flipped while hovered and roll back on leave, where upstream flips once on mouseenter; motion's spring is sampled into a `linear()` easing.
-- **TextAnimate** — `TextAnimate(opts TextAnimateOptions, attribsChildren ...any)`: animates text in by text, word, character or line with upstream's ten presets, segment i starting at Delay + i×Duration/segments. It plays when the page shows the text; `StartOnView` ties it to the scroll position instead. The element is a flex container, so whitespace an indenting writer adds between the segments is not rendered: align it with `justify-*`, not `text-*`. Not ported: exit animations, `once`, custom `variants` (use `SegmentClass` with an own `animate-*` utility), upstream's `aria-label`; `accessible={false}` is `NoScreenReaderText`.
-- **TextReveal** — `TextReveal(attribsChildren ...any)`: a 200vh section whose sticky text turns solid word by word while it scrolls through, on a named view timeline. Without scroll-driven animations the text shows solid.
-- **WordRotate** — `WordRotate(opts WordRotateOptions, attribsChildren ...any)`: cycles `Words` in an h1, sliding in from above and out below. All words share one grid cell, so the width is that of the widest; reduced motion shows the first word. The caller's attributes go to the h1, as upstream's `className`.
+- **Text3DFlip** — `Text3DFlip(opts Text3DFlipOptions, attribsChildren ...any)`: each letter rolls over in 3D on hover with a staggered delay (from the first, last or center letter, an index, or a random order from `Seed`). As a CSS hover transition the letters stay flipped while hovered and roll back on leave, where upstream flips once on `mouseenter`; motion's spring is sampled into a `linear()` easing.
+- **TextAnimate** — `TextAnimate(opts TextAnimateOptions, attribsChildren ...any)`: animates text in by text, word, character or line with upstream's ten presets, segment `i` starting at `Delay + i×Duration/segments`. It plays when the page shows the text; `StartOnView` ties it to the scroll position instead. The element is a flex container, so whitespace an indenting writer adds between the segments is not rendered: align it with `justify-*`, not `text-*`. Not ported: exit animations, `once`, custom `variants` (use `SegmentClass` with an own `animate-*` utility), upstream's `aria-label`; `accessible={false}` is `NoScreenReaderText`.
+- **TextReveal** — `TextReveal(attribsChildren ...any)`: a `200vh` `<div>` container whose sticky text turns solid word by word while it scrolls through, on a named view timeline. Without scroll-driven animations the text shows solid.
+- **WordRotate** — `WordRotate(opts WordRotateOptions, attribsChildren ...any)`: cycles `Words` in an `<h1>`, sliding in from above and out below. All words share one grid cell, so the width is that of the widest; reduced motion shows the first word. The caller's attributes go to the `<h1>`, as upstream's `className`.
 
 ### Buttons
 
@@ -167,9 +171,9 @@ The gallery shows each of them with its Go source:
 
 ### Borders and highlights
 
-- **BorderBeam** — `BorderBeam(opts BorderBeamOptions, attribsChildren ...any)`: a beam of light circling the border of its positioned parent, a keyframe on `offset-distance` along `offset-path: rect(…)` that honors Reverse, Delay, InitialOffset, Duration, Size, the colors and BorderWidth. The caller's attributes go to the beam, as upstream's `className`. The beam's width and the corner radius of its path both read `--border-beam-size`, so resize it with Size or `[--border-beam-size:80px]`: a `size-*` class resizes the beam but not its path. Upstream's `transition` prop (a custom motion easing) is not ported.
+- **BorderBeam** — `BorderBeam(opts BorderBeamOptions, attribsChildren ...any)`: a beam of light circling the border of its positioned parent, a keyframe on `offset-distance` along `offset-path: rect(…)` that honors `Reverse`, `Delay`, `InitialOffset`, `Duration`, `Size`, the colors, and `BorderWidth`. The caller's attributes go to the beam, as upstream's `className`. The beam's width and the corner radius of its path both read `--border-beam-size`, so resize it with `Size` or `[--border-beam-size:80px]`: a `size-*` class resizes the beam but not its path. Upstream's `transition` prop (a custom motion easing) is not ported.
 - **GlareHover** — `GlareHover(opts GlareHoverOptions, attribsChildren ...any)`: a diagonal `::before` glare that sweeps across on hover, pure CSS. An `Angle` of 0 means -45; pass 360 for 0°.
-- **ShineBorder** — `ShineBorder(opts ShineBorderOptions, attribsChildren ...any)`: an absolutely positioned layer drawing an animated shine along the border of its positioned parent in one or more `ShineColors`. The ring's width is the padding `--border-width` sets, so change it with BorderWidth or `[--border-width:2px]`: a caller `p-*` class does not change it.
+- **ShineBorder** — `ShineBorder(opts ShineBorderOptions, attribsChildren ...any)`: an absolutely positioned layer drawing an animated shine along the border of its positioned parent in one or more `ShineColors`. The ring's width is the padding `--border-width` sets, so change it with `BorderWidth` or `[--border-width:2px]`: a caller `p-*` class does not change it.
 
 ### Backgrounds
 

@@ -1,8 +1,11 @@
 package hx
 
-// htmx event names, for use with [On], [OnHTMX], [Trigger] and hx-on attributes.
-// Each constant holds the full event name including the htmx: prefix, so it can
-// be used directly: Trigger(hx.EventLoad) or On(hx.EventAfterSwap, "...").
+// htmx event names, for use with [Trigger] and JavaScript event listeners.
+// Each constant holds the full camelCase event name including the htmx: prefix,
+// so it can be used directly in hx-trigger values: Trigger(hx.EventLoad).
+// Do not pass these constants to [OnHTMX] (which already prefixes hx-on:: and
+// expects unprefixed kebab-case names like "after-request") or to [On] (HTML
+// lowercases attribute names, so htmx requires kebab-case there too).
 // See https://htmx.org/events/
 const (
 	// Request lifecycle

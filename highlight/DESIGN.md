@@ -27,9 +27,9 @@ Tokenize once, render many ways. One pass over the source produces a flat token
 stream; everything downstream is a projection of that stream.
 
 ```
-                       ┌─ Component / Inline / HTML ─► mx.Component  ─► <pre><span>…
-  src ─► TokenizeGo ─►  │
-        []Token         └─ GoSource ──────────────────► string       ─► html.PreClass("hl", …)
+                       ┌─ Component / Components / Inline / Lines / HTML ─► mx.Component / HTML
+  src ─► TokenizeGo ─► │
+        []Token        └─ GoSource ───────────────────────────────────────► string (html.PreClass(…))
 
   Theme ─► CSS / StyleElement ─► .hl-keyword { color: … }   (independent of the above)
 ```
@@ -49,10 +49,10 @@ the program that, run through the html package, yields what `Component` renders.
 
 The standard library already contains a correct, fast Go lexer. Using it means:
 
-- **Zero third-party dependencies.** The package imports only `go/scanner`,
-  `go/token`, `go/format`, and the go-mx packages.
+- **Zero third-party dependencies.** The package imports only the Go standard
+  library (`go/scanner`, `go/token`, `go/format`, …) and the go-mx packages.
 - **Correct tokenization for free** — raw strings, rune literals, imaginary
-  numbers, every operator, are handled by the same code the compiler's
+  numbers, and every operator are handled by the same code the compiler's
   front end is modeled on.
 - **Leniency.** Initialized with a nil error handler, the scanner keeps going
   past syntax errors instead of bailing. A half-typed snippet still highlights.
@@ -63,10 +63,11 @@ keyword from an identifier, but it cannot tell that `MyType` is a type. See
 
 ### Byte-faithful round-trip
 
-The scanner reports tokens but skips whitespace and comments-as-trivia, and it
-inserts synthetic semicolons at line ends that have no bytes in the source. A
-highlighter that emitted only the scanned tokens would drop indentation and
-blank lines, which is fatal inside `<pre>` where whitespace is the layout.
+The scanner reports tokens (including comments via `scanner.ScanComments`) but
+skips whitespace, and it inserts synthetic semicolons at line ends that have no
+bytes in the source. A highlighter that emitted only the scanned tokens would
+drop indentation and blank lines, which is fatal inside `<pre>` where
+whitespace is the layout.
 
 `TokenizeGo` reconstructs the original byte-for-byte. It records each token's
 byte offset, then for every token emits the gap `src[prevEnd:tokenStart]` as a
@@ -76,10 +77,10 @@ up as part of the next gap.
 
 The invariant: **concatenating every `Token.Text` reproduces the input exactly.**
 This holds for CRLF files, raw strings with embedded carriage returns,
-unterminated literals, NUL bytes, BOMs, and multibyte identifiers. The
-round-trip test (`highlight_test.go`) and a fuzz pass over hostile inputs both
-enforce it, and it is what lets the HTML backend preserve source layout and the
-`GoSource` backend stay lossless.
+unterminated literals, invalid tokens, and multibyte identifiers. The
+round-trip test (`TestTokenizeGoRoundTrip` in `highlight_test.go`) enforces it,
+and it is what lets the HTML backend preserve source layout and the `GoSource`
+backend stay lossless.
 
 ### Classification is lexical, not semantic
 
@@ -110,9 +111,10 @@ text. Two reasons:
 - **It matches what readers expect.** GitHub and most editors leave punctuation
   in the base text color.
 
-The classes still exist, so a caller who wants colored operators sets
-`Highlighted[ClassOperator] = true` and adds a theme color. Nothing is lost,
-the default is just lean.
+The classes still exist, so a caller who wants colored operators clones
+`DefaultHighlighted`, sets `ClassOperator: true` on `Highlighter.Highlighted`,
+and adds a color only if using a custom `Theme` (all three built-in themes
+already style `ClassOperator`). Nothing is lost; the default is just lean.
 
 ### The `GoSource` backend and gofmt
 
@@ -133,13 +135,14 @@ so the generated code reads like something a person would write.
 
 ### Whitespace inside `<pre>`
 
-The HTML backend builds real `html.Span` elements and lets the `CheckedWriter`
-render them. That writer, when configured to indent, inserts a newline and
-padding before each element's start tag, which inside `<pre>` would be visible
-and shift the code. This used to make the markup correct only under a
-non-indenting writer; the `CheckedWriter` now breaks no lines inside `pre`,
-`textarea`, `script` and `style`, so any writer keeps the layout. `HTML()`
-still uses the non-indenting default.
+The HTML backend builds real `html.SpanClass` elements and lets the
+`CheckedWriter` render them. That writer, when configured to indent, inserts a
+newline and padding before each element's start tag, which inside `<pre>` would
+be visible and shift the code. This used to make the markup correct only under
+a non-indenting writer; `CheckedWriter` now breaks no lines inside `pre`,
+`textarea`, `script`, and `style`, so any `CheckedWriter` keeps the layout
+(custom `mx.Writer` implementations must do the same). `HTML()` still uses the
+non-indenting default.
 
 This was the one sharp edge of building the output from components instead of
 writing raw bytes. The alternative — emitting spans through `mx.Raw` to bypass
@@ -159,9 +162,10 @@ html package, composable and inspectable like any other go-mx tree.
 
 ## Alternatives considered
 
-- **Return an HTML string instead of components.** Simplest, but un-composable,
-  can't show its own source, and re-implements escaping. Rejected; the component
-  path gives all three for the cost of the writer constraint.
+- **Return an HTML string instead of components.** Simplest, but not
+  composable, can't show its own source, and re-implements escaping. Rejected;
+  the component path gives all three, and `CheckedWriter` handles `<pre>`
+  whitespace preservation automatically.
 - **Bake colors into the HTML (inline styles).** Removes the separate CSS step
   but kills theme switching and bloats every span. Rejected for the
   class-plus-`Theme` split.

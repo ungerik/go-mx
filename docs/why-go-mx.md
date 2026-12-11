@@ -17,13 +17,13 @@ argument practitioners make today is: every line of client JavaScript brings
 build tooling, `npm audit` noise, and another supply-chain risk, so cutting
 the payload often improves performance *and* security at once. The slogan
 that has emerged is **"HTML by default, JS only where it buys you
-something"** [^ssr-pendulum][^newstack].
+something"** [^ssr-pendulum], [^newstack].
 
 What gives this teeth right now is the **supply chain**. The September 2025
 npm attack compromised 18 packages pulling roughly **2.6 billion
 downloads/week** (eventually 200+ packages) via a single phishing email to a
 maintainer, and shipped the **Shai-hulud worm** that steals cloud tokens and
-self-propagates [^palo-alto][^armorcode]. npm is structurally exposed because
+self-propagates [^palo-alto], [^armorcode]. npm is structurally exposed because
 of three properties: **deep transitive dependency trees, install-time code
 execution (`postinstall`), and permissive semver** — a compromised package
 cascades automatically into thousands of `node_modules` folders.
@@ -44,7 +44,7 @@ does not exist here.
 | Lower client resource use            | Less memory/CPU; works on low-end devices   |
 | Architectural simplicity             | One language; no duplicated API layer       |
 
-Sources:[^dotcms][^newstack][^spa-seo]
+Sources: [^dotcms], [^newstack], [^spa-seo]
 
 ## Where go-mx is strong
 
@@ -62,30 +62,29 @@ some distinctive choices:
   package does not *wrap* React components; it **ports** them, reproducing the
   Tailwind markup in Go with faithful Go ports of `clsx`, `tailwind-merge` v3,
   and `cva`. You get shadcn-style components without pulling a single npm
-  package into your build. This is the supply-chain argument made concrete.
-  The port covers the whole shadcn/ui registry, and where React leans on Radix
-  it leans on the web platform instead: the dialogs are native `<dialog>`
-  elements that animate in and out, the floating parts use the Popover API,
-  `Select` is a real `<select>`, and a small inline script appears only where
-  nothing native exists, such as `Command`'s keyboard navigation.
-  `shadcn/magicui` adds 41 animated [Magic UI](https://magicui.design)
-  components — marquees, beams, text reveals, device mockups — whose motion is
-  plain CSS rather than a motion library, and which all hold still under
-  `prefers-reduced-motion`.
+  package into your build. The port covers the whole shadcn/ui registry, using
+  the web platform where React leans on Radix: native `<dialog>` elements that
+  animate in and out (closing animations where the browser supports CSS
+  `overlay`), the Popover API for floating overlays, a real `<select>` for
+  `Select`, and a small inline script only where nothing native exists (such as
+  `Command`'s keyboard navigation).
+
+- **CSS-only animated effects with `shadcn/magicui`.** Adds 41 animated
+  [Magic UI](https://magicui.design) components — marquees, beams, text
+  reveals, device mockups — driven by plain CSS rather than a client motion
+  library, all honoring `prefers-reduced-motion`.
 
 - **Reflection-driven forms are a genuine differentiator.**
   `mx.ReflectFormHandler[T]` turns a struct into a full `http.Handler` —
   rendering, parsing, validation, and load-then-apply — in one call. It is
   **mass-assignment-safe by construction** (POST only parses fields the form
-  actually rendered) and runs a richest-first validation chain. For the
-  CRUD/admin/line-of-business work that is the bread and butter of
-  server-rendered apps, this is exactly the right abstraction. Neither templ
-  nor gomponents ships it. A tag covers the fields that usually send people
-  back to a JavaScript widget: `form:"widget=combobox"` renders a searchable
-  combobox that still takes part in the browser's own required check. Captions
-  and messages come from the request, so one struct renders in each reader's
-  language, and an error a user should not read is replaced by a generic text
-  and reported to the application instead of leaking its call stack.
+  actually rendered) and runs a richest-first validation chain. Neither templ
+  nor gomponents ships it, making it a strong fit for CRUD, admin, and
+  line-of-business apps. Struct tags cover richer controls like
+  `form:"widget=combobox"` (searchable, while still participating in native
+  `required` validation), request-scoped labels localize one struct per reader,
+  and internal errors are replaced with generic copy and reported to the
+  application rather than leaking details.
 
 - **Escaping and structural validation are built in.** `CheckedWriter`
   escapes text and attribute values and validates structure (for example,
@@ -117,17 +116,19 @@ some distinctive choices:
 **Of go-mx specifically:**
 
 - **It is young and partially built.** `doc/` is explicitly partially
-  implemented, nothing is tagged yet, so the API may still change, and the
-  form layer's features (out-of-band fragments, file uploads, standard option
-  lists) are only just in. templ and gomponents are more battle-tested.
+  implemented, go-mx is still at v0 (`v0.1.1`) so the API may still change
+  before v1.0, and newer form features (out-of-band fragments, file uploads,
+  standard option lists) have less production mileage. templ and gomponents are
+  more battle-tested.
 - **You still need Tailwind itself for the shadcn path.** The npm *runtime* is
   gone, but the shadcn components emit Tailwind classes, so you still run a
   Tailwind CSS build (or the CDN). The supply-chain win is real but not total
   on that route.
 - **Function-call markup is noisier than JSX/templates** for some, and makes a
-  deliberate trade-off: a non-`Component` value passed as a child stringifies to
-  escaped text (so it can never inject markup) rather than erroring, which means
-  a mistyped child renders as text with no compile-time error.
+  deliberate trade-off: an unrecognized non-`Component` value passed as a child
+  stringifies to escaped text (so it can never inject markup) rather than
+  erroring, which means a mistyped child renders as text with no compile-time
+  error.
 - **Go-only, smaller ecosystem.** No Figma-to-React handoff, far fewer
   off-the-shelf components than the React world, and your team has to be a Go
   team.
@@ -170,13 +171,13 @@ over-applied the SPA default to a huge class of apps — CRUD, admin, content,
 internal tools — that never needed it, and paid for the mismatch in build
 complexity and supply-chain risk. go-mx is a well-aimed bet on that reality:
 **type-safe HTML as plain Go, batteries (shadcn, Magic UI, HTMX, reflected
-forms) included, and a near-zero client dependency surface.** Its main risks are its
-youth and the inherent ceiling of server-driven interactivity — both
+forms) included, and a near-zero client dependency surface.** Its main risks
+are its youth and the inherent ceiling of server-driven interactivity — both
 acceptable precisely for the use cases above, and disqualifying outside them.
 
 ## Sources
 
-[gomponents]: https://github.com/oderwat/gomponents
+[gomponents]: https://github.com/maragudk/gomponents
 [templ]: https://github.com/a-h/templ
 
 [^ssr-pendulum]: ["Server-side rendering never really went away" — Hacker News discussion](https://news.ycombinator.com/item?id=43881502)

@@ -9,7 +9,8 @@ primitives. shadcn/ui ships React components; go-mx renders HTML on the server
 with no client runtime, so this is a *port*, not a wrapper: the markup and
 Tailwind classes are reproduced in Go, and behavior React delegates to Radix is
 re-expressed with web-platform primitives (native `<dialog>`, the Popover API,
-CSS Anchor Positioning, native form controls).
+CSS Anchor Positioning, native form controls) plus small inline scripts only
+where the platform has no equivalent.
 
 See every component rendered live next to its Go source in the
 **[component gallery](gallery/)**.
@@ -38,10 +39,9 @@ New to the package? Start here.
 
 Task-oriented recipes for things you'll actually need.
 
-- **[shadcn how-to guides](how-to.html)** — set up Tailwind v4, override a
-  component's classes, wire a component to htmx, build a confirm dialog, give a
-  non-button the button look, serve the built-in labels in another language,
-  and export a page to static HTML.
+- **[shadcn how-to guides](how-to.html)** — production Tailwind v4 setup,
+  overriding classes, wiring htmx, confirm dialogs, button styling on links,
+  translating built-in labels, and static HTML export.
 
 ## Reference
 
@@ -49,8 +49,9 @@ The complete component reference lives in the package README, kept next to the
 code so it can't drift:
 
 - **[shadcn package reference](https://github.com/ungerik/go-mx/blob/main/shadcn/README.md)**
-  — every component's signature, variants, and the React-to-Go mapping, tier by
-  tier (structural, interactive, floating).
+  — every component's signature, variants, and React-to-Go mapping across all
+  tiers (structural, interactive, floating, modal, composite, post-restructure,
+  and chat/agent UIs).
 - **[`Cn`, `clsx`, `twmerge`, `cva`](https://github.com/ungerik/go-mx/blob/main/shadcn/README.md#cn--the-class-merging-helper)**
   — the class-handling helpers the components build on.
 - **[Full API on pkg.go.dev](https://pkg.go.dev/unger.software/go-mx/shadcn)**

@@ -30,23 +30,37 @@ single most common "my components are unstyled" fix.
 
 ### Steps
 
-1. Create `input.css`:
-
-   ```css
-   @import "tailwindcss";
-   @import "./theme.css";
-   ```
-
-2. Compile, scanning your project for the classes the Go components emit:
+1. Install Tailwind v4 and its CLI (for the build step only):
 
    ```bash
-   npx @tailwindcss/cli@4 -i input.css -o public/app.css --minify
+   npm install --save-dev tailwindcss@4 @tailwindcss/cli@4
    ```
 
-   Tailwind v4 auto-detects source files in the project (including your `.go`
-   files), so the class names baked into the components are discovered.
+2. Point Tailwind at the `shadcn` package in your Go module cache. Tailwind v4
+   auto-detects your project's own `.go` files, **not** dependencies in the Go
+   module cache where the component base classes live. Write a generated
+   `shadcn-source.css` (do not commit the machine-local path):
 
-3. Link the compiled stylesheet from your document instead of the CDN script:
+   ```bash
+   SHADCN_DIR=$(go list -f '{{.Dir}}' unger.software/go-mx/shadcn)
+   test -n "$SHADCN_DIR" && printf '@source "%s";\n' "${SHADCN_DIR//\\//}" > shadcn-source.css
+   ```
+
+3. Create `input.css` (note that `internal/shadcntheme/theme.css` already begins
+   with `@import "tailwindcss";`, so do not repeat it):
+
+   ```css
+   @import "./theme.css";
+   @import "./shadcn-source.css";
+   ```
+
+4. Compile:
+
+   ```bash
+   npx @tailwindcss/cli -i input.css -o public/app.css --minify
+   ```
+
+5. Link the compiled stylesheet from your document instead of the CDN script:
 
    ```go
    page := &html.Document{
@@ -65,9 +79,12 @@ flash of unstyled content (the CSS is precompiled, not compiled in the browser).
 
 ### Troubleshooting
 
-- **Still unstyled:** the CLI didn't see your classes. Make sure you run it from
-  the project root so it scans your `.go` files, and re-run it after adding new
-  components (it's a build step, not a watcher, unless you pass `--watch`).
+- **Still unstyled:** Tailwind didn't scan the `shadcn` package. Check that
+  `shadcn-source.css` points at the current `go list -m -f '{{.Dir}}'
+  unger.software/go-mx` directory, regenerate it after upgrading `go-mx`, and
+  re-run the CLI after adding new classes (pass `--watch` during development).
+- **`Can't resolve 'tailwindcss'`:** `@tailwindcss/cli` needs the `tailwindcss`
+  package installed alongside it (step 1).
 - **Colors look wrong / missing:** `theme.css` isn't imported. The components
   reference `--background`, `--primary`, etc.; without the tokens they fall back
   to nothing.
@@ -77,8 +94,8 @@ flash of unstyled content (the CSS is precompiled, not compiled in the browser).
 ## Override or extend a component's classes
 
 Every component carries its own base classes. To add or override, pass
-`html.Class("…")` alongside the children — go-mx merges all `class` values into
-one, and **your classes win** any Tailwind conflict.
+`html.Class("…")` alongside the children — the `shadcn` components merge all
+`class` values into one, and **your classes win** any Tailwind conflict.
 
 ```go
 // Add layout classes:
@@ -126,7 +143,7 @@ signature is unchanged.
 
    // Server returns the re-rendered button with aria-pressed flipped.
    shadcn.Toggle("", "",
-       hx.Post("/toggle-bold"), hx.Swap("outerHTML"),
+       hx.Post("/toggle-bold"), hx.Swap(hx.SwapOuterHTML),
        "Bold",
    )
    ```
@@ -180,12 +197,15 @@ backdrop. `Cancel` and `Continue` both close it (they're submit buttons inside a
 
 ### Troubleshooting
 
-- **Panic at startup:** the `dialogID` must be a non-empty string of letters,
+- **Panic on invalid `dialogID`:** the id must be a non-empty string of letters,
   digits, `-`, and `_`. Pass a constant id, never user input — it's interpolated
-  into an `onclick` and an `id`.
+  into an `onclick` and an `id`. By default (`shadcn.PanicOnInvalidID = true`)
+  an invalid id panics when the trigger or content is constructed; set
+  `shadcn.PanicOnInvalidID = false` to turn it into a deferred render error
+  instead.
 - **`Continue` doesn't do anything server-side:** by default it only closes the
-  dialog. Add `html.Attrib("formaction", "/url")` + `html.FormMethodPOST`, or
-  attach `html.OnClick`.
+  dialog. Add `html.FormAction("/url")` + `html.FormMethodPOST`, or attach
+  `html.OnClick`.
 
 ---
 
@@ -216,29 +236,24 @@ control.
 
 ## Serve the built-in labels in another language
 
-A few components render text the caller never passes: the close button inside
-`DialogContent` / `SheetContent`, the `PaginationPrevious` / `PaginationNext`
-captions, the breadcrumb and pagination ellipsis screen-reader text, the
-`MessageScrollerButton` text (also of the scroll-to-start button), the
-`Calendar` day names for today and a selected day, and the default
-`aria-label`s of `Breadcrumb`,
-`NavigationMenu`, `Pagination`, the `Calendar` month buttons and caption
-dropdowns,
-`CarouselPrevious`, `CarouselNext`, `CodeBlockCopyButton` (with its "Copied"
-state), `SidebarTrigger` and `Spinner`. A `Combobox` adds its "Search…"
-placeholder, its "No results found." text and, with nothing picked, the
-"Choose…" of its trigger. Reflected forms add the clear checkbox on a nullable or optional
-sensitive field, the "Pick a date" placeholder of a `widget=datepicker` field,
-the upload progress bar of a file input, the note under stored text an input
-cannot show unchanged, the
-disabled placeholder a select shows when the current value is not in its option
-list and the note below it where saving removes that value, the "Choose…" and "(none)" options on a select (or a `widget=combobox` field) with no empty choice, the
-note an enum-set shows when stored members are hidden by the current list, and
-the "Expected format:" hint under a date or time field whose stored text the
-picker cannot show ("Not in the expected format:" when that text is invalid).
+Several components render built-in UI strings the caller never passes:
 
-Those strings live in `shadcn.Labels` and are read **from the render context**,
-so the language is chosen per request — not per call site.
+- **Navigation, dialogs, and controls:** close buttons (`DialogContent`,
+  `SheetContent`), pagination captions and landmarks, breadcrumb and pagination
+  ellipses, `Calendar` navigation/caption/day labels, `Carousel` arrows,
+  `CodeBlockCopyButton` ("Copy" / "Copied"), `MessageScrollerButton`,
+  `NavigationMenu`, `SidebarTrigger`, and `Spinner`.
+- **`Combobox`:** search placeholder, empty-state text, and default trigger
+  text.
+- **Reflected forms (`shadcn.FieldDecider`):** clear checkboxes, date-picker
+  placeholder, file-upload notes and progress bar, stored-text problem notes,
+  sensitive-field hint, select/enum-set availability notices and placeholders, and
+  date/time format hints and validation errors.
+
+All 52 strings live in `shadcn.Labels` (see the
+[Labels reference](https://github.com/ungerik/go-mx/blob/main/shadcn/README.md#localization--built-in-labels))
+and are read **from the render context**, so language is chosen per request —
+not per call site.
 
 ### Steps
 
@@ -250,6 +265,10 @@ so the language is chosen per request — not per call site.
        BreadcrumbEllipsis:             "Mehr Einträge",
        CalendarPrevious:               "Zum vorherigen Monat",
        CalendarNext:                   "Zum nächsten Monat",
+       CalendarMonth:                  "Monat wählen",
+       CalendarYear:                   "Jahr wählen",
+       CalendarToday:                  "Heute, %s",
+       CalendarSelected:               "%s, ausgewählt",
        CarouselPrevious:               "Vorheriges Bild",
        CarouselNext:                   "Nächstes Bild",
        ComboboxSearch:                 "Suchen…",
@@ -257,8 +276,9 @@ so the language is chosen per request — not per call site.
        CodeBlockCopy:                  "Kopieren",
        CodeBlockCopied:                "Kopiert",
        DialogClose:                    "Schließen",
-       MessageScrollerButton:          "Zum Ende scrollen",
        NavigationMenuNav:              "Hauptnavigation",
+       MessageScrollerButton:          "Zum Ende scrollen",
+       MessageScrollerStartButton:     "Zum Anfang scrollen",
        PaginationNav:                  "Seitennummerierung",
        PaginationPrevious:             "Zurück",
        PaginationNext:                 "Weiter",
@@ -268,6 +288,7 @@ so the language is chosen per request — not per call site.
        SidebarTrigger:                 "Seitenleiste umschalten",
        Spinner:                        "Lädt",
        FormClear:                      "leeren",
+       FormPickDate:                   "Datum wählen",
        FormClearField:                 "%s leeren",
        FormValueNotAvailable:          "(aktueller Wert nicht verfügbar)",
        FormValueRemovedOnSave:         "Der aktuelle Wert wird beim Speichern entfernt.",
@@ -277,6 +298,21 @@ so the language is chosen per request — not per call site.
        FormValuesNotAvailableReadonly: "(einige aktuelle Werte sind nicht verfügbar)",
        FormExpectedFormat:             "Erwartetes Format:",
        FormInvalidFormat:              "Nicht im erwarteten Format:",
+       FormStoredFile:                 "Aktuelle Datei: %s",
+       FormStoredFileUnnamed:          "Eine Datei ist gespeichert.",
+       FormKeepStoredFile:             "Leer lassen, um sie zu behalten.",
+       FormUploadProgress:             "Upload-Fortschritt",
+       FormKeepStoredValue:            "Leer lassen, um den aktuellen Wert zu behalten.",
+       FormTextNUL:                    "Der gespeicherte Text enthält ein NUL-Zeichen (als \uFFFD angezeigt); unverändertes Speichern behält ihn bei.",
+       FormTextInvalidUTF8:            "Der gespeicherte Text ist kein gültiges UTF-8 (als \uFFFD angezeigt); unverändertes Speichern behält ihn bei.",
+       FormTextLineBreak:              "Der gespeicherte Text enthält Zeilenumbrüche, die dieses Feld nicht anzeigen kann; unverändertes Speichern behält ihn bei.",
+       FormDateFormat:                 "JJJJ-MM-TT",
+       FormDateTimeFormat:             "JJJJ-MM-TTTHH:MM",
+       FormTimeFormat:                 "HH:MM",
+       FormDateTimeNotInFormat:        "Nicht im Format %s",
+       FormDateTimeTooEarly:           "Früher als %s",
+       FormDateTimeTooLate:            "Später als %s",
+       FormDateTimeOutsideRange:       "Nicht zwischen %s und %s",
    }
    ```
 
@@ -340,7 +376,9 @@ fell back to `shadcn.DefaultLabels`. Fill it in.
 
 **A form's submit button or row buttons are still English.** Those are not
 `Labels` but `mx.FormTexts`, installed with `mx.ContextWithFormTexts` (step 2).
-A field's validation messages, such as "required", are not translatable yet.
+Date and time validation errors are translatable via `FormDateTime*` in
+`shadcn.Labels`, while core `mx` validation messages (such as `"required"`)
+remain English.
 
 **`Calendar` is still English.** Weekday and month names need locale data Go's
 `time` package does not carry, so they are not part of `Labels`. Use
@@ -369,11 +407,10 @@ if err := page.Render(context.Background(), w); err != nil {
 os.WriteFile("index.html", []byte(buf.String()), 0o644)
 ```
 
-For a whole site, the `cmd/shadcn-gallery` command does exactly this with its
-`-out` flag — see
-[its source](https://github.com/ungerik/go-mx/tree/main/cmd/shadcn-gallery) for a
-worked example, whose pages link to each other relatively, so they work under
-any URL sub-path (like GitHub Pages project pages) and opened from disk.
+For a whole site, `cmd/shadcn-gallery` does exactly this with its `-out` flag
+(see [its source](https://github.com/ungerik/go-mx/tree/main/cmd/shadcn-gallery)).
+Its pages use relative links, so the output works under any URL sub-path (such
+as GitHub Pages project sites) and when opened directly from disk.
 
 ### Verification
 

@@ -75,8 +75,10 @@ buttonVariants(map[string]string{"variant": "destructive"})
 
 Like the npm package, `cva` only concatenates classes — compose it with `Cn`
 to resolve Tailwind conflicts, just as shadcn/ui composes `cva` with `cn`, or
-wire a merging concatenator in once with `cva.DefineConfig`.
-`Button` and `Alert` declare their variants this way.
+wire a merging concatenator in once with `cva.DefineConfig`. Thirteen
+components (`Button`, `Alert`, `Badge`, `Toggle`, `Field`, `Empty`, `Item`,
+`ButtonGroup`, `InputGroup`, `Bubble`, `Marker`, `Attachment`, and `CodeBlock`)
+declare their variants this way.
 
 ## Component model — how a React component maps to Go
 
@@ -148,7 +150,7 @@ not every browser ships yet and degrade where it is missing.
 | `SelectTrigger`, `SelectValue`, `SelectContent`, `SelectItem`, `SelectScrollUpButton`, `SelectScrollDownButton` | `Select`, `SelectGroup`, `SelectOption` | `Select` is a real `<select>`; these parts are Radix's reconstruction of one |
 | `ScrollBar` | none | the scrollbar of `ScrollArea` is a pseudo-element, not an element |
 | `TooltipProvider`, the tooltip arrow | none | the provider shares delay settings through React context, which has no counterpart; the arrow is not ported |
-| `FormField`, `FormItem`, `FormControl`, `FormLabel`, `FormDescription`, `FormMessage` (react-hook-form with zod) | `Form` is a native `<form>`; fields use the [Field system](#post-restructure-components-july-2026); validation runs on the server, through `mx.ReflectFormHandler` and `shadcn.FieldDecider` for reflected forms | react-hook-form keeps form state in the browser; here the server renders it |
+| `FormField`, `FormItem`, `FormControl`, `FormLabel`, `FormDescription`, `FormMessage` (react-hook-form with zod) | `Form` is a native `<form>`; fields use the [Field system](#post-restructure-components-july-2026) (`FieldError` for per-field errors, `shadcn.FormMessage` for form-level error banners); validation runs on the server through `mx.ReflectFormHandler` and `shadcn.FieldDecider` | react-hook-form keeps form state in the browser; here the server renders it |
 | `DatePicker`, `DataTable` as components | [gallery](https://ungerik.github.io/go-mx/shadcn/gallery/) recipes | upstream ships them as copy-paste recipes too, not as components |
 | Base UI's Combobox parts (`ComboboxInput`, `ComboboxChips`, `ComboboxClear`, …) | `Combobox(ComboboxOptions{…})`, one form field | upstream's parts style the Base UI Combobox runtime; here the Popover + Command recipe is the component, with the form value added |
 
@@ -157,7 +159,7 @@ not every browser ships yet and degrade where it is missing.
 | Component | Not reproduced | Why |
 |-----------|----------------|-----|
 | Command | cmdk's fuzzy ranking: the filter matches substrings and the matches keep their order | ranking means a scoring function and reordering the list in the DOM; substring matching covers a command palette's short labels |
-| Collapsible, Accordion | the open/close height animation | a native `<details>` snaps open and closed; CSS can animate it (`::details-content` with `interpolate-size`), but this package does not emit that yet |
+| Collapsible, Accordion | the open/close height animation | a native `<details>` snaps open and closed; CSS can animate it (`::details-content` with `interpolate-size: allow-keywords` and `transition-behavior: allow-discrete`), but this package does not emit that yet |
 | Drawer | Vaul's snap points, momentum, background scaling, and drawers on the top, left or right edge | each is more drag physics in the drawer's script; `Sheet` covers the other edges |
 | Toast (Sonner) | swipe to dismiss, stacking offsets, expanding the stack on hover | gesture and layout handling that would multiply the toaster's script |
 | Carousel | Embla's autoplay, looping, vertical orientation and its `setApi` handle | CSS scroll snapping, which carries the carousel, has no looping; vertical orientation needs a new parameter, which waits for the decision on how components take variants (`TODOS.md`, "How do `shadcn` components take variants and state?") |
@@ -208,16 +210,14 @@ Content-Security-Policy?").
 
 ## Localization — built-in labels
 
-A handful of components render a user-visible string the caller never passes:
-the screen-reader text of the built-in dialog/sheet close button, the
-pagination captions, the ellipsis "more" texts, the reflected-form clear
-checkbox, select placeholders, the search placeholder and no-match text of a
-`Combobox`, the notes on values a save removes and the
-date and time format hint, and the default `aria-label`s of the
-landmark `<nav>`s and the icon-only buttons. Those strings live in the
-`Labels` struct and are resolved **from the render context**, not baked into
-the element at construction time, so one process can serve several languages
-concurrently:
+A handful of components render user-visible strings the caller never passes:
+landmark `aria-label`s, icon-only button labels (close, pagination, carousel,
+calendar navigation, sidebar toggle, code copy, message scroller), `Combobox`
+search/empty text, and reflected-form UI copy (clear checkboxes, placeholders,
+availability notices, stored-file and sensitive-field hints, and date/time
+format hints and validation errors). All 52 strings live in the `Labels` struct
+and are resolved **from the render context**, not baked into the element at
+construction time, so one process can serve several languages concurrently:
 
 ```go
 func withLabels(next http.Handler) http.Handler {
@@ -283,6 +283,13 @@ package variable read by every render, like `mx.AsComponent`.
 | `FormValuesNotAvailableReadonly`                | that note on a readonly set            |
 | `FormExpectedFormat`                            | date/time text-fallback format hint    |
 | `FormInvalidFormat`                             | the hint when stored text is invalid   |
+| `FormStoredFile` / `FormStoredFileUnnamed`      | stored file note (`%s` = filename)     |
+| `FormKeepStoredFile`                            | note that empty input keeps stored file |
+| `FormKeepStoredValue`                           | note under `form:"sensitive"` inputs   |
+| `FormDateFormat` / `FormDateTimeFormat` / `FormTimeFormat` | displayed format strings for date/time fallbacks and errors |
+| `FormDateTimeNotInFormat`                       | date/time format error (`%s` = format) |
+| `FormDateTimeTooEarly` / `FormDateTimeTooLate`  | date/time min/max bound errors (`%s` = bound) |
+| `FormDateTimeOutsideRange`                      | wrap-around time range error (`%s`, `%s` = min, max) |
 
 A caller-supplied `aria-label` still wins over the context label for a single
 call site — the components only fall back to `Labels` when the caller passed
@@ -404,14 +411,17 @@ shadcn.AlertDialog(
 ```
 
 `AlertDialogTrigger` and `AlertDialogContent` are linked by the `dialogID`
-string, not by DOM nesting. The `AlertDialog` wrapper is purely structural.
+string, not by DOM nesting. The `AlertDialog` wrapper is purely structural;
+`AlertDialogMedia` frames an optional icon or illustration inside the header.
 
 ### `dialogID` is not sanitized
 
 `dialogID` is interpolated into an `onclick` handler and an `id` attribute.
-`AlertDialogTrigger` and `AlertDialogContent` call `validateID`, which **panics**
-unless the id is a non-empty string of letters, digits, `-` and `_`. Pass a
-constant, developer-chosen id — never user input.
+`AlertDialogTrigger` and `AlertDialogContent` call `validateID`, which by
+default (`shadcn.PanicOnInvalidID = true`) **panics** unless the id is a
+non-empty string of letters, digits, `-`, and `_` (setting
+`shadcn.PanicOnInvalidID = false` turns it into a deferred render error
+instead). Pass a constant, developer-chosen id — never user input.
 
 ### Open and close animations
 
@@ -447,8 +457,8 @@ slides up with Vaul's curve (500ms), and the backdrop fades.
 - The `<dialog>` does not get `aria-labelledby` / `aria-describedby`
   automatically (Radix wires these). Pass them yourself with `html.Attrib`.
 - `AlertDialogAction` only closes the dialog by default. For a server-side
-  action, add `html.Attrib("formaction", "/url")` plus `html.FormMethodPOST`,
-  or attach `html.OnClick` for a client-side action.
+  action, add `html.FormAction("/url")` plus `html.FormMethodPOST`, or attach
+  `html.OnClick` for a client-side action.
 
 ## Tier 1 components
 
@@ -537,7 +547,7 @@ rewritten to native equivalents:
   (the `toggleVariants` equivalent). Variants `ToggleDefault`, `ToggleOutline`;
   sizes `ToggleSizeDefault`, `ToggleSizeSM`, `ToggleSizeLG`. A `<button
   aria-pressed>`; a default inline `onclick` flips `aria-pressed` (see
-  [HTMX integration](#htmx-integration) below).
+  [HTMX integration (Tier 2)](#htmx-integration-tier-2) below).
 - **RadioGroup** — `RadioGroup(name, …)` + `RadioGroupItem(name, value, …)`.
   Items are styled void `<input type="radio">`s with the dot drawn via
   `before:`. Roving focus and exclusive selection are native to radios with a
@@ -608,14 +618,14 @@ structure, mirroring the Avatar `absolute inset-0` note.
 
 Tabs, ToggleGroup, Slider (range mode), InputOTP and a `ScrollArea` carrying
 `StickToBottom` each emit one short `<script>` once per component instance,
-guarded with `if(!window.fn)`. The
-script is the native replacement for the React reducer / Radix context that
-shadcn relies on. Inline `<script>` bodies are emitted with `html.Script(mx.Raw(...))`
-— the same pattern `html.StyleElem` uses for CSS. The `Toggle` default
-`onclick` is one inline expression (no `<script>` element); same for
-`TabsTrigger` and `ToggleGroupItem`.
+guarded with `if(!window.fn)`. The script is the native replacement for the
+React reducer / Radix context that shadcn relies on. Inline `<script>` bodies
+are emitted with `html.ScriptJS(...)` (wrapping `mx.Raw` internally, like
+`html.StyleElem` does for CSS). The `Toggle` default `onclick` is one inline
+expression (no `<script>` element); same for `TabsTrigger` and
+`ToggleGroupItem`.
 
-### HTMX integration
+### HTMX integration (Tier 2)
 
 Toggle, TabsTrigger and ToggleGroupItem all check whether the caller passed
 any `hx-*` attribute (the `hasHX` helper in `component.go`). When one is
@@ -628,7 +638,7 @@ other attribs:
 // Toggle posting its state to the server. The server returns the re-rendered
 // button with aria-pressed flipped.
 shadcn.Toggle("", "",
-    hx.Post("/toggle-bold"), hx.Swap("outerHTML"),
+    hx.Post("/toggle-bold"), hx.Swap(hx.SwapOuterHTML),
     "Bold",
 )
 
@@ -651,8 +661,9 @@ root (they are tiny and harmless if no trigger calls them).
 
 shadcn's Radix-driven open/close height animations on `CollapsibleContent` and
 `AccordionContent` are not reproduced: a native `<details>` snaps open and
-closed. They can be brought back in plain CSS with `@starting-style` and
-`transition-behavior: allow-discrete`; this package does not emit that CSS.
+closed. They can be added in plain CSS with `::details-content`,
+`interpolate-size: allow-keywords`, and `transition-behavior: allow-discrete`;
+this package does not emit that CSS.
 
 ## Tier 3 components
 
@@ -668,7 +679,6 @@ replaces all of that with the HTML **Popover API** (`popover` attribute +
 | `popover="auto"` + `popovertarget` | Radix Root / Portal / Trigger lifecycle |
 | `:popover-open` pseudo-class   | Radix `data-[state=open]:`              |
 | `position-anchor` + `position-area` | Radix Popper / Floating UI positioning |
-| `<details name="…">` (Phase 2) | (in nav scenarios where one-open-at-a-time fits without JS) |
 
 Radix `data-[state=*]` selectors are rewritten:
 
@@ -721,7 +731,7 @@ Radix `data-[state=*]` selectors are rewritten:
 - **NavigationMenu** — `NavigationMenu` / `List` / `Item` / `Trigger(id)` /
   `Content(id, side)` / `Link(active, …)`. The trigger appends a chevron-down
   icon that rotates when the popover opens. shadcn's `NavigationMenuViewport`
-  (a shared content area shared across items) and `NavigationMenuIndicator`
+  (a single content area shared across items) and `NavigationMenuIndicator`
   (the arrow that tracks the active trigger) are **not ported**: each item's
   content is its own popover, and active styling lives on each `Link` via the
   `active` bool (which emits `data-active="true"` + `aria-current="page"`).
@@ -746,26 +756,28 @@ script sets `position: fixed; top: {clientY}px; left: {clientX}px; margin: 0;
 position-anchor: none` on the popover before calling `showPopover()`. This
 works in every browser that ships the Popover API.
 
-### Inline-script footprint
+### Inline-script footprint (Tier 3)
 
-Each component emits one short `<script>` once per instance, guarded with
-`if(!window.fn){…}`. The full list:
+Each floating component emits one short `<script>` once per instance, guarded
+with `if(!window.fn){…}`:
 
 | Script               | Components                              | Size  | Wired via |
 |----------------------|-----------------------------------------|-------|-----------|
 | `tooltipShow/Hide`   | Tooltip                                 | ~2 lines | onmouseover/onmouseout/onfocusin/onfocusout |
 | `hoverCardShow/Hide` | HoverCard                               | ~4 lines | same + setTimeout for delays |
 | `contextMenuOpen`    | ContextMenu                             | ~2 lines | oncontextmenu |
-| `menuKeyNav`         | DropdownMenu / ContextMenu / Menubar / NavigationMenu | ~25 lines | onkeydown on Content |
-| `menuOpen`           | same set                                | ~3 lines | ontoggle on Content |
+| `menuKeyNav`         | DropdownMenu / ContextMenu / Menubar    | ~25 lines | onkeydown on Content |
+| `menuOpen`           | DropdownMenu / ContextMenu / Menubar / NavigationMenu | ~3 lines | ontoggle on Content |
 | `menubarHover`       | Menubar                                 | ~8 lines | onmouseenter on Trigger |
-| `mxCodeBlockCopy`    | CodeBlockCopyButton                     | ~1 line  | onclick |
 
-All scripts are bundled together with their content via `html.Script(mx.Raw(…))`,
-the same pattern `html.StyleElem` uses for raw CSS. None of them are loaded
-from a CDN; everything ships inline with the rendered HTML.
+All scripts are bundled inline with their content via `html.ScriptJS(…)`, the
+same pattern `html.StyleElem` uses for raw CSS. None of them are loaded from a
+CDN; everything ships inline with the rendered HTML. (Scripts used by other
+tiers — such as `tabsSelect`, `drawerStart`, `commandFilter`, `calendarSelect`,
+`toast`, `sidebarToggle`, and `mxCodeBlockCopy` — are noted under their
+respective components.)
 
-### HTMX integration
+### HTMX integration (Tier 3)
 
 `popovertarget` is declarative and doesn't conflict with `hx-*` attributes,
 so Popover / Tooltip / HoverCard / DropdownMenu / Menubar / NavigationMenu
@@ -787,7 +799,8 @@ notes there (trigger/content linked by a `dialogID`, `m-auto` centering,
   `DialogContent(dialogID, …)` / `DialogHeader` / `DialogFooter` /
   `DialogTitle` / `DialogDescription` / `DialogClose`. Like AlertDialog plus
   light-dismiss (a backdrop click closes it) and a built-in corner close
-  button (pass your own `DialogClose` children to replace it).
+  button (`DialogClose` adds an extra close button, such as in a footer, rather
+  than replacing the corner button).
 - **Sheet** — `Sheet` / `SheetTrigger(sheetID, …)` /
   `SheetContent(sheetID, side, …)` / `SheetHeader` / `SheetFooter` /
   `SheetTitle` / `SheetDescription` / `SheetClose`. A Dialog pinned to a
@@ -821,125 +834,92 @@ recipe cannot submit a value, so here it is a form field (below).
   ported: wire ids and aria the normal HTML way. The field layout inside the
   form is the [Field system](#post-restructure-components-july-2026), which
   replaced the former FormItem/FormLabel/FormDescription/FormMessage parts.
-- **Command** — `Command` / `CommandInput` / `CommandList` /
-  `CommandGroup(heading, …)` / `CommandItem` / `CommandEmpty` /
-  `CommandSeparator` / `CommandShortcut`. A filterable command list: one
-  shared `commandFilter` script substring-matches each item's text on input,
-  hides non-matching items and empty groups, and toggles `CommandEmpty`.
-  As in cmdk, one item is selected at a time (`data-selected="true"`, which
-  upstream's item classes highlight): the first match after loading and after
-  every filter run, then the one moved to with ArrowDown/ArrowUp/Home/End
-  (without wrapping) or under the pointer; Enter clicks it, or the first
-  link or button inside it. Focus stays in the input, a `combobox` pointing at
-  the selected `option` of the `listbox` with `aria-activedescendant`. An item
-  with `data-disabled="true"` is dimmed and skipped. As in cmdk, keys are left
-  alone during IME composition (`isComposing`, or Safari's `keyCode` 229),
-  after an earlier handler's `preventDefault`, and when they come from a link
-  or button focused inside an item, which keeps its own activation. Enter in
-  the input never submits an enclosing form, also when nothing matches.
-  `CommandEmpty` has
-  `role="presentation"` and `CommandSeparator` `role="separator"`. Items
-  swapped in later (server-side results an htmx swap puts into the
-  `CommandList`) are picked up by a `MutationObserver`: a removed selection,
-  or one that gets `data-disabled="true"`, moves to the first item, and a
-  replaced list is linked to the input again. Enter never activates a
-  disabled item. `window.commandFilter.select(item)` selects a visible,
-  enabled item from script and scrolls it into view, as cmdk's `value` prop
-  does; a `Combobox` selects its picked option with it when the list opens.
-  cmdk's fuzzy ranking is not reproduced: the matches keep their order.
-- **Combobox** — `Combobox(ComboboxOptions{Name, Options, Selected, …}, …)`.
-  Upstream's recipe, a `Popover` whose outline-button trigger
-  (`role="combobox"`) shows the picked label and whose content is a
-  `Command` of the options with a check on the picked one, made a form
-  field. `Options` are `mx.NamedOption`s: the `Value` is submitted under
-  `Name`, the `Label()` is listed, searched and shown. A click or Enter
-  picks: the trigger label and check move, the popover closes, the focus
-  returns to the trigger, and `input`/`change` fire. Opening clears the
-  search and selects the picked option; ArrowDown, ArrowUp or a typed
-  character on the trigger open it, the character starting the search.
-  The value lives in a `<select>` with a single option, laid transparently
-  over the trigger, out of the Tab order and hidden from assistive
-  technology: unlike a hidden input it takes part in constraint
-  validation, so `Required` blocks the submit with the browser's message at
-  the trigger, which turns `aria-invalid`. Validation focuses that select,
-  which while focused is no longer hidden and takes the trigger's label and
-  description; Enter, Space, the arrows or a character open the list from
-  there, and Tab reaches the trigger. The search box is no form field: its
-  `input`/`change` events stay inside, and Enter in it never submits. A
-  form reset returns to `Selected`, a `Selected` the options lack is kept
-  as it is, and picking the picked option again unpicks it unless
-  `Required`, as in upstream's recipe. An option for `""` stands for no
-  selection, such as a "(none)" choice: the trigger shows its label, muted,
-  while it is picked, and unpicking picks it. `ID` (default
-  `Name`) names the trigger for a `<label for>`, the popover is
-  `ID-popover`, so comboboxes with distinct names do not collide. A caller
-  class sizes the root (the trigger is full width); a `disabled`, `required`
-  or `form` attribute applies to the select that submits the value, an `id`
-  attribute is an error (the id is `ID`), and other attributes go to the
-  trigger. The popover is as wide as the trigger through
-  `anchor-size(width)`. `Placeholder`, `SearchPlaceholder` and `Empty`
-  default to `Labels.FormChooseOption`, `ComboboxSearch` and
-  `ComboboxEmpty`. In a reflected form, `form:"widget=combobox"` on an
-  option field renders it (see `FieldDecider`).
-- **Calendar** — `Calendar(month, selected, …)` and the configurable
-  `CalendarWith(opts, month, selected, …)`. A single-month grid generated
-  server-side with Go's `time` package. A static calendar's days are text,
-  as react-day-picker renders them without a mode: the number, and the
-  day's ISO 8601 name as screen-reader text, in a table named by its month.
-  In select mode (below) they are buttons named by it, in a `role="grid"`
-  whose selected gridcells carry `aria-selected`. Either way today's name is
-  wrapped in `Labels.CalendarToday` ("Today, %s") and a selected day's in
-  `Labels.CalendarSelected` ("%s, selected"), the selected day carries
-  `data-selected` for its look, and the month buttons their `aria-label`s
-  from `Labels.CalendarPrevious`/`CalendarNext`; days of the adjacent months
-  are muted, and only disabled days are faded. `NumberOfMonths` shows months
-  side by side, sharing the buttons, the selection and the keys, without the
-  adjacent months' days.
-  `CalendarOptions` supplies the localization and booking hooks (Go's `time`
-  has no locale, and the core module deliberately avoids
-  `golang.org/x/text`): `WeekStart` (default `time.Sunday`; set
-  `time.Monday` for the ISO/European week), `WeekdayName`, `WeekdayLabel`
-  (the full name a screen reader announces for a column), `MonthLabel`,
-  `MonthName`, `DayLabel`, and `Disabled` (grey out unavailable/past dates —
-  a disabled day is never marked selected). `Today` marks a day with the
-  accent background and `aria-current="date"` (an option, not `time.Now()`,
-  so the caller picks the zone and the output stays deterministic), and
-  `StartMonth`/`EndMonth` disable Previous/Next at the limits.
-  **Month navigation.** Without `MonthURL`, Previous/Next are plain buttons
-  for the caller to wire (`html.HRef("?month=…")`, `hx.Get`). With
-  `MonthURL func(time.Time) string` the calendar loads other months itself:
-  Previous/Next, PageUp/PageDown (Shift for a year) and an arrow key past
-  the edge of the grid fetch the URL of that month and replace the calendar with the first
-  calendar of the response, putting the focus back on the button or on the
-  day the keys moved to. The other months render client-side in no way — the
-  label and `Disabled` hooks are Go functions — so the handler behind the
-  URL renders the calendar with the same options; it need not know the
-  picked days, which the script carries over. No htmx is needed (a new
-  calendar is `htmx.process`ed when htmx is there). `CaptionLayout`
-  (`CalendarCaptionDropdown`, `…DropdownMonths`, `…DropdownYears`) puts
-  native month and year `<select>`s in the caption, bounded by
-  `StartMonth`/`EndMonth` (react-day-picker's defaults otherwise: from 100
-  years back to the end of the current year), each option loading its month
-  through `MonthURL`.
-  **Select mode.** `Name` turns on react-day-picker's selection modes,
-  re-expressed with one small shared script: a hidden input of that name
-  carries the picked day as `2006-01-02`, a click or Enter picks a day and
-  fires `input`/`change` on that input, the arrow keys and Home/End move the
-  focus between enabled days with a single Tab stop, a surrounding popover
-  closes, and `CalendarText(name, …)` shows the picked day's `DayLabel` —
-  the label of a date picker's trigger. `Mode: CalendarRange` picks a range
-  (the first click starts it, the second ends it, upstream's
-  `range_start`/`range_middle`/`range_end` look, a second hidden input named
-  `EndName`, `RangeEnd` for its current end), `Mode: CalendarMultiple` any
-  number of days (one hidden input per day, `Selected` for the current
-  ones, `ExcludeDisabled` to keep a range off disabled days). The script's
-  `calendarPick(name, date, label)` picks a day from outside the calendar,
-  such as a typed date or a preset, and an `<input>` carrying
-  `data-calendar-text` shows the pick as its value. `Disabled`,
-  `StartMonth` and `EndMonth` only shape the grid in the
-  browser, so a handler must check a submitted day against the same rules;
-  a disabled selected day keeps its date in the hidden input. The zero-value
-  `CalendarOptions` renders exactly what `Calendar` renders.
+### Command
+
+`Command` / `CommandInput` / `CommandList` / `CommandGroup(heading, …)` /
+`CommandItem` / `CommandEmpty` / `CommandSeparator` / `CommandShortcut`.
+
+One shared `commandFilter` script substring-matches each item's text on input,
+hides non-matching items and empty groups, and toggles `CommandEmpty`
+(`role="presentation"`). `CommandSeparator` carries `role="separator"`.
+
+- **Selection & keyboard:** Like cmdk, one item is selected at a time
+  (`data-selected="true"`): the first match initially and after filtering, then
+  updated via ArrowDown/ArrowUp/Home/End (without wrapping) or pointer hover.
+  Enter activates it (or the first link/button inside it) and never submits an
+  enclosing form or activates a `data-disabled="true"` item. Focus remains in
+  the `combobox` input, pointing to the active `option` via
+  `aria-activedescendant`. Keys are ignored during IME composition
+  (`isComposing` / Safari `keyCode` 229), after an earlier handler's
+  `preventDefault`, or when focused on a link/button inside an item.
+- **Dynamic swaps & scripting:** A `MutationObserver` watches `CommandList` for
+  items swapped in later (such as htmx search results), moving selection if the
+  active item is removed or disabled and relinking a replaced list.
+  `window.commandFilter.select(item)` selects and scrolls to a visible, enabled
+  item programmatically (used by `Combobox` on open). cmdk's fuzzy ranking is
+  not reproduced: matches keep their source order.
+
+### Combobox
+
+`Combobox(ComboboxOptions{Name, Options, Selected, …}, …)` turns upstream's
+`Popover` + `Command` recipe into a real form field. `Options` are
+`mx.NamedOption`s: `Value` is submitted under `Name`, while `Label()` is
+listed, searched, and displayed.
+
+- **Interaction:** Clicking or pressing Enter picks an option, moves the check
+  mark and trigger label, closes the popover, returns focus to the trigger, and
+  fires `input`/`change`. Opening clears the search and selects the picked
+  option; ArrowDown, ArrowUp, or typing a character on the trigger opens the
+  popover (typing seeds the search). Picking the active option again unpicks it
+  unless `Required`. An option with value `""` represents no selection (such as
+  `"(none)"`).
+- **Native constraint validation:** The submitted value lives in a
+  single-option `<select>` laid transparently over the trigger (out of Tab
+  order and hidden from assistive tech until focused by validation). Unlike a
+  hidden input, it participates in native browser validation so `Required`
+  blocks submission with the browser's message at the trigger (`aria-invalid`).
+  The search box is not a form field and Enter in it never submits. Form resets
+  restore `Selected`, and an unlisted `Selected` value is preserved as-is.
+- **Attributes & sizing:** `ID` (default `Name`) names the trigger for
+  `<label for>`, and the popover uses `ID-popover` (anchoring its width with
+  `anchor-size(width)`). Caller classes size the root; `disabled`, `required`,
+  and `form` apply to the underlying `<select>`; passing an `id` attribute is
+  an error (use `ID`); other attributes go to the trigger. `Placeholder`,
+  `SearchPlaceholder`, and `Empty` default to `Labels.FormChooseOption`,
+  `ComboboxSearch`, and `ComboboxEmpty`. Reflected forms render it for
+  `form:"widget=combobox"` (see `FieldDecider`).
+
+### Calendar
+
+`Calendar(month, selected, …)` and `CalendarWith(opts, month, selected, …)`
+generate a month grid server-side with Go's `time` package. The zero-value
+`CalendarOptions` renders identically to `Calendar`.
+
+- **Display & localization:** Static calendars render days as text with ISO
+  8601 screen-reader names; select mode renders buttons in a `role="grid"` with
+  `aria-selected` on selected gridcells. Today and selected days format with
+  `Labels.CalendarToday` / `Labels.CalendarSelected`, and month buttons use
+  `Labels.CalendarPrevious` / `CalendarNext`. `NumberOfMonths` shows multiple
+  months side by side. `CalendarOptions` provides Go hooks for locales and
+  booking rules (`WeekStart`, `WeekdayName`, `WeekdayLabel`, `MonthLabel`,
+  `MonthName`, `DayLabel`, `Disabled`, `Today`, `StartMonth`, `EndMonth`).
+- **Month navigation:** Without `MonthURL`, Previous/Next are plain buttons you
+  wire yourself (`html.HRef`, `hx.Get`). With `MonthURL func(time.Time) string`,
+  Previous/Next, PageUp/PageDown (Shift for a year), edge arrow keys, and
+  `CaptionLayout` month/year `<select>` dropdowns fetch the target month and
+  swap the calendar in place while restoring focus and carrying over selected
+  days. Other months are never rendered client-side (since label and `Disabled`
+  hooks are Go functions), so the server route renders the calendar with the
+  same options; htmx is not required (`htmx.process` runs if htmx is present).
+- **Select mode:** Setting `Name` enables selection with a hidden `2006-01-02`
+  input, firing `input`/`change`, closing any enclosing popover, and updating
+  `CalendarText(name, …)` or any `<input data-calendar-text>`. `Mode:
+  CalendarRange` picks a range (with `EndName`, `RangeEnd`, and
+  `ExcludeDisabled` to keep a range off disabled days); `Mode:
+  CalendarMultiple` picks multiple days (one hidden input per day, seeded from
+  `Selected`). `calendarPick(name, date, label)` selects a day from external
+  controls. Always validate submitted dates server-side (`Disabled`,
+  `StartMonth`, and `EndMonth` are UI constraints only).
 - **Chart** — `Chart(kind, data, opts, …)` with `ChartBar`, `ChartLine`,
   `ChartArea`, `ChartPie` (a donut with `Donut`), `ChartRadar` and
   `ChartRadial`; pie and radial draw their first series, a slice or ring per
@@ -1034,9 +1014,9 @@ self-contained result; these are the first components sourced that way:
   `ItemSizeDefault` / `ItemSizeSM` / `ItemSizeXS`. Upstream's React `render`
   prop is Go composition here: Item always renders a `<div>`.
 - **ButtonGroup** — `ButtonGroup(orientation, …)` / `ButtonGroupText` /
-  `ButtonGroupSeparator`. Visually joins its direct children through their
-  `data-slot` attributes (which every component here emits); works with
-  `Button`, `Input`, `Select`, …. `ButtonGroupClasses(orientation)` mirrors
+  `ButtonGroupSeparator(orientation, …)`. Visually joins its direct children
+  through their `data-slot` attributes (which every component here emits); works
+  with `Button`, `Input`, `Select`, …. `ButtonGroupClasses(orientation)` mirrors
   `ButtonClasses`. The separator defaults to vertical — the opposite of
   `Separator` — since a horizontal group needs a vertical rule.
 - **InputGroup** — `InputGroup` / `InputGroupAddon(align, …)` /
@@ -1065,23 +1045,23 @@ self-contained result; these are the first components sourced that way:
   `QuestionnaireDescription` / `QuestionnaireChoices(shortcuts, …)` /
   `QuestionnaireChoice(type, name, value, …)` /
   `QuestionnaireChoiceDescription` / `QuestionnaireInput` /
-  `QuestionnaireError` / `QuestionnaireActions` / `QuestionnairePrevious` /
-  `QuestionnaireSkip` / `QuestionnaireNext` / `QuestionnaireSubmit`: one
-  question at a time. Upstream keeps every item, the step and the answers in
-  a headless React primitive; here each step is a round trip. The
-  `<form>` posts the active item's answers plus `questionnaire-item` and
-  `questionnaire-action` (`previous`, `next`, `skip`, `submit`, the button
-  pressed), and the server answers with the questionnaire re-rendered: the
-  same item with a `QuestionnaireError`, or the next one. It works over
-  `hx.Post` with an `outerHTML` swap or as a plain form post. The choice
-  cards are native radios or checkboxes stretched over the card, which reads
-  their state through `has-[>input:checked]:`. An error inside an item marks
-  it and its controls invalid and joins its `aria-describedby`. One small
-  shared script handles the keys: Enter presses Next (or Submit), never the
-  first submit button of the form, and with `QuestionnaireShortcutsLetters`
-  or `Numbers` a key checks its choice. Captions are children, not built-in
-  English. Unlike upstream, a typed "other" answer does not clear the
-  checked choice: both are posted, so give the input a name of its own.
+  `QuestionnaireError` / `QuestionnaireActions` /
+  `QuestionnairePrevious(variant, size, …)` /
+  `QuestionnaireSkip(variant, size, …)` /
+  `QuestionnaireNext(variant, size, …)` /
+  `QuestionnaireSubmit(variant, size, …)`: one question at a time. Upstream
+  keeps every item, the step, and the answers in a headless React primitive;
+  here each step is a server round trip (working with `hx.Post` + `outerHTML`
+  swap or plain form posts). The `<form>` posts the active item's answers plus
+  `questionnaire-item` and `questionnaire-action` (`previous`, `next`, `skip`,
+  `submit`), and the server responds with the same item plus
+  `QuestionnaireError` or the next item. Choice cards stretch native radios or
+  checkboxes over the card (`has-[>input:checked]:`), errors mark controls
+  invalid and wire `aria-describedby`, and one small script handles Enter (Next
+  or Submit) and `QuestionnaireShortcutsLetters`/`Numbers`. Captions are
+  children, not built-in English. Unlike upstream, a typed "other" answer does
+  not clear the checked choice — both are posted, so give the input its own
+  name.
 
 ### Chat and agent UIs
 
@@ -1156,6 +1136,8 @@ components emit upstream's classes. Where upstream's React
 ## Tailwind CSS v4 is required
 
 These components emit Tailwind v4 utility classes and nothing else. The
-consuming application **must run Tailwind v4** over its templates and Go source
-(so the class names are discovered) or the components render unstyled. This is
-the most common "it doesn't work" cause.
+consuming application **must run Tailwind v4** over both its own Go source and
+the `shadcn` package in the Go module cache (via `@source`, since Tailwind does
+not scan the module cache automatically) — or load `@tailwindcss/browser` for
+development — otherwise the components render unstyled. See
+[Set up Tailwind v4 for production](../docs/shadcn/how-to.md#set-up-tailwind-v4-for-production).

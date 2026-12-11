@@ -1,5 +1,7 @@
 # mcp
 
+[![Go Reference](https://pkg.go.dev/badge/unger.software/go-mx/mcp.svg)](https://pkg.go.dev/unger.software/go-mx/mcp)
+
 > [!IMPORTANT]
 > **New import path: `unger.software/go-mx/mcp`**.
 > Earlier commits are `github.com/ungerik/go-mx/mcp`. The code stays in this GitHub repository;
@@ -29,22 +31,23 @@ you created:
 
 | Tool                                      | Returns |
 |-------------------------------------------|---------|
-| `search_pages(query, language?, limit?)`  | Pages containing every word of the query in their title, description or Markdown source, best match first, each with a snippet. 10 results unless asked for another number, at most 25. A query is at most 16 distinct words and 256 bytes, since each word is searched in the text of every page. |
-| `list_pages(language?, limit?, cursor?)`  | The pages in the order of the source, without snippets: 50 unless asked for another number, at most 200. If there are more, `next_cursor` is set; passing it as `cursor` lists the next ones. The cursor is a position in the list, so a page added or removed between two calls moves the ones after it by one. |
-| `get_page(path)`                          | The [Markdown alternate](../web/markdown.go) of one page as text, with its metadata as structured content. `path` is the page path or any URL the other tools return. Truncated at `MaxResponseBytes` (64 KiB by default) with a note pointing at the full page. |
+| `search_pages(query, language?, limit?)`  | Pages matching every query word in title, description, or Markdown source, ranked best-first with snippets. Defaults to 10 results (max 25); queries are capped at 16 distinct words and 256 bytes. |
+| `list_pages(language?, limit?, cursor?)`  | Pages in source order without snippets. Defaults to 50 results (max 200); when more remain, `next_cursor` advances the list (offset-based, so concurrent additions/removals shift later positions). |
+| `get_page(path)`                          | The [Markdown alternate](../web/markdown.go) of one page as text plus structured metadata. Accepts `page.Path`, the relative `.md` path (e.g. `/en/faq.md`), or any URL returned by the other tools. Truncated at `MaxResponseBytes` (64 KiB default) with a link to the full page. |
 
 Each result carries the title, description, canonical URL, Markdown URL,
 language and last update of the page. All three tools are annotated read-only;
 the module has no tool that changes anything.
 
-**A page is returned only if it is public:** `Page.Indexable()` (published, not
-scheduled, not `NoIndex`) and with a Markdown source (`Page.MarkdownSource()`:
-Markdown content type, content a `string` or `[]byte`). The same rule decides
-the sitemap and `llms.txt`, so an agent sees exactly what a search engine may.
-`get_page` answers a page that does not exist and one that is not public with
-the same "page not found", so a client cannot probe for drafts.
+**A page is returned only if it is public and Markdown-backed:**
+`Page.Indexable()` (published, not scheduled, not `NoIndex` — the same rule the
+sitemap uses) and `Page.HasMarkdownSource()` / `Page.MarkdownSource()`
+(Markdown content type, content a `string` or `[]byte` — the same check
+`llms.txt` applies). An agent therefore sees every public Markdown page a
+crawler may. `get_page` answers a nonexistent page and a non-public page with
+the same `"page not found"`, so a client cannot probe for drafts.
 
-**Indexable is no access control.** A page for logged-in readers only that
+**`Indexable` is not access control.** A page for logged-in readers only that
 search engines may still index — content behind a paywall — has to be left
 out of the source you pass, or the tools give its text to anyone. And the
 Markdown source is published as it is, HTML comments included, which your HTML
@@ -69,7 +72,7 @@ The tools report and filter by a page's language: `Page.Lang`, else
 `Site.Lang` (`Site.PageLang`), the language the page is rendered with, so an
 agent is told the same language the HTML and the Markdown alternate declare. A
 language filter matches regional variants, so `en` finds `en-GB` pages too,
-and a filter that is no BCP 47 language tag is refused with an error. A
+and a filter that is not a valid BCP 47 language tag is refused with an error. A
 site keeping its translations under `/de/…` sets `Page.Lang` on them (the
 `lang` front matter of a `GlobPageSource` page), or decides the language with
 `PageToolsOptions.Language`, which `get_page` then puts into the Markdown
@@ -79,15 +82,16 @@ header too.
 
 A failure on the server's side — a source that cannot be read, a page whose
 Markdown alternate cannot be built, a panic in the source — reaches the client
-only as "the pages are unavailable". The error itself goes to
+only as `"the pages are unavailable, try again later"`. The error itself goes to
 `PageToolsOptions.OnError` for your log. The SDK runs tool handlers on
 goroutines of its own, outside `net/http`'s per-request recover, so the page
 tools recover their panics themselves; tools of your own on the same server
 need the same.
-A page whose URLs cannot be built is left out of the results and reported
-there, rather than taking every other page offline with it. It is reported by
-every call that searches or lists it; `get_page` compares the other pages by
-their path and builds the URLs of the page asked for only.
+
+A page whose URLs cannot be built is omitted from the results and reported to
+`OnError`, rather than taking every other page offline with it. It is reported
+by every call that searches or lists it; `get_page` compares pages by path
+first and builds URLs only for pages matching the requested path.
 
 ## Your own tools on the same server
 
@@ -153,7 +157,7 @@ reaches the SDK:
   handler already does this for a server on a loopback address; set
   `AllowedHosts` for one on a private network.
 - **Body limit.** A request body above `MaxRequestBytes` (64 KiB by default)
-  gets 413 before the handler reads any of it.
+  gets 413 before the wrapped handler sees it.
 - **No batches.** A JSON-RPC batch gets 400. MCP dropped batching in its
   2025-06-18 revision, but the SDK still accepts one from a client that sends
   no protocol version, and a single request with hundreds of tool calls in it
@@ -163,7 +167,7 @@ reaches the SDK:
   no-transform`, replacing the `no-cache` the SDK sets on its own responses;
   `no-transform` keeps a proxy from holding back an event stream.
 
-Rate limiting is deliberately not part of it: put your own middleware in front,
+Rate limiting is deliberately not part of it: put your own middleware in front;
 it knows your clients. With `AllowBatches` set, have it count tool calls rather
 than HTTP requests.
 

@@ -108,25 +108,32 @@ first argument: `html.Img("/logo.png", html.Alt("Logo"))`, likewise
 `BDo(dir, …)`. The argument is the only source of that attribute, and a value
 the spec forbids, such as an empty `src`, makes `Render` return an error.
 
-**Children conversion.** Children are converted at render-build time: a `string`
-becomes escaped text, a `Component` passes through, a `func` is wrapped, `nil`
-renders nothing, an `error` or `fmt.Stringer` renders its text, attributes
-that reach the conversion (element constructors sort attributes out first)
-render as the escaped text `name='value'`, and anything
-else is rendered with [go-pretty](https://github.com/domonda/go-pretty) as a
-compact, single-line representation (structs and pointers tagged with their
-type name, slices and maps kept literal), escaped as text. So you can
-mix strings and components freely, and a stringified value can never inject
-markup — escaping is done by the writer, so it is the same for HTML, XHTML, SVG
-and XML. (Because the fallback is silent, a value you *meant* as markup but that
-does not implement `Component` renders as its escaped pretty representation;
-convert such children to a `Component` explicitly.) The conversion is the
-package-level `mx.AsComponent` variable, which you can reassign to change this
-behavior program-wide.
+**Children conversion.** Children are converted when an element is
+constructed (via the reassignable `mx.AsComponent` variable):
+
+- `string` → escaped text
+- `mx.Component` → passed through unchanged
+- Supported render `func` (such as `func() mx.Component` or
+  `func(context.Context, mx.Writer) error`) → wrapped as `mx.ComponentFunc`
+- `nil` → renders nothing
+- `error` or `fmt.Stringer` → rendered as escaped text
+- `mx.Attrib` (if it reaches child conversion; element constructors sort
+  attributes out first) → escaped text `name='value'`
+- Anything else → escaped, single-line
+  [go-pretty](https://github.com/domonda/go-pretty) representation (structs and
+  pointers tagged with their type name; slices and maps kept literal)
+
+You can mix strings and components freely, and stringified values can never
+inject markup because escaping is performed by the writer (consistently across
+HTML, XHTML, SVG, and XML). Because the fallback is silent, a value you *meant*
+as markup that does not implement `Component` renders as escaped text — convert
+such children to a `Component` explicitly.
 
 **Attributes.** `html.Class`, `html.ID`, `html.HRef`, `html.Type`, and the rest
-map one-to-one to HTML attributes. Values are escaped. You can also pass a slice,
-map, or a struct with `attr` tags and let go-mx expand it.
+map one-to-one to HTML attributes with automatic escaping. To regular elements
+(which accept `...any`), you can also pass a `[]mx.Attrib`,
+`map[string]any`/`map[string]string`, or a struct with `attr` tags and let
+go-mx expand it.
 
 **Conditional rendering and iteration:**
 
@@ -145,25 +152,27 @@ with the same name on one element), and can pretty-print with
 
 ## Packages
 
-| Package      | What it gives you                                                     |
-|--------------|----------------------------------------------------------------------|
-| `html`       | HTML5 elements (`Div`, `Span`, `Input`, …) and attributes (`Class`, `ID`, …) |
-| `svg`        | SVG elements and attributes, with `xmlns` handling and numeric values |
-| `xml`        | Generic XML markup: `Element`/`Attrib` take any name (no fixed vocabulary), plus `Comment`, `CDATA`, `ProcInst`, the XML declaration and a `Document` |
-| `hx`         | [htmx](https://htmx.org) attributes (`hx.Get`, `hx.Post`, …), with typed values where htmx constrains them (a `hx.SwapStyle` enum for `hx.Swap`, `bool` args for `hx.Boost`), `htmx:` event and `htmx-*` class constants, the `sse` extension's attributes (`hx.SSEConnect`, `hx.SSESwap`, `hx.SSEClose`), plus request readers and response-header setters for handlers ([docs](hx/)) |
-| `shadcn`     | A Go port of [shadcn/ui](https://ui.shadcn.com) components, plus the `Cn` class-merge helper and ports of `clsx`, `tailwind-merge` and `cva` |
-| `highlight`  | A dependency-free Go syntax highlighter built from go-mx components   |
-| `logview`    | Streamed log lines as a readable surface: a JSON record renders as promoted time and level plus `key=value` pairs colored by JSON type, with a filter that can search the whole log on the server, a pause toggle and a scroll area that follows the stream ([streaming docs](hx/)) |
-| `web`        | A site above `html`: pages from a `PageSource`, plus what crawlers and agents read from the public ones — sitemap, robots.txt, canonical and hreflang links, Markdown alternates and `llms.txt` ([knowledge layer](web/knowledge-layer.html)); `web/schemaorg` for typed structured data, embedded with `html.JSONLD` |
-| `mcp`        | A site's public pages as read-only [MCP](https://modelcontextprotocol.io) tools for AI agents, on a server of the official Go SDK; a nested module |
-| `stdoptions` | ISO 4217 currencies, ISO 639-1 languages and ISO 3166-1 countries as named option lists for reflected form fields, with English and German names from Unicode CLDR |
-| `pdf`        | Native PDF rendering mirroring the `html` component model, with the [fpdf](https://codeberg.org/go-pdf/fpdf) engine inlined so there is no external PDF dependency, embedded files plus XMP metadata for PDF/A-3 e-invoices (ZUGFeRD/Factur-X), and a best-effort `pdf.SVG` that draws `svg`-package trees as native vector graphics |
+| Package | What it gives you |
+|---------|-------------------|
+| `html` | HTML5 elements (`Div`, `Span`, `Input`, …), attributes (`Class`, `ID`, …), typed keyword enums, and `html/entity` named character references ([docs](html/)) |
+| `svg` | SVG elements and attributes with `xmlns` handling, typed numeric values, and keyword enums |
+| `xml` | Generic XML (`Element`/`Attrib` for any tag or attribute name), plus `Comment`, `CDATA`, `ProcInst`, declarations, and `Document` |
+| `hx` | Typed [htmx](https://htmx.org) attributes, `htmx:` event and `htmx-*` class constants, SSE extension attributes, and HTTP request/response header helpers ([docs](hx/)) |
+| `shadcn` | Go port of [shadcn/ui](https://ui.shadcn.com) components, the `Cn` helper, and ports of `clsx`, `tailwind-merge` v3 (`twmerge`), and `cva` ([docs](shadcn/)) |
+| `shadcn/magicui` | Go port of 41 animated [Magic UI](https://magicui.design) components on shadcn's tokens, driven by CSS alone ([docs](shadcn/magicui/)) |
+| `highlight` | Dependency-free Go syntax highlighter that renders HTML components or go-mx source |
+| `logview` | Readable streaming log viewer with JSON formatting, client or server-side search, pause, and scroll-to-bottom anchoring ([streaming docs](hx/)) |
+| `web` | Site layer above `html`: sitemap, `robots.txt`, canonical/hreflang links, Markdown alternates, `llms.txt`, and `web/schemaorg` JSON-LD ([knowledge layer](web/knowledge-layer.html)) |
+| `mcp` | Read-only [MCP](https://modelcontextprotocol.io) tools exposing a `web.Site`'s public pages on the official Go SDK (nested module) |
+| `stdoptions` | ISO 4217 currencies, ISO 639-1 languages, and ISO 3166-1 countries as named form options (English and German CLDR names) |
+| `pdf` | Native PDF rendering on the component model with an inlined fpdf engine, `pdf.SVG` vector rendering, and PDF/A-3 attachments/XMP metadata |
+| `pdf/pdftable` | Data tables for `pdf`: measured columns, wrapped cells with a style cascade, repeated headers across page breaks, and custom-drawn cells |
 
 The root `mx` package holds the core abstractions (`Component`, `Element`,
-`Writer`, `If`/`ForEach`) that the others build on, plus `mx.SSEResponse` for
-streaming components to a client as Server-Sent Events (see
-[streaming](hx/)). The `doc` package is
-partially implemented.
+`Writer`, `If`/`ForEach`) that the others build on, plus
+`mx.ReflectFormHandler` for reflection-driven forms and `mx.SSEResponse` for
+streaming components over Server-Sent Events (see [streaming](hx/)). The `doc`
+package is partially implemented.
 
 ## The shadcn port
 
@@ -172,6 +181,8 @@ classes in Go and renders them server-side with no client framework. Behavior
 React delegates to Radix is re-expressed with web-platform primitives — native
 `<dialog>`, the Popover API, CSS Anchor Positioning, native form controls — so
 most components ship zero or near-zero JavaScript.
+[`shadcn/magicui`](shadcn/magicui/) builds on the same tokens to add 41
+CSS-animated Magic UI components and effects.
 
 See the **[component gallery](shadcn/gallery/)** for every component rendered live next
 to its Go source, and the **[shadcn docs](shadcn/)** to start building.
@@ -181,9 +192,9 @@ to its Go source, and the **[shadcn docs](shadcn/)** to start building.
 This site follows the [Diátaxis](https://diataxis.fr) framework — four kinds of
 documentation for four reader needs:
 
-| Need                         | Where                                            |
-|------------------------------|--------------------------------------------------|
-| **Learn** (tutorial)         | [Build your first page](html/tutorial.html) · [first shadcn page](shadcn/tutorial.html) · [live feed with hx and SSE](hx/tutorial.html) |
-| **Do a task** (how-to)       | [html how-to](html/how-to.html) · [shadcn how-to](shadcn/how-to.html) · [hx and streaming how-to](hx/how-to.html) · [public knowledge layer](web/knowledge-layer.html) |
-| **Look up** (reference)      | [html reference](html/#reference) · [shadcn reference](shadcn/#reference) · [hx and streaming reference](hx/#reference) · [pkg.go.dev](https://pkg.go.dev/unger.software/go-mx) |
-| **Understand** (explanation) | [Why go-mx](why-go-mx.html) · [html design notes](html/#explanation) · [shadcn design notes](shadcn/#explanation) · [streaming design notes](hx/#explanation) |
+| Need | Where |
+|------|-------|
+| **Learn** (tutorial) | [Build your first page](html/tutorial.html) · [first shadcn page](shadcn/tutorial.html) · [first Magic UI page](shadcn/magicui/tutorial.html) · [live feed with hx and SSE](hx/tutorial.html) |
+| **Do a task** (how-to) | [html how-to](html/how-to.html) · [shadcn how-to](shadcn/how-to.html) · [Magic UI how-to](shadcn/magicui/how-to.html) · [hx and streaming how-to](hx/how-to.html) · [public knowledge layer](web/knowledge-layer.html) |
+| **Look up** (reference) | [html reference](html/#reference) · [shadcn reference](shadcn/#reference) · [Magic UI reference](shadcn/magicui/#reference) · [hx and streaming reference](hx/#reference) · [pkg.go.dev](https://pkg.go.dev/unger.software/go-mx) |
+| **Understand** (explanation) | [Why go-mx](why-go-mx.html) · [html design notes](html/#explanation) · [shadcn design notes](shadcn/#explanation) · [Magic UI design notes](shadcn/magicui/explanation.html) · [streaming design notes](hx/#explanation) |
