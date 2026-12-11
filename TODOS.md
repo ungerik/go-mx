@@ -651,22 +651,6 @@ the count `NewDocument` produced instead of a flag. Found by the second
 **Priority:** P4
 **Depends on:** None
 
-### The custom `BoolAttrib` example in the how-to uses `hx-boost`
-
-**What:** Replace `html.BoolAttrib("hx-boost")` in `docs/html/how-to.md`
-with an attribute whose presence alone is its meaning, such as a `data-`
-flag.
-
-**Why:** htmx enables boosting only for `hx-boost="true"`, so markup copied
-from the example (`hx-boost="hx-boost"`) silently does nothing.
-
-**Context:** `docs/html/how-to.md`, the custom boolean attribute example.
-Found by the second /ship review of PR #48.
-
-**Effort:** S
-**Priority:** P4
-**Depends on:** None
-
 ### `LabelFor` and `For` accept an id the `…ID` shortcuts refuse
 
 **What:** Make `LabelFor` (and possibly `For`) defer an `mx.ErrAttrib` for an
@@ -960,6 +944,23 @@ would freeze it as it is; V1-AUDIT.md §1 and §3.6 W5.
 **Depends on:** None
 
 ## Completed
+
+### The custom `BoolAttrib` example in the how-to uses `hx-boost`
+
+**What:** Replace `html.BoolAttrib("hx-boost")` in `docs/html/how-to.md`
+with an attribute whose presence alone is its meaning, such as a `data-`
+flag.
+
+**Why:** htmx enables boosting only for `hx-boost="true"`, so markup copied
+from the example (`hx-boost="hx-boost"`) silently does nothing.
+
+**Context:** `docs/html/how-to.md`, the custom boolean attribute example.
+Found by the second /ship review of PR #48.
+
+**Effort:** S
+**Priority:** P4
+**Depends on:** None
+**Completed:** 2026-12-11 (v0.1.1) — replaced `html.BoolAttrib("hx-boost")` with `html.BoolAttrib("my-flag")` in `docs/html/how-to.md` and `html/README.md`.
 
 ### `BDo` rejects only the typed `DirAuto`
 
