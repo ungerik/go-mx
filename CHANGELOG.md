@@ -13,10 +13,12 @@ minor versions.
 
 ## [Unreleased]
 
+## [v0.3.0] - 2026-12-21
+
 ### Added
 
-- `html.ScriptJSOnce` emits a shared script once per document render and
-  keeps standalone fragments self-contained. The shadcn menu and hover
+- `html.ScriptJSOnce` emits a shared script once at the end of the document
+  body and keeps standalone fragments self-contained. The shadcn menu and hover
   components use it for their shared handlers.
 
 - shadcn menus support keyboard activation, buffered typeahead, submenu
@@ -1563,5 +1565,6 @@ minor versions.
   only an explicit `NoIndex` was honored, so a draft served from a preview
   deployment could be indexed.
 
-[Unreleased]: https://github.com/ungerik/go-mx/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/ungerik/go-mx/compare/v0.3.0...HEAD
+[v0.3.0]: https://github.com/ungerik/go-mx/releases/tag/v0.3.0
 [v0.1.0]: https://github.com/ungerik/go-mx/releases/tag/v0.1.0
