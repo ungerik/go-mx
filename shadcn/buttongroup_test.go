@@ -73,13 +73,12 @@ func TestButtonGroupSeparator(t *testing.T) {
 	}
 	// Base UI's bare data-vertical:/data-horizontal: selectors must be
 	// rewritten to the data-[orientation=…]: attribute this port emits —
-	// and the h-auto rewrite must win the merge against Separator's h-full,
-	// or a vertical separator would overflow the group.
+	// and bg-input must win the merge against Separator's bg-border.
 	if strings.Contains(out, "data-vertical:") || strings.Contains(out, "data-horizontal:") {
 		t.Errorf("Base UI bare data-orientation selector should have been rewritten: %s", out)
 	}
-	if strings.Contains(out, "data-[orientation=vertical]:h-full") {
-		t.Errorf("h-auto should have replaced the separator h-full: %s", out)
+	if strings.Contains(out, "bg-border") {
+		t.Errorf("bg-input should have replaced Separator's bg-border: %s", out)
 	}
 	if !strings.Contains(out, "data-[orientation=vertical]:h-auto") {
 		t.Errorf("missing h-auto rewrite: %s", out)
@@ -90,6 +89,9 @@ func TestButtonGroupSeparatorHorizontal(t *testing.T) {
 	out := render(t, ButtonGroupSeparator(SeparatorHorizontal))
 	if !strings.Contains(out, `data-orientation="horizontal"`) {
 		t.Errorf("horizontal separator should emit data-orientation=horizontal: %s", out)
+	}
+	if strings.Contains(out, "data-[orientation=horizontal]:w-full") {
+		t.Errorf("w-auto should have replaced Separator's w-full: %s", out)
 	}
 	// aria-orientation is only added for the vertical default (a horizontal
 	// rule is the default reading direction, so it stays implicit).

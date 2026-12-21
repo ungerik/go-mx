@@ -1,6 +1,7 @@
 package shadcn
 
 import (
+	"math"
 	"strings"
 	"testing"
 
@@ -86,5 +87,40 @@ func TestProgressTrackAndIndicatorStandalone(t *testing.T) {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in %s", want, out)
 		}
+	}
+}
+
+// Value: protects=standalone ProgressIndicator clamping and style merging plus caller ARIA/role overrides on Progress; fails_when=ProgressIndicator stops clamping out-of-range values or overwrites caller style, or Progress duplicates role/aria-valuenow; why_new=existing tests only clamped via Progress() and never tested caller style on ProgressIndicator or ARIA overrides on Progress; seam=none; no_claim=visual bar width in a browser
+func TestProgressIndicatorStandaloneAndAriaOverrides(t *testing.T) {
+	lo := render(t, ProgressIndicator(-25, html.Style("opacity: 0.5")))
+	if !strings.Contains(lo, "opacity: 0.5") || !strings.Contains(lo, "transform: translateX(-100%)") {
+		t.Errorf("ProgressIndicator(-25) should clamp and merge caller style: %s", lo)
+	}
+	if n := strings.Count(lo, "style="); n != 1 {
+		t.Errorf("expected single merged style attribute, got %d: %s", n, lo)
+	}
+	hi := render(t, ProgressIndicator(150))
+	if !strings.Contains(hi, "transform: translateX(-0%)") {
+		t.Errorf("ProgressIndicator(150) should clamp to 100%%: %s", hi)
+	}
+
+	custom := render(t, Progress(40, html.Role("status"), html.Attrib("aria-valuenow", "2")))
+	if !strings.Contains(custom, `role="status"`) || strings.Contains(custom, `role="progressbar"`) {
+		t.Errorf("caller role should override progressbar: %s", custom)
+	}
+	if !strings.Contains(custom, `aria-valuenow="2"`) || strings.Contains(custom, `aria-valuenow="40"`) {
+		t.Errorf("caller aria-valuenow should override computed value: %s", custom)
+	}
+}
+
+// Value: protects=Progress and ProgressIndicator clamping math.NaN() to 0%; fails_when=clampPercent lets NaN pass through into aria-valuenow="NaN" and invalid translateX(-NaN%); why_new=existing tests only clamped finite out-of-range floats and never tested NaN; seam=none; no_claim=visual bar width in a browser
+func TestProgressClampsNaN(t *testing.T) {
+	out := render(t, Progress(math.NaN()))
+	if !strings.Contains(out, `aria-valuenow="0"`) || !strings.Contains(out, "transform: translateX(-100%)") {
+		t.Errorf("Progress(NaN) should clamp to 0%%: %s", out)
+	}
+	ind := render(t, ProgressIndicator(math.NaN()))
+	if !strings.Contains(ind, "transform: translateX(-100%)") {
+		t.Errorf("ProgressIndicator(NaN) should clamp to 0%%: %s", ind)
 	}
 }

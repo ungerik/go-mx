@@ -1,6 +1,7 @@
 package shadcn
 
 import (
+	"math"
 	"strconv"
 
 	"unger.software/go-mx"
@@ -8,7 +9,7 @@ import (
 )
 
 func clampPercent(value float64) float64 {
-	if value < 0 {
+	if math.IsNaN(value) || value < 0 {
 		return 0
 	}
 	if value > 100 {
