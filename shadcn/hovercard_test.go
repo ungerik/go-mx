@@ -17,10 +17,10 @@ func TestHoverCardComposition(t *testing.T) {
 		`aria-describedby="hc1"`,
 		"anchor-name: --hc1", // trigger must declare the anchor the content positions against
 
-		`onmouseover="hoverCardShow(this,'hc1',700)"`, // default open delay
-		`onmouseout="hoverCardHide(this,'hc1',300)"`,  // default close delay
-		`onfocusin="hoverCardShow(this,'hc1',700)"`,
-		`onfocusout="hoverCardHide(this,'hc1',300)"`,
+		`onmouseover="hoverCardShow(this,'hc1',700,event)"`, // default open delay
+		`onmouseout="hoverCardHide(this,'hc1',300,event)"`,  // default close delay
+		`onfocusin="hoverCardShow(this,'hc1',700,event)"`,
+		`onfocusout="hoverCardHide(this,'hc1',300,event)"`,
 		`data-slot="hover-card-content"`,
 		`id="hc1"`,
 		`popover="auto"`,
@@ -41,8 +41,8 @@ func TestHoverCardComposition(t *testing.T) {
 func TestHoverCardCustomDelays(t *testing.T) {
 	out := render(t, HoverCardTrigger("hc1", 1500, 100, "trigger"))
 	for _, want := range []string{
-		`hoverCardShow(this,'hc1',1500)`,
-		`hoverCardHide(this,'hc1',100)`,
+		`hoverCardShow(this,'hc1',1500,event)`,
+		`hoverCardHide(this,'hc1',100,event)`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in %s", want, out)

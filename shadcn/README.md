@@ -190,7 +190,6 @@ not every browser ships yet and degrade where it is missing.
 | NavigationMenu | the shared `NavigationMenuViewport` and the `NavigationMenuIndicator` arrow | each item's content is its own popover; a shared viewport that morphs between items needs measuring and animating in script |
 | Sidebar | the `floating` and `inset` variants, and turning into a Sheet on mobile | not ported yet; the offcanvas and icon collapse and the full part set are |
 | MessageScroller | the autoscrolling and pending-scroll states and anchored turns of upstream's primitive | the viewport follows the stream with `StickToBottom` instead |
-| Dialog, AlertDialog, Sheet, Drawer | wiring `aria-labelledby` and `aria-describedby` to the title and description | Radix shares the ids through context; here the title does not know its dialog's id, so pass the attributes yourself |
 
 ### Depends on the browser
 
@@ -484,10 +483,16 @@ slides up with Base UI's curve (450ms), and the backdrop fades.
   transitions off; on release both are cleared, so the classes slide the
   drawer back into place or, past the threshold, out as it closes.
 
+### Accessible names and descriptions
+
+Dialog, AlertDialog, Sheet and Drawer link the first matching title and
+description in the element tree to the native dialog. They reuse static
+ids or assign `<dialogID>-title` and `<dialogID>-description`. Explicit
+ARIA labels and descriptions take precedence. For parts produced only at
+render time or with dynamic ids, supply the ARIA references yourself.
+
 ### Known limitations
 
-- The `<dialog>` does not get `aria-labelledby` / `aria-describedby`
-  automatically (Radix wires these). Pass them yourself with `html.Attrib`.
 - `AlertDialogAction` only closes the dialog by default. For a server-side
   action, add `html.FormAction("/url")` plus `html.FormMethodPOST`, or attach
   `html.OnClick` for a client-side action.
@@ -635,13 +640,17 @@ upstream's library state selectors (Base UI `data-*`, originally Radix
   (`Ctrl`/`Alt`/`Meta`) and IME composition are ignored, roving `tabindex` is
   kept in sync, and moving focus clicks the trigger so both the default
   `tabsSelect` and caller `onclick` or `hx-*` handlers run.
+  Pass `shadcn.TabsManualActivation` to `TabsList` to move focus with
+  the arrows and activate with Enter or Space, as in Base UI.
 - **ToggleGroup** — `ToggleGroup(groupType, variant, size, id, …)` +
   `ToggleGroupItem(groupID, value, variant, size, …)` (pass
   `ToggleGroupVertical` for vertical stacking and `ToggleGroupSpacing(n)` to
   separate items with a gap). `groupType` is `ToggleGroupSingle` or
   `ToggleGroupMultiple`. Items are styled with
   `ToggleClasses` plus join classes; one `toggleGroupClick` script reads the
-  parent's `data-type` at click time to handle both modes.
+  parent's `data-type` at click time to handle both modes. Tab enters the
+  group once. Arrows, Home and End move focus without changing selection.
+  Horizontal arrows follow text direction. Disabled items are skipped.
 - **ScrollArea** — `ScrollArea(…)`. A single overflow `<div>` with CSS-styled
   scrollbars. shadcn's `ScrollBar` is intentionally **not exported** — in the
   native port the scrollbar is the `::-webkit-scrollbar` pseudo-element (plus
@@ -662,7 +671,9 @@ upstream's library state selectors (Base UI `data-*`, originally Radix
 - **Slider** — `Slider(min, max, step, values, id, …)`. `len(values)==1`
   renders a single-thumb styled void `<input type="range">`; `len(values)==2`
   renders a two-thumb range (two overlaid inputs + a fill `<div>` + one
-  `sliderClamp` script that keeps the fill in sync). Any other length panics.
+  `sliderClamp` script that keeps the fill in sync on input and reset).
+  Both inputs receive `name`, `form` and `disabled`. Read both values in
+  DOM order, sorting them if you need numeric bounds. Any other length panics.
 - **InputOTP** — `InputOTP(id, name, length, …)` + `InputOTPSeparator(…)`.
   Renders `length` real `<input maxlength="1">` slots plus a hidden field
   named `name` that the shared `otpAdvance` / `otpKey` script keeps in sync.
@@ -722,10 +733,8 @@ shadcn.Tabs("settings",
 )
 ```
 
-The shared `tabsSelect` / `toggleGroupClick` scripts are still emitted by the
-root (for `Tabs`, `tabsSelect.key` in that script continues to drive keyboard
-navigation on `TabsList` by clicking each focused trigger so htmx handles it;
-`toggleGroupClick` is tiny and harmless if no trigger calls it).
+Tabs and ToggleGroup still handle keyboard navigation. To avoid a request
+on every arrow key, use `TabsList(TabsManualActivation, …)`.
 
 ### Open / close animations
 
@@ -791,21 +800,28 @@ Upstream state selectors are rewritten:
 - **DropdownMenu** — full set: `DropdownMenu` / `Trigger(id)` / `Content(id, side)`
   / `Item` / `Label` / `Separator` / `Group` / `CheckboxItem(checked, …)` /
   `RadioGroup(name)` / `RadioItem(name, value, selected, …)` / `Shortcut` /
-  `Sub` / `SubTrigger(subID)` / `SubContent(subID)`. A shared `menuKeyNav`
-  inline script handles ArrowUp/Down/Home/End/typeahead/Escape and
-  ArrowRight/Left to open/close sub-menus. `menuOpen` (also shared) auto-focuses
-  the first item on open and flips the trigger's `aria-expanded` for the
-  open-state look.
+  `Sub` / `SubTrigger(subID)` / `SubContent(subID)`. ArrowDown and ArrowUp open
+  at the first and last enabled items. Navigation includes Home, End,
+  buffered typeahead, repeated letters, and RTL-aware submenu arrows.
+  Escape closes one level. Enter, Space and clicks activate an ordinary
+  item and dismiss the menu chain unless the action cancels the event.
+  A checkbox or radio stays open. Use `DropdownMenuCheckboxItem(false,
+  MenuLocalState, "Show notifications")` for local updates or pass
+  `MenuLocalState` to each radio in a group. Otherwise the caller manages
+  checked state. ContextMenu and Menubar share these item behaviors.
 - **ContextMenu** — same item parts as DropdownMenu, but the Trigger is a
   `<div>` wrapper with `oncontextmenu="contextMenuOpen(event, '{id}')"` and a
   shared `contextMenuOpen` script that prevents the browser's native context
   menu, pixel-positions the popover at the cursor (`top` / `left` in clientX /
-  clientY), and shows it. ContextMenuContent carries **no** anchor-positioning
+  clientY), and shows it. Shift+F10, the context menu key and a touch
+  long press also open it. ContextMenuContent carries **no** anchor-positioning
   — see "Cursor-positioned popovers" below.
 - **Menubar** — `Menubar` / `MenubarMenu` / `MenubarTrigger(id)` /
   `MenubarContent(id, side)` plus all the item parts. A shared `menubarHover`
   script implements the OS-menubar click-to-switch-without-clicking idiom:
   hovering a trigger while a sibling menu is open closes it and opens this one.
+  Left and Right switch triggers in both Menubar and NavigationMenu.
+  ArrowDown enters the navigation panel and Escape returns to its trigger.
 - **NavigationMenu** — `NavigationMenu` / `List` / `Item` / `Trigger(id)` /
   `Content(id, side)` / `Link(active, …)`. The trigger appends a chevron-down
   icon that rotates when the popover opens. shadcn's `NavigationMenuViewport`
@@ -829,28 +845,25 @@ positioning, perfect UX in modern browsers, functional degradation elsewhere.
 
 CSS Anchor Positioning is element-relative, not cursor-relative. ContextMenu
 opts out of anchor positioning entirely (`ContextMenuContent` carries no
-`position-anchor` / `position-area` style); the shared `contextMenuOpen`
-script sets `position: fixed; top: {clientY}px; left: {clientX}px; margin: 0;
-position-anchor: none` on the popover before calling `showPopover()`. This
-works in every browser that ships the Popover API.
+`position-anchor` / `position-area` style); the script measures the open menu and keeps
+its edges inside the viewport. Moving a touch more than ten pixels cancels
+the pending long press. Supplying any of `onpointerdown`, `onpointermove`,
+`onpointerup` or `onpointercancel` on `ContextMenuTrigger` disables the
+built-in long press so the caller controls the whole gesture.
 
-### Inline-script footprint (Tier 3)
+### Inline scripts (Tier 3)
 
-Each floating component emits one short `<script>` once per instance, guarded
-with `if(!window.fn){…}`:
+Tooltip and HoverCard share hover and focus handling. Timers belong to
+individual popovers so replacing the markup cannot reopen a new instance.
+Menu content shares keyboard, activation and pointer handlers. Menubar also
+uses `menubarHover` to switch an open menu when the pointer enters a sibling
+trigger. Nested controls handle their own clicks. Escape closes only the
+deepest open submenu, including when hover left focus on its trigger.
 
-| Script               | Components                              | Size  | Wired via |
-|----------------------|-----------------------------------------|-------|-----------|
-| `tooltipShow/Hide`   | Tooltip                                 | ~2 lines | onmouseover/onmouseout/onfocusin/onfocusout |
-| `hoverCardShow/Hide` | HoverCard                               | ~4 lines | same + setTimeout for delays |
-| `contextMenuOpen`    | ContextMenu                             | ~2 lines | oncontextmenu |
-| `menuKeyNav`         | DropdownMenu / ContextMenu / Menubar    | ~25 lines | onkeydown on Content |
-| `menuOpen`           | DropdownMenu / ContextMenu / Menubar / NavigationMenu | ~3 lines | ontoggle on Content |
-| `menubarHover`       | Menubar                                 | ~8 lines | onmouseenter on Trigger |
-
-All scripts are bundled inline with their content via `html.ScriptJS(…)`, the
-same pattern `html.StyleElem` uses for raw CSS. None of them are loaded from a
-CDN; everything ships inline with the rendered HTML. (Scripts used by other
+These components use `html.ScriptJSOnce` to emit each shared script once
+per `html.Document` render. Standalone fragments include the scripts so an
+htmx swap can introduce the first instance. Guards prevent the browser
+from installing duplicate listeners. (Scripts used by other
 tiers — such as `tabsSelect`, `drawerStart`, `commandFilter`, `calendarSelect`,
 `toast`, `sidebarToggle`, and `mxCodeBlockCopy` — are noted under their
 respective components.)

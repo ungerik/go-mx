@@ -170,6 +170,7 @@ element-and-attribute pairings you write in almost every document — `<meta>`,
 | `MetaProperty(property, content)` | `<meta property="…" content="…"/>` (Open Graph) |
 | `MetaViewport(content)`           | `<meta name="viewport" content="…"/>` |
 | `ScriptSrc(url, …)`               | `<script src="…"></script>` external classic script |
+| `ScriptJSOnce(source)`            | Trusted inline script emitted once at the end of the body per Document render. Standalone fragments include their own copy. |
 | `ScriptJS(js…)`                   | `<script>…</script>` inline classic script |
 | `ScriptModule(…)`                 | `<script type="module"></script>` ES module |
 | `ScriptModuleJS(js…)`             | `<script type="module">…</script>` inline ES module |

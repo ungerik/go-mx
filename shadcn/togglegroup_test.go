@@ -28,10 +28,10 @@ func TestToggleGroupSingle(t *testing.T) {
 		`aria-pressed="false"`,
 		`data-toggle-group-value="left"`,
 		`onclick="toggleGroupClick(this)"`,
-		"border",                         // outline variant from ToggleClasses
-		"[--gap:0]",                      // default gap reset so nested groups never inherit --gap
-		"first-of-type:rounded-l-md",     // join class (works with appended <script>)
-		"last-of-type:rounded-r-md",      // join class (works with appended <script>)
+		"border",                     // outline variant from ToggleClasses
+		"[--gap:0]",                  // default gap reset so nested groups never inherit --gap
+		"first-of-type:rounded-l-md", // join class (works with appended <script>)
+		"last-of-type:rounded-r-md",  // join class (works with appended <script>)
 		"group-data-[spacing=0]/toggle-group:shadow-none",
 		"<script>",
 		"window.toggleGroupClick",
@@ -218,4 +218,67 @@ func TestToggleGroupContextSpacing(t *testing.T) {
 	if !strings.Contains(two, `data-spacing="2"`) || !strings.Contains(two, "--gap: 2") {
 		t.Errorf("expected data-spacing=2 with --gap: 2, got %s", two)
 	}
+}
+
+func TestGroupNavigationInChrome(t *testing.T) {
+	body := html.Div(
+		html.Div(html.Hidden, html.ID("panel"), ToggleGroup(ToggleGroupSingle, "", "", "g", html.ID("group"),
+			ToggleGroupItem("g", "css", "", "", html.ID("css"), html.Style("display:none"), "Hidden"),
+			html.FieldSet(html.Disabled, ToggleGroupItem("g", "off", "", "", html.ID("off"), "Unavailable")),
+			ToggleGroupItem("g", "a", "", "", html.ID("a"), "A"),
+			ToggleGroupItem("g", "b", "", "", html.Disabled, html.ID("b"), "B"),
+			ToggleGroupItem("g", "c", "", "", html.ID("c"), "C"),
+			ToggleGroup(ToggleGroupMultiple, "", "", "inner", ToggleGroupVertical,
+				ToggleGroupItem("inner", "x", "", "", html.ID("x"), "X"),
+				ToggleGroupItem("inner", "y", "", "", html.ID("y"), "Y")))),
+		Tabs("manual", TabsList(TabsManualActivation, TabsTrigger("manual", "a", true, html.ID("ta"), "A"), TabsTrigger("manual", "b", false, html.ID("tb"), "B")),
+			TabsContent("manual", "a", true, "A"), TabsContent("manual", "b", false, "B")))
+	got := runInChrome(t, body, interactionHelpers+`
+const pressed = (id) => by(id).getAttribute('aria-pressed') === 'true';
+by('panel').hidden=false;
+await wait(5);
+out.reveal=by('a').tabIndex===0 && by('css').tabIndex===-1;
+by('a').style.display='none';
+await wait(10);
+out.change=by('c').tabIndex===0;
+by('a').style.display='';
+by('a').focus();
+by('a').click();
+key('ArrowRight');
+out.rove =
+  active() === 'c' &&
+  by('a').tabIndex === -1 &&
+  by('b').tabIndex === -1 &&
+  by('c').tabIndex === 0 &&
+  pressed('a') &&
+  !pressed('c');
+key('ArrowRight');
+out.wrap = active();
+by('group').dir = 'rtl';
+key('ArrowRight');
+out.rtl = active();
+key('Home');
+out.home = active();
+key('End');
+out.end = active();
+by('c').click();
+by('x').focus();
+by('x').click();
+key('ArrowDown');
+by('y').click();
+out.nested = active() === 'y' && pressed('x') && pressed('y') && pressed('c') && !pressed('a');
+by('c').focus();
+by('c').replaceWith(by('c').cloneNode(true));
+await wait(10);
+out.replaced=active()==='c' && by('c').tabIndex===0;
+by('c').remove();
+await wait(5);
+out.recover = by('a').tabIndex === 0;
+by('ta').focus();
+key('ArrowRight');
+out.manual = active() === 'tb' && by('ta').ariaSelected === 'true';
+by('tb').click();
+out.pick = by('tb').ariaSelected;
+`, nil)
+	checkRecorded(t, got, map[string]any{"change": true, "reveal": true, "rove": true, "wrap": "a", "rtl": "c", "home": "a", "end": "c", "nested": true, "replaced": true, "recover": true, "manual": true, "pick": "true"})
 }

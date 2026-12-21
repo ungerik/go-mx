@@ -85,8 +85,8 @@ func DropdownMenuShortcut(attribsChildren ...any) *mx.Element {
 
 // DropdownMenuCheckboxItem renders a checkbox-style menu item. checked
 // drives aria-checked and whether a check-icon indicator renders on the
-// right. The caller's onclick (or hx-*) handles the actual state change —
-// the indicator reflects the rendered server-side state.
+// right. Pass [MenuLocalState] for local updates. By default the caller
+// handles changes with onclick or hx-* and renders the new state.
 func DropdownMenuCheckboxItem(checked bool, attribsChildren ...any) *mx.Element {
 	return dropdownMenu.checkboxItem(checked, attribsChildren...)
 }
@@ -99,7 +99,8 @@ func DropdownMenuRadioGroup(name string, attribsChildren ...any) *mx.Element {
 
 // DropdownMenuRadioItem renders one radio-style menu item. name must match
 // the enclosing [DropdownMenuRadioGroup]; value identifies this item;
-// selected drives aria-checked and whether a dot indicator renders.
+// selected drives aria-checked and whether a dot indicator renders. Pass
+// [MenuLocalState] to all items in the group to update them in the browser.
 func DropdownMenuRadioItem(name, value string, selected bool, attribsChildren ...any) *mx.Element {
 	return dropdownMenu.radioItem(name, value, selected, attribsChildren...)
 }

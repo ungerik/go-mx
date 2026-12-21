@@ -13,6 +13,29 @@ minor versions.
 
 ## [Unreleased]
 
+## [v0.3.0] - 2026-12-21
+
+### Added
+
+- `html.ScriptJSOnce` emits a shared script once at the end of the document
+  body and keeps standalone fragments self-contained. The shadcn menu and hover
+  components use it for their shared handlers.
+
+- shadcn menus support keyboard activation, buffered typeahead, submenu
+  hover, touch context menus and opt-in `MenuLocalState` for checked items.
+  ToggleGroup supports roving focus. Use `TabsManualActivation` on TabsList
+  to activate a focused tab with Enter or Space.
+- NavigationMenu supports keyboard entry and sibling switching. Dialog,
+  AlertDialog, Sheet and Drawer link static titles and descriptions.
+
+### Fixed
+
+- Combobox hides its backing select again after a pick even when the browser
+  skips the blur event after validation.
+- Tooltip and HoverCard handle pointer travel and replaced content.
+- Two-thumb Slider forwards form attributes to both inputs and restores the
+  range fill on reset.
+
 ## [v0.2.1] - 2026-12-21
 
 ### Changed
@@ -1542,5 +1565,6 @@ minor versions.
   only an explicit `NoIndex` was honored, so a draft served from a preview
   deployment could be indexed.
 
-[Unreleased]: https://github.com/ungerik/go-mx/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/ungerik/go-mx/compare/v0.3.0...HEAD
+[v0.3.0]: https://github.com/ungerik/go-mx/releases/tag/v0.3.0
 [v0.1.0]: https://github.com/ungerik/go-mx/releases/tag/v0.1.0

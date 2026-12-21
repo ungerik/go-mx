@@ -4,6 +4,7 @@ package shadcn
 
 import (
 	"context"
+	_ "embed"
 	"fmt"
 	"slices"
 	"strconv"
@@ -153,13 +154,8 @@ func (t ToggleGroupType) String() string {
 	return string(t)
 }
 
-// toggleGroupClickScript is the once-emitted client function that drives
-// item presses. It reads the parent group's data-type at click time so the
-// same handler covers both modes: in single mode it clears every sibling's
-// aria-pressed and sets this one; in multiple mode it flips this one in place.
-// Items opt out by passing any hx-* attribute (see [ToggleGroupItem]) — then
-// htmx drives the state change instead.
-const toggleGroupClickScript = /*js*/ `if(!window.toggleGroupClick){window.toggleGroupClick=function(btn){var g=btn.closest('[data-slot="toggle-group"]');if(!g)return;if(g.getAttribute('data-type')==='single'){g.querySelectorAll('[data-slot="toggle-group-item"]').forEach(function(b){if(b.closest('[data-slot="toggle-group"]')===g)b.setAttribute('aria-pressed','false');});btn.setAttribute('aria-pressed','true');}else{btn.setAttribute('aria-pressed',btn.getAttribute('aria-pressed')==='true'?'false':'true');}};}`
+//go:embed js/togglegroup.js
+var toggleGroupClickScript string
 
 // ToggleGroup renders a shadcn/ui toggle group as a <div role="group">. id is
 // a stable identifier (validated) used as the data-toggle-group attribute that

@@ -73,6 +73,7 @@ func DrawerContent(drawerID string, attribsChildren ...any) *mx.Element {
 		"drawer-handle", "bg-muted mx-auto mt-4 h-1.5 w-[100px] shrink-0 cursor-grab active:cursor-grabbing touch-none rounded-full")
 	// Grab handle first, then the caller's children, then the shared script.
 	e.Children = append(append(mx.Components{handle}, e.Children...), html.ScriptJS(drawerScript))
+	linkDialogLabels(e, drawerID, "drawer")
 	return StyleSlot(e, "drawer-content", drawerContentClasses)
 }
 

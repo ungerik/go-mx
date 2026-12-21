@@ -630,3 +630,21 @@ func TestDocumentHTMLAttribs(t *testing.T) {
 // wrappedWriter is an mx.Writer that is not a *mx.CheckedWriter, as an
 // application's own Writer would be.
 type wrappedWriter struct{ *mx.CheckedWriter }
+
+func TestScriptJSOnce(t *testing.T) {
+	shared := ScriptJSOnce("shared()")
+	doc := NewDocument("scripts", TemplateElem(shared), Div(shared), ScriptJSOnce("other()"), ScriptJSOnce("shared()"))
+	for range 2 {
+		out := renderDocument(t, doc)
+		if !strings.Contains(out, "<script>shared()</script><script>other()</script></body>") || strings.Count(out, "shared()") != 1 || strings.Count(out, "other()") != 1 {
+			t.Fatalf("expected one copy per source per document, got %s", out)
+		}
+	}
+	var b strings.Builder
+	if err := (mx.Components{shared, shared}).Render(context.Background(), mx.NewCheckedWriter(&b)); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Count(b.String(), "shared()") != 2 {
+		t.Fatalf("independent fragments need their own scripts: %s", b.String())
+	}
+}
