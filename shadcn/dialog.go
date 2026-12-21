@@ -14,7 +14,8 @@ import (
 //
 // shadcn's DialogPortal and DialogOverlay are not ported for the same reason as
 // AlertDialog: a modal <dialog> already renders in the top layer and its
-// backdrop is the ::backdrop pseudo-element (styled with `backdrop:bg-black/50`).
+// backdrop is the ::backdrop pseudo-element (styled with `backdrop:bg-black/10`
+// and `supports-backdrop-filter:backdrop:backdrop-blur-xs`).
 // Trigger and content are linked by the dialog id, not by DOM nesting.
 //
 // The dialog fades and zooms in and out like upstream's, with CSS transitions
@@ -72,7 +73,8 @@ const dialogContentClasses = "open:grid m-auto w-full max-w-[calc(100%-2rem)] ga
 //     closes at once. Gating the behavior rather than the property list
 //     keeps one unprefixed transition-[…] class, which a caller's
 //     transition-none or transition-[…] replaces in every browser.
-//   - The backdrop keeps upstream's overlay color as `backdrop:bg-black/50`,
+//   - The backdrop keeps upstream's vega overlay color as `backdrop:bg-black/10`
+//     (with `supports-backdrop-filter:backdrop:backdrop-blur-xs`),
 //     so a caller's `backdrop:bg-*` class replaces it, and fades through its
 //     opacity, with the same gating.
 //   - prefers-reduced-motion turns every transition off.

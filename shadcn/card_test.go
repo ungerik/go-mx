@@ -31,6 +31,7 @@ func TestCard(t *testing.T) {
 		"rounded-xl",
 		"ring-foreground/10",
 		"ring-1",
+		"has-[>[data-slot=questionnaire-choices]]:flex",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in %s", want, out)

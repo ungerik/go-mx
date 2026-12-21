@@ -150,12 +150,7 @@ func ToastDescription(attribsChildren ...any) *mx.Element {
 // ToastAction renders an outline small action button inside a [Toast]. Given
 // an href it renders an <a>.
 func ToastAction(attribsChildren ...any) *mx.Element {
-	e := html.Button(attribsChildren...)
-	e.Name = renderTag(e, "button")
-	if e.Name == "button" && e.AttribIndex("type") < 0 {
-		e.Attribs = append(e.Attribs, html.Type("button"))
-	}
-	return StyleSlot(e, "toast-action", Cn(ButtonClasses(ButtonOutline, SizeSM), "shrink-0"))
+	return StyleSlot(buttonOrLink(attribsChildren...), "toast-action", Cn(ButtonClasses(ButtonOutline, SizeSM), "shrink-0"))
 }
 
 // ToastClose renders the dismiss button inside a [Toast]. By default it
@@ -215,9 +210,7 @@ func ToastIcon(kind ToastKind, attribsChildren ...any) *mx.Element {
 				svg.Path(svg.D("m9 9 6 6")),
 			)
 		case ToastLoading:
-			glyph = icon("loader-circle", "animate-spin",
-				svg.Path(svg.D("M21 12a9 9 0 1 1-6.219-8.56")),
-			)
+			glyph = iconLoaderCircle("animate-spin")
 		}
 		if glyph != nil {
 			glyph.Attribs = append(glyph.Attribs, html.Attrib("aria-hidden", "true"))

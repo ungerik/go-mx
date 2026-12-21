@@ -88,7 +88,7 @@ func (s CardSize) AttribValue(context.Context) (string, error) {
 func Card(attribsChildren ...any) *mx.Element {
 	e := html.Div(attribsChildren...)
 	if e.AttribIndex("data-size") < 0 {
-		e.Attribs = append(e.Attribs, html.DataAttr("size", "default"))
+		e.Attribs = append(e.Attribs, CardSizeDefault)
 	}
 	return StyleSlot(e, "card",
 		"ring-foreground/10 bg-card text-card-foreground gap-(--card-spacing) overflow-hidden rounded-xl py-(--card-spacing) text-sm shadow-xs ring-1 [--card-spacing:--spacing(6)] has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(4)] *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl group/card flex flex-col")
@@ -122,7 +122,8 @@ func CardAction(attribsChildren ...any) *mx.Element {
 
 // CardContent renders a card's main content area.
 func CardContent(attribsChildren ...any) *mx.Element {
-	return StyleSlot(html.Div(attribsChildren...), "card-content", "px-(--card-spacing)")
+	return StyleSlot(html.Div(attribsChildren...), "card-content",
+		"px-(--card-spacing) has-[>[data-slot=questionnaire-choices]]:flex has-[>[data-slot=questionnaire-choices]]:flex-col has-[>[data-slot=questionnaire-choices]]:gap-3")
 }
 
 // CardFooter renders a card's footer row.

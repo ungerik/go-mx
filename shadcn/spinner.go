@@ -11,7 +11,7 @@ import (
 // readers (localizable via [Labels]). Size it with a caller class, e.g.
 // html.Class("size-6").
 func Spinner(attribs ...mx.Attrib) *mx.Element {
-	e := icon("loader-circle", "", svg.Path(svg.D("M21 12a9 9 0 1 1-6.219-8.56")))
+	e := iconLoaderCircle("")
 	e.Attribs = append(e.Attribs, attribs...)
 	if e.AttribIndex("role") < 0 {
 		e.Attribs = append(e.Attribs, svg.Role("status"))

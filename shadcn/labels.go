@@ -71,7 +71,8 @@ type Labels struct {
 	CodeBlockCopied string
 
 	// DialogClose is the screen-reader text of the built-in top-right close
-	// button rendered by [DialogContent] and [SheetContent].
+	// button rendered by [DialogContent] and [SheetContent], and the
+	// aria-label of [ToastClose].
 	DialogClose string
 
 	// NavigationMenuNav is the aria-label of the [NavigationMenu] <nav>
@@ -101,7 +102,7 @@ type Labels struct {
 	PaginationEllipsis string
 
 	// SidebarTrigger is the aria-label of the icon-only [SidebarTrigger]
-	// button.
+	// button and the aria-label and title of [SidebarRail].
 	SidebarTrigger string
 
 	// Spinner is the aria-label of the [Spinner] status icon.

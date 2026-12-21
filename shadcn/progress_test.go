@@ -75,3 +75,16 @@ func TestProgressWithLabelAndValue(t *testing.T) {
 		}
 	}
 }
+
+func TestProgressTrackAndIndicatorStandalone(t *testing.T) {
+	out := render(t, ProgressTrack(ProgressIndicator(25)))
+	for _, want := range []string{
+		`data-slot="progress-track"`,
+		`data-slot="progress-indicator"`,
+		"translateX(-75%)",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in %s", want, out)
+		}
+	}
+}

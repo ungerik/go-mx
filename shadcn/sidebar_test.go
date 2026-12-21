@@ -114,6 +114,7 @@ func TestSidebarNewVegaParts(t *testing.T) {
 		`data-slot="sidebar-menu-action"`,
 		"md:opacity-0",
 		`data-slot="sidebar-menu-skeleton"`,
+		"[--skeleton-width:70%]",
 		`data-sidebar="menu-skeleton-icon"`,
 		`data-sidebar="menu-skeleton-text"`,
 		`data-slot="sidebar-rail"`,
@@ -122,5 +123,9 @@ func TestSidebarNewVegaParts(t *testing.T) {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in %s", want, out)
 		}
+	}
+	skel := render(t, SidebarMenuSkeleton(false))
+	if strings.Contains(skel, "style=") {
+		t.Errorf("default SidebarMenuSkeleton should not emit an inline style attribute: %s", skel)
 	}
 }

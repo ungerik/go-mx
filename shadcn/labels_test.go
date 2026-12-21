@@ -168,6 +168,11 @@ var labelCases = []labelCase{
 		english: []string{`class="sr-only">Close<`},
 		german:  []string{`class="sr-only">Schließen<`},
 	}, {
+		name: "ToastClose", comp: func() mx.Component { return ToastClose() },
+		fields:  []string{"DialogClose"},
+		english: []string{`aria-label="Close"`},
+		german:  []string{`aria-label="Schließen"`},
+	}, {
 		name: "MessageScrollerButton", comp: func() mx.Component {
 			return mx.Components{MessageScrollerButton("", ""), MessageScrollerButton("", "", MessageScrollerStart)}
 		},
@@ -204,6 +209,11 @@ var labelCases = []labelCase{
 		fields:  []string{"SidebarTrigger"},
 		english: []string{`aria-label="Toggle Sidebar"`},
 		german:  []string{`aria-label="Seitenleiste umschalten"`},
+	}, {
+		name: "SidebarRail", comp: func() mx.Component { return SidebarRail() },
+		fields:  []string{"SidebarTrigger"},
+		english: []string{`aria-label="Toggle Sidebar"`, `title="Toggle Sidebar"`},
+		german:  []string{`aria-label="Seitenleiste umschalten"`, `title="Seitenleiste umschalten"`},
 	}, {
 		name: "Spinner", comp: func() mx.Component { return Spinner() },
 		fields:  []string{"Spinner"},

@@ -207,6 +207,7 @@ func TestNoLibraryOnlySelectorsOrCNTokens(t *testing.T) {
 		"data-closed:",
 		"data-checked:",
 		"data-unchecked:",
+		"data-disabled:",
 		"data-highlighted:",
 		"data-active:",
 		"data-popup-open:",
@@ -228,5 +229,28 @@ func TestNoLibraryOnlySelectorsOrCNTokens(t *testing.T) {
 				t.Errorf("%s emitted forbidden token %q: %s", name, bad, out)
 			}
 		}
+	}
+}
+
+// TestTypedOptionAttribErrors verifies that invalid values of the typed
+// mx.Attrib option helpers defer an error to render time instead of silently
+// emitting invalid data-* attributes.
+func TestTypedOptionAttribErrors(t *testing.T) {
+	cases := map[string]mx.Component{
+		"AvatarSize":             Avatar(AvatarSize("bad")),
+		"CardSize":               Card(CardSize("bad")),
+		"SwitchSize":             Switch(SwitchSize("bad")),
+		"TabsOrientation":        Tabs("t", TabsOrientation("bad")),
+		"TabsListVariant":        TabsList(TabsListVariant("bad")),
+		"ToggleGroupOrientation": ToggleGroup(ToggleGroupSingle, "", "", "tg", ToggleGroupOrientation("bad")),
+		"ToggleGroupSpacing":     ToggleGroup(ToggleGroupSingle, "", "", "tg", ToggleGroupSpacing(-1)),
+	}
+	for name, comp := range cases {
+		t.Run(name, func(t *testing.T) {
+			var b strings.Builder
+			if err := comp.Render(t.Context(), mx.NewCheckedWriter(&b)); err == nil {
+				t.Errorf("expected deferred render error for invalid %s, got: %s", name, b.String())
+			}
+		})
 	}
 }

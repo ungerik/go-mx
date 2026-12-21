@@ -93,7 +93,7 @@ func (s AvatarSize) AttribValue(context.Context) (string, error) {
 func Avatar(attribsChildren ...any) *mx.Element {
 	e := html.Span(attribsChildren...)
 	if e.AttribIndex("data-size") < 0 {
-		e.Attribs = append(e.Attribs, html.DataAttr("size", "default"))
+		e.Attribs = append(e.Attribs, AvatarSizeDefault)
 	}
 	return StyleSlot(e, "avatar",
 		"size-8 rounded-full after:rounded-full data-[size=lg]:size-10 data-[size=sm]:size-6 group/avatar relative flex shrink-0 select-none after:absolute after:inset-0 after:border after:border-border after:mix-blend-darken dark:after:mix-blend-lighten")

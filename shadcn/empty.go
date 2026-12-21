@@ -14,8 +14,8 @@ import (
 // Class strings are reconstructed from the post-July-2026 registry
 // (empty.tsx skeleton + the style-vega.css .cn-empty-* rules) — see
 // "Upstream restructure (July 2026)" in TODOS.md. Upstream's cn-font-heading
-// utility on EmptyTitle expands to font-heading, a theme font variable this
-// port's frozen new-york-v4 baseline does not define, and is dropped (the
+// utility on EmptyTitle expands to font-heading, an optional CLI font-preset
+// variable this port's theme baseline does not define, and is dropped (the
 // title inherits the body font).
 //
 // Compose: Empty(EmptyHeader(EmptyMedia(...), EmptyTitle(...),

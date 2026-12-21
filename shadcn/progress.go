@@ -7,9 +7,19 @@ import (
 	"unger.software/go-mx/html"
 )
 
+func clampPercent(value float64) float64 {
+	if value < 0 {
+		return 0
+	}
+	if value > 100 {
+		return 100
+	}
+	return value
+}
+
 // Progress renders a shadcn/ui progress bar as a <div role="progressbar">
-// containing an indicator <div> sized via a CSS transform. value is the percent
-// filled, clamped to [0, 100]; pass 0 for an empty bar.
+// containing a [ProgressIndicator] sized via a CSS transform. value is the
+// percent filled, clamped to [0, 100]; pass 0 for an empty bar.
 //
 // With no children, Progress renders a single-element track directly (the
 // classic compact form). When children such as [ProgressLabel] or
@@ -18,13 +28,7 @@ import (
 //
 // role, aria-valuemin/max/now default here and are overridable.
 func Progress(value float64, attribsChildren ...any) *mx.Element {
-	if value < 0 {
-		value = 0
-	}
-	if value > 100 {
-		value = 100
-	}
-	offset := strconv.FormatFloat(100-value, 'f', -1, 64)
+	value = clampPercent(value)
 
 	e := html.Div(attribsChildren...)
 	if e.AttribIndex("role") < 0 {
@@ -40,11 +44,7 @@ func Progress(value float64, attribsChildren ...any) *mx.Element {
 		e.Attribs = append(e.Attribs, html.Attrib("aria-valuenow", value))
 	}
 
-	indicator := StyleSlot(
-		html.Div(html.Style("transform: translateX(-"+offset+"%)")),
-		"progress-indicator",
-		"bg-primary h-full w-full flex-1 transition-all",
-	)
+	indicator := ProgressIndicator(value)
 	if len(e.Children) > 0 {
 		e.Children = append(e.Children, ProgressTrack(indicator))
 		return StyleSlot(e, "progress", "flex flex-wrap gap-3")
@@ -53,12 +53,23 @@ func Progress(value float64, attribsChildren ...any) *mx.Element {
 	return StyleSlot(e, "progress", "bg-muted relative h-1.5 w-full overflow-hidden rounded-full")
 }
 
-// ProgressTrack renders the muted track bar for a [Progress] indicator.
+// ProgressTrack renders the muted track bar for a [ProgressIndicator].
 // [Progress] wraps its indicator in a ProgressTrack automatically when
-// children such as [ProgressLabel] or [ProgressValue] are supplied.
+// children such as [ProgressLabel] or [ProgressValue] are supplied; callers
+// assembling a custom layout can compose ProgressTrack([ProgressIndicator](v))
+// directly.
 func ProgressTrack(attribsChildren ...any) *mx.Element {
 	return StyleSlot(html.Div(attribsChildren...), "progress-track",
 		"bg-muted h-1.5 rounded-full relative flex w-full items-center overflow-x-hidden")
+}
+
+// ProgressIndicator renders the filled bar inside a [Progress] or
+// [ProgressTrack], translated according to value (clamped to [0, 100]).
+func ProgressIndicator(value float64, attribsChildren ...any) *mx.Element {
+	offset := strconv.FormatFloat(100-clampPercent(value), 'f', -1, 64)
+	e := html.Div(attribsChildren...)
+	mergeStyle(e, "transform: translateX(-"+offset+"%)")
+	return StyleSlot(e, "progress-indicator", "bg-primary h-full w-full flex-1 transition-all")
 }
 
 // ProgressLabel renders the label above a [Progress] track.

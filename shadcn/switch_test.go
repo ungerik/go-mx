@@ -14,14 +14,18 @@ func TestSwitchDefault(t *testing.T) {
 		`data-slot="switch"`,
 		`type="checkbox"`,
 		`role="switch"`,
-		"peer",            // base
+		"peer", // base
 		"checked:bg-primary",
+		"dark:not-checked:bg-input/80",
 		"before:content-['']",
 		"checked:before:translate-x-[calc(100%-2px)]",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in %s", want, out)
 		}
+	}
+	if strings.Contains(out, " dark:bg-input/80") {
+		t.Errorf("unscoped dark:bg-input/80 would compete with checked:bg-primary: %s", out)
 	}
 	// Library-only data-state / Base UI selectors must be gone.
 	for _, bad := range []string{"data-[state=", "data-checked:", "data-unchecked:", "data-disabled:", "cn-"} {

@@ -73,47 +73,47 @@ func MenubarTrigger(menuID string, attribsChildren ...any) *mx.Element {
 // MenubarContent renders the popover menu body for one [MenubarMenu]. side
 // may be "" for the default (bottom).
 func MenubarContent(menuID string, side PopoverSide, attribsChildren ...any) *mx.Element {
-	return menuContent("menubar-content", menuID, side, true, false, attribsChildren...)
+	return menubar.content(menuID, side, true, false, attribsChildren...)
 }
 
 // MenubarItem renders one selectable item; same shape as [DropdownMenuItem].
 func MenubarItem(attribsChildren ...any) *mx.Element {
-	return menuItem("menubar-item", attribsChildren...)
+	return menubar.item(attribsChildren...)
 }
 
 // MenubarLabel renders a non-interactive section heading.
 func MenubarLabel(attribsChildren ...any) *mx.Element {
-	return menuLabel("menubar-label", attribsChildren...)
+	return menubar.label(attribsChildren...)
 }
 
 // MenubarSeparator renders a horizontal divider.
 func MenubarSeparator(attribsChildren ...any) *mx.Element {
-	return menuSeparator("menubar-separator", attribsChildren...)
+	return menubar.separator(attribsChildren...)
 }
 
 // MenubarGroup groups related items (role="group").
 func MenubarGroup(attribsChildren ...any) *mx.Element {
-	return menuGroup("menubar-group", attribsChildren...)
+	return menubar.group(attribsChildren...)
 }
 
 // MenubarShortcut renders a keyboard-shortcut hint floated to the right.
 func MenubarShortcut(attribsChildren ...any) *mx.Element {
-	return menuShortcut("menubar-shortcut", attribsChildren...)
+	return menubar.shortcut(attribsChildren...)
 }
 
 // MenubarCheckboxItem renders a checkbox-style item; checked drives the indicator.
 func MenubarCheckboxItem(checked bool, attribsChildren ...any) *mx.Element {
-	return menuCheckboxItem("menubar-checkbox-item", checked, attribsChildren...)
+	return menubar.checkboxItem(checked, attribsChildren...)
 }
 
 // MenubarRadioGroup groups a set of [MenubarRadioItem]s.
 func MenubarRadioGroup(name string, attribsChildren ...any) *mx.Element {
-	return menuRadioGroup("menubar-radio-group", name, attribsChildren...)
+	return menubar.radioGroup(name, attribsChildren...)
 }
 
 // MenubarRadioItem renders one radio-style item.
 func MenubarRadioItem(name, value string, selected bool, attribsChildren ...any) *mx.Element {
-	return menuRadioItem("menubar-radio-item", name, value, selected, attribsChildren...)
+	return menubar.radioItem(name, value, selected, attribsChildren...)
 }
 
 // MenubarSub wraps a sub-menu trigger and its sub-popover.
@@ -123,10 +123,10 @@ func MenubarSub(attribsChildren ...any) *mx.Element {
 
 // MenubarSubTrigger renders a menu item that opens its sub-popover.
 func MenubarSubTrigger(subID string, attribsChildren ...any) *mx.Element {
-	return menuSubTrigger("menubar-sub-trigger", subID, attribsChildren...)
+	return menubar.subTrigger(subID, attribsChildren...)
 }
 
 // MenubarSubContent renders the sub-menu body, anchored to its parent SubTrigger.
 func MenubarSubContent(subID string, attribsChildren ...any) *mx.Element {
-	return menuContent("menubar-sub-content", subID, PopoverRight, true, true, attribsChildren...)
+	return menubar.content(subID, PopoverRight, true, true, attribsChildren...)
 }

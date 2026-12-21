@@ -89,7 +89,9 @@ func (s SwitchSize) AttribValue(context.Context) (string, error) {
 // items inside inline-flex items-center.
 //
 // Base UI rewrites: data-checked:bg-primary → checked:bg-primary;
-// data-unchecked:bg-input is the unprefixed base; data-disabled: → disabled:;
+// data-unchecked:bg-input is the unprefixed base;
+// dark:data-unchecked:bg-input/80 → dark:not-checked:bg-input/80;
+// data-disabled: → disabled:;
 // the thumb's data-checked:translate-x-[calc(100%-2px)] becomes
 // checked:before:translate-x-[calc(100%-2px)]. The
 // group-has-[>[data-slot=field]_:focus-visible]/field-label:
@@ -99,7 +101,7 @@ func (s SwitchSize) AttribValue(context.Context) (string, error) {
 // group-has-[:focus-visible]/field-label: prefix, which never wins over the
 // switch's own focus-visible: classes and also matches an inline label; see
 // fieldLabelClasses in field.go.
-const switchClasses = "peer group/switch relative inline-flex h-[18.4px] w-[32px] data-[size=sm]:h-[14px] data-[size=sm]:w-[24px] shrink-0 appearance-none items-center rounded-full border border-transparent bg-input shadow-xs transition-all outline-none after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 aria-invalid:ring-3 disabled:cursor-not-allowed disabled:opacity-50 checked:bg-primary dark:bg-input/80" +
+const switchClasses = "peer group/switch relative inline-flex h-[18.4px] w-[32px] data-[size=sm]:h-[14px] data-[size=sm]:w-[24px] shrink-0 appearance-none items-center rounded-full border border-transparent bg-input shadow-xs transition-all outline-none after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 aria-invalid:ring-3 disabled:cursor-not-allowed disabled:opacity-50 checked:bg-primary dark:not-checked:bg-input/80" +
 	" before:content-[''] before:pointer-events-none before:block before:size-4 data-[size=sm]:before:size-3 before:rounded-full before:bg-background before:ring-0 before:transition-transform before:translate-x-0 checked:before:translate-x-[calc(100%-2px)] dark:before:bg-foreground dark:checked:before:bg-primary-foreground" +
 	" group-has-[>[data-slot=field]_:focus-visible]/field-label:ring-0 group-has-[>[data-slot=field]_:focus-visible]/field-label:border-transparent"
 
@@ -120,7 +122,7 @@ func Switch(attribs ...mx.Attrib) *mx.Element {
 		e.Attribs = append(e.Attribs, html.Role("switch"))
 	}
 	if e.AttribIndex("data-size") < 0 {
-		e.Attribs = append(e.Attribs, html.DataAttr("size", "default"))
+		e.Attribs = append(e.Attribs, SwitchSizeDefault)
 	}
 	return StyleSlot(e, "switch", switchClasses)
 }

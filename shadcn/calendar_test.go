@@ -895,6 +895,22 @@ func BenchmarkCalendarWith(b *testing.B) {
 	}
 }
 
+func TestCalendarNavButtonsMergeSize(t *testing.T) {
+	june := time.Date(2026, time.June, 1, 0, 0, 0, 0, time.UTC)
+	out := render(t, Calendar(june, time.Time{}))
+	for _, slot := range []string{`data-slot="calendar-prev"`, `data-slot="calendar-next"`} {
+		i := strings.Index(out, slot)
+		if i < 0 {
+			t.Fatalf("missing %s in %s", slot, out)
+		}
+		end := strings.Index(out[i:], ">")
+		tag := out[i : i+end]
+		if !strings.Contains(tag, "size-8") || strings.Contains(tag, "size-9") {
+			t.Errorf("%s should resolve to size-8 without conflicting size-9: %s", slot, tag)
+		}
+	}
+}
+
 // TestCalendarScriptInBrowserMore runs the newer calendar behaviors in
 // headless Chrome: Shift+PageDown moving a year, a range refusing to span a
 // disabled day with ExcludeDisabled, the arrow keys crossing from one month

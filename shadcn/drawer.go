@@ -30,8 +30,8 @@ const drawerScript = /*js*/ `if(!window.drawerStart){window.drawerStart=function
 // drawerContentClasses pins the drawer to the bottom edge (overriding the UA
 // modal centering the same way SheetContent does) and rounds its top corners.
 // `open:flex` keeps a closed <dialog> display:none; max-h-[80vh] keeps it below
-// full screen. It slides up from below the edge and back down with Vaul's
-// 500ms cubic-bezier(0.32,0.72,0,1) transition.
+// full screen. It slides up from below the edge and back down with a 450ms
+// cubic-bezier(0.22,1,0.36,1) transition.
 const drawerContentClasses = "open:flex flex-col fixed inset-x-0 bottom-0 top-auto m-0 h-auto w-full max-h-[80vh] max-w-none rounded-t-xl border-t bg-popover text-popover-foreground text-sm shadow-lg outline-none " +
 	"translate-y-full open:translate-y-0 starting:open:translate-y-full duration-450 ease-[cubic-bezier(0.22,1,0.36,1)] " +
 	modalTransitionClasses

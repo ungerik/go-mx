@@ -15,7 +15,11 @@ HTMX (`hx/`) for anything needing a server round-trip.
 ## Conventions every component follows
 
 - Signature `Name(typedVariant…, attribsChildren ...any) *mx.Element`; a
-  variant/size is a leading typed param, `""` selects the default.
+  variant/size is a leading typed param (`""` selects the default), or a
+  typed `mx.Attrib` option passed in `attribsChildren` (e.g. `CardSizeSM`,
+  `AvatarSizeLG`, `SwitchSizeSM`, `TabsVertical`, `TabsListLine`,
+  `ToggleGroupVertical`, `ToggleGroupSpacing(n)`) when an optional axis is
+  added without changing an existing signature.
 - Build the element with `html.*`, then return `StyleSlot(e, "<slot>", base)`
   — `StyleSlot` merges caller `class`, sets one `data-slot`, dedupes attribs.
 - Multi-part components are multiple exported functions linked by id or

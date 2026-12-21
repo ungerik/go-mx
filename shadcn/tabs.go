@@ -222,10 +222,16 @@ func Tabs(id string, attribsChildren ...any) *mx.Element {
 		e.Attribs = append(e.Attribs, html.DataAttr("tabs", id))
 	}
 	if e.AttribIndex("data-orientation") < 0 {
-		e.Attribs = append(e.Attribs, html.DataAttr("orientation", "horizontal"))
+		e.Attribs = append(e.Attribs, TabsHorizontal)
 	}
 	return StyleSlot(e, "tabs", "group/tabs flex gap-2 data-[orientation=horizontal]:flex-col")
 }
+
+// tabsListBaseClasses are the variant-independent [TabsList] classes
+// (bases/base/ui/tabs.tsx + style-vega.css). Variant-specific background and
+// radius classes are picked per effective data-variant so a caller class like
+// html.Class("bg-card") overrides bg-transparent on [TabsListLine] via [Cn].
+const tabsListBaseClasses = "group/tabs-list text-muted-foreground inline-flex w-fit items-center justify-center rounded-lg p-[3px] group-data-[orientation=horizontal]/tabs:h-9 group-data-[orientation=vertical]/tabs:h-fit group-data-[orientation=vertical]/tabs:flex-col"
 
 // TabsList renders the row of triggers as a <div role="tablist">.
 //
@@ -240,14 +246,30 @@ func TabsList(attribsChildren ...any) *mx.Element {
 	if e.AttribIndex("role") < 0 {
 		e.Attribs = append(e.Attribs, html.Role("tablist"))
 	}
-	if e.AttribIndex("data-variant") < 0 {
-		e.Attribs = append(e.Attribs, html.DataAttr("variant", "default"))
+	variant := string(TabsListDefault)
+	foundVariant := false
+	for i := len(e.Attribs) - 1; i >= 0; i-- {
+		a := e.Attribs[i]
+		if mx.IsNilAttrib(a) || a.AttribName() != "data-variant" {
+			continue
+		}
+		foundVariant = true
+		if v, err := a.AttribValue(context.Background()); err == nil && v != "" {
+			variant = v
+		}
+		break
+	}
+	if !foundVariant {
+		e.Attribs = append(e.Attribs, TabsListDefault)
 	}
 	if e.AttribIndex("onkeydown") < 0 {
 		e.Attribs = append(e.Attribs, html.OnKeyDown("if(window.tabsSelect&&tabsSelect.key)tabsSelect.key(event)"))
 	}
-	return StyleSlot(e, "tabs-list",
-		"group/tabs-list bg-muted text-muted-foreground inline-flex w-fit items-center justify-center rounded-lg p-[3px] group-data-[orientation=horizontal]/tabs:h-9 group-data-[orientation=vertical]/tabs:h-fit group-data-[orientation=vertical]/tabs:flex-col data-[variant=line]:gap-1 data-[variant=line]:rounded-none data-[variant=line]:bg-transparent")
+	variantClasses := "bg-muted"
+	if variant == string(TabsListLine) {
+		variantClasses = "gap-1 rounded-none bg-transparent"
+	}
+	return StyleSlot(e, "tabs-list", Cn(tabsListBaseClasses, variantClasses))
 }
 
 // tabsTriggerClasses is shadcn/ui's TabsTrigger class string (bases/base/ui/

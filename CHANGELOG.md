@@ -19,7 +19,7 @@ minor versions.
   - Structural & floating parts: `AlertAction`, `BadgeGhost`/`BadgeLink`,
     `AvatarBadge`/`AvatarGroup`/`AvatarGroupCount`,
     `PopoverHeader`/`PopoverTitle`/`PopoverDescription`,
-    `ProgressTrack`/`ProgressLabel`/`ProgressValue`,
+    `ProgressTrack`/`ProgressIndicator`/`ProgressLabel`/`ProgressValue`,
     `SidebarRail`/`SidebarInput`/`SidebarGroupAction`/`SidebarMenuAction`/`SidebarMenuSkeleton`,
     and declarative Base UI `Toast` components (`ToastViewport`, `Toast`,
     `ToastContent`, `ToastIcon` + `ToastKind`, `ToastTitle`,
@@ -35,9 +35,9 @@ minor versions.
 - **`shadcn` components now follow upstream's `vega` style** (reconstructed
   from `shadcn-ui/ui`'s `bases/base/ui` + `style-vega.css` at `b37b8de`),
   retiring the frozen `new-york-v4` pin so older and newer components share
-  one consistent look and one living upstream. No Go API, markup structure,
-  or behavior changed, but the updated utility classes are a visible change
-  for downstream apps:
+  one consistent look and one living upstream. No existing Go API or behavior
+  broke, but the updated utility classes are a visible change for downstream
+  apps:
   - **Buttons & Badges**: `ButtonDestructive` and `BadgeDestructive` switch
     from solid red (`bg-destructive text-white`) to tinted destructive
     (`bg-destructive/10 text-destructive`); `Badge` is now pill-shaped

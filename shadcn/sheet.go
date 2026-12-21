@@ -113,9 +113,9 @@ func SheetTrigger(sheetID string, attribsChildren ...any) *mx.Element {
 // Dialog the Radix z-index and data-state animation classes are dropped;
 // `open:flex` keeps a closed <dialog> display:none, `m-0` + `max-h-none
 // max-w-none` clear the UA modal centering/clamping so the per-side insets can
-// pin the sheet to its edge. Upstream's `transition ease-in-out` with
-// `duration-300` closing and `duration-500` opening carry over onto
-// [modalTransitionClasses]; the slide itself is per side, in sheetSideClasses.
+// pin the sheet to its edge. Upstream's `transition ease-in-out duration-200`
+// carries over onto [modalTransitionClasses]; the slide itself is per side,
+// in sheetSideClasses.
 const sheetContentBaseClasses = "open:flex flex-col fixed m-0 max-h-none max-w-none gap-4 bg-popover text-popover-foreground bg-clip-padding text-sm shadow-lg ease-in-out duration-200 " +
 	modalTransitionClasses
 

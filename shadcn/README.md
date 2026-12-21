@@ -91,8 +91,11 @@ declare their variants this way.
 | children / `...props`        | the rest of the variadic `...any`        |
 
 Every component function takes go-mx's variadic `...any` of mixed attributes
-and children, with any typed variant as a leading parameter. A caller supplies
-extra classes the normal go-mx way, by passing `html.Class("...")`.
+and children, with primary typed variants as leading parameters and optional
+axes (such as `CardSizeSM`, `AvatarSizeLG`, `SwitchSizeSM`, `TabsVertical`,
+`TabsListLine`, `ToggleGroupVertical`, `ToggleGroupSpacing(n)`) passed as
+typed `mx.Attrib` values in the variadic args. A caller supplies extra classes
+the normal go-mx way, by passing `html.Class("...")`.
 
 **Why `StyleSlot` exists.** go-mx's `CheckedWriter` rejects two attributes with
 the same name on one element. A component carries base classes *and* may
@@ -260,7 +263,7 @@ package variable read by every render, like `mx.AsComponent`.
 | `CalendarToday` / `CalendarSelected`            | day names, %s = the day's `DayLabel`   |
 | `CarouselPrevious` / `CarouselNext`             | carousel button `aria-label`s          |
 | `CodeBlockCopy` / `CodeBlockCopied`             | `CodeBlockCopyButton` label, announced |
-| `DialogClose`                                   | `DialogContent` / `SheetContent` close |
+| `DialogClose`                                   | `DialogContent`, `SheetContent` & `ToastClose` |
 | `MessageScrollerButton`                         | `MessageScrollerButton` sr-only text   |
 | `MessageScrollerStartButton`                    | the scroll-to-start button's text      |
 | `NavigationMenuNav`                             | `NavigationMenu` `aria-label`          |
@@ -548,12 +551,12 @@ upstream's library state selectors (Base UI `data-*`, originally Radix
 | `data-active:` / `data-[state=active]:` (button)   | `aria-selected:`                       |
 | `data-open:` / `data-[state=open]:` (details)      | `group-open:` (with `group` on parent) |
 
-- **Progress** — `Progress(value, …)` plus `ProgressTrack` / `ProgressLabel`
-  / `ProgressValue`. Track + indicator with an inline `transform:
-  translateX(-N%)`; the value is known server-side. Clamped to `[0, 100]`;
-  sets `role="progressbar"` and `aria-valuemin/max/now`. Passing
-  `ProgressLabel` / `ProgressValue` children switches to upstream's labeled
-  flex-wrap layout above a `ProgressTrack`.
+- **Progress** — `Progress(value, …)` plus `ProgressTrack` /
+  `ProgressIndicator` / `ProgressLabel` / `ProgressValue`. Track + indicator
+  with an inline `transform: translateX(-N%)`; the value is known server-side.
+  Clamped to `[0, 100]`; sets `role="progressbar"` and
+  `aria-valuemin/max/now`. Passing `ProgressLabel` / `ProgressValue` children
+  switches to upstream's labeled flex-wrap layout above a `ProgressTrack`.
 - **Switch** — `Switch(…)`. A single styled void `<input type="checkbox"
   role="switch">` (pass `SwitchSizeSM` for the compact 24×14px switch); the
   thumb is drawn with a `before:` pseudo-element on the `appearance-none`
@@ -581,7 +584,9 @@ upstream's library state selectors (Base UI `data-*`, originally Radix
   mode** passes `""` (independent items). `AccordionTrigger` appends a default
   chevron-down icon that rotates `group-open:rotate-180`.
 - **Tabs** — `Tabs(id, …)` / `TabsList(…)` / `TabsTrigger(tabsID, value,
-  active, …)` / `TabsContent(tabsID, value, active, …)`. Faithful
+  active, …)` / `TabsContent(tabsID, value, active, …)` (pass `TabsVertical`
+  on `Tabs` for vertical layout and `TabsListLine` on `TabsList` for the
+  underline/sideline tab bar). Faithful
   `role="tablist"`/`role="tab"`/`role="tabpanel"` markup; one short inline
   script emitted once per `Tabs` instance (guarded with
   `if(!window.tabsSelect)`) defines `tabsSelect` (click-driven tab switching)

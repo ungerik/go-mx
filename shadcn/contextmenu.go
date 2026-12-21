@@ -45,48 +45,48 @@ func ContextMenuTrigger(menuID string, attribsChildren ...any) *mx.Element {
 // [DropdownMenuContent] it carries no CSS anchor positioning — the
 // contextMenuOpen script sets top/left from the cursor at click time.
 func ContextMenuContent(menuID string, attribsChildren ...any) *mx.Element {
-	return menuContent("context-menu-content", menuID, "", false, false, attribsChildren...)
+	return contextMenu.content(menuID, "", false, false, attribsChildren...)
 }
 
 // ContextMenuItem renders one selectable item; same shape as [DropdownMenuItem].
 func ContextMenuItem(attribsChildren ...any) *mx.Element {
-	return menuItem("context-menu-item", attribsChildren...)
+	return contextMenu.item(attribsChildren...)
 }
 
 // ContextMenuLabel renders a non-interactive section heading.
 func ContextMenuLabel(attribsChildren ...any) *mx.Element {
-	return menuLabel("context-menu-label", attribsChildren...)
+	return contextMenu.label(attribsChildren...)
 }
 
 // ContextMenuSeparator renders a horizontal divider.
 func ContextMenuSeparator(attribsChildren ...any) *mx.Element {
-	return menuSeparator("context-menu-separator", attribsChildren...)
+	return contextMenu.separator(attribsChildren...)
 }
 
 // ContextMenuGroup groups related items (role="group").
 func ContextMenuGroup(attribsChildren ...any) *mx.Element {
-	return menuGroup("context-menu-group", attribsChildren...)
+	return contextMenu.group(attribsChildren...)
 }
 
 // ContextMenuShortcut renders a keyboard-shortcut hint floated to the right.
 func ContextMenuShortcut(attribsChildren ...any) *mx.Element {
-	return menuShortcut("context-menu-shortcut", attribsChildren...)
+	return contextMenu.shortcut(attribsChildren...)
 }
 
 // ContextMenuCheckboxItem renders a checkbox-style item; checked drives the
 // indicator.
 func ContextMenuCheckboxItem(checked bool, attribsChildren ...any) *mx.Element {
-	return menuCheckboxItem("context-menu-checkbox-item", checked, attribsChildren...)
+	return contextMenu.checkboxItem(checked, attribsChildren...)
 }
 
 // ContextMenuRadioGroup groups a set of [ContextMenuRadioItem]s.
 func ContextMenuRadioGroup(name string, attribsChildren ...any) *mx.Element {
-	return menuRadioGroup("context-menu-radio-group", name, attribsChildren...)
+	return contextMenu.radioGroup(name, attribsChildren...)
 }
 
 // ContextMenuRadioItem renders one radio-style item.
 func ContextMenuRadioItem(name, value string, selected bool, attribsChildren ...any) *mx.Element {
-	return menuRadioItem("context-menu-radio-item", name, value, selected, attribsChildren...)
+	return contextMenu.radioItem(name, value, selected, attribsChildren...)
 }
 
 // ContextMenuSub wraps a sub-menu trigger and its sub-popover.
@@ -96,12 +96,12 @@ func ContextMenuSub(attribsChildren ...any) *mx.Element {
 
 // ContextMenuSubTrigger renders a menu item that opens its sub-popover.
 func ContextMenuSubTrigger(subID string, attribsChildren ...any) *mx.Element {
-	return menuSubTrigger("context-menu-sub-trigger", subID, attribsChildren...)
+	return contextMenu.subTrigger(subID, attribsChildren...)
 }
 
 // ContextMenuSubContent renders the sub-menu body, anchored to its trigger
 // (the parent ContextMenu's content is positioned at the cursor, but the
 // sub-menu is anchored to its parent SubTrigger like a normal sub-popover).
 func ContextMenuSubContent(subID string, attribsChildren ...any) *mx.Element {
-	return menuContent("context-menu-sub-content", subID, PopoverRight, true, true, attribsChildren...)
+	return contextMenu.content(subID, PopoverRight, true, true, attribsChildren...)
 }

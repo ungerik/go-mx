@@ -152,11 +152,7 @@ func SidebarGroupLabel(attribsChildren ...any) *mx.Element {
 // SidebarGroupAction renders an icon action button pinned to the top-right of
 // a [SidebarGroup]; hidden when collapsed. Given an href it renders an <a>.
 func SidebarGroupAction(attribsChildren ...any) *mx.Element {
-	e := html.Button(attribsChildren...)
-	e.Name = renderTag(e, "button")
-	if e.Name == "button" && e.AttribIndex("type") < 0 {
-		e.Attribs = append(e.Attribs, html.Type("button"))
-	}
+	e := buttonOrLink(attribsChildren...)
 	if e.AttribIndex("data-sidebar") < 0 {
 		e.Attribs = append(e.Attribs, html.DataAttr("sidebar", "group-action"))
 	}
@@ -185,11 +181,7 @@ func SidebarMenuItem(attribsChildren ...any) *mx.Element {
 // aria-current="page" on a link). A leading icon stays visible when the
 // sidebar collapses; the label clips.
 func SidebarMenuButton(attribsChildren ...any) *mx.Element {
-	e := html.Button(attribsChildren...)
-	e.Name = renderTag(e, "button")
-	if e.Name == "button" && e.AttribIndex("type") < 0 {
-		e.Attribs = append(e.Attribs, html.Type("button"))
-	}
+	e := buttonOrLink(attribsChildren...)
 	return StyleSlot(e, "sidebar-menu-button",
 		"peer/menu-button group/menu-button ring-sidebar-ring flex h-8 w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-accent-foreground data-[active=true]:font-medium [&>span:last-child]:truncate [&_svg]:size-4 [&_svg]:shrink-0 group-data-[state=collapsed]/sidebar-wrapper:justify-center group-data-[state=collapsed]/sidebar-wrapper:[&>span]:hidden")
 }
@@ -199,11 +191,7 @@ func SidebarMenuButton(attribsChildren ...any) *mx.Element {
 // button fades in on row hover, focus-within, or aria-expanded on md+ screens.
 // Given an href it renders an <a>.
 func SidebarMenuAction(showOnHover bool, attribsChildren ...any) *mx.Element {
-	e := html.Button(attribsChildren...)
-	e.Name = renderTag(e, "button")
-	if e.Name == "button" && e.AttribIndex("type") < 0 {
-		e.Attribs = append(e.Attribs, html.Type("button"))
-	}
+	e := buttonOrLink(attribsChildren...)
 	if e.AttribIndex("data-sidebar") < 0 {
 		e.Attribs = append(e.Attribs, html.DataAttr("sidebar", "menu-action"))
 	}
@@ -223,15 +211,12 @@ func SidebarMenuBadge(attribsChildren ...any) *mx.Element {
 // SidebarMenuSkeleton renders a loading placeholder row inside a
 // [SidebarMenuItem]. When showIcon is true, a leading square icon skeleton is
 // rendered ahead of the label bar. The label width defaults deterministically
-// to 70% via --skeleton-width (upstream uses Math.random); override via
-// html.Style("--skeleton-width: 60%").
+// to 70% via [--skeleton-width:70%] (upstream uses Math.random); override via
+// html.Class("[--skeleton-width:60%]") or html.Style("--skeleton-width: 60%").
 func SidebarMenuSkeleton(showIcon bool, attribsChildren ...any) *mx.Element {
 	e := html.Div(attribsChildren...)
 	if e.AttribIndex("data-sidebar") < 0 {
 		e.Attribs = append(e.Attribs, html.DataAttr("sidebar", "menu-skeleton"))
-	}
-	if e.AttribIndex("style") < 0 {
-		e.Attribs = append(e.Attribs, html.Style("--skeleton-width: 70%"))
 	}
 	var bars mx.Components
 	if showIcon {
@@ -239,7 +224,7 @@ func SidebarMenuSkeleton(showIcon bool, attribsChildren ...any) *mx.Element {
 	}
 	bars = append(bars, Skeleton(html.DataAttr("sidebar", "menu-skeleton-text"), html.Class("h-4 max-w-(--skeleton-width) flex-1")))
 	e.Children = append(bars, e.Children...)
-	return StyleSlot(e, "sidebar-menu-skeleton", "h-8 gap-2 rounded-md px-2 flex items-center")
+	return StyleSlot(e, "sidebar-menu-skeleton", "[--skeleton-width:70%] h-8 gap-2 rounded-md px-2 flex items-center")
 }
 
 // SidebarMenuSub is the nested <ul> of sub-items; hidden when collapsed.

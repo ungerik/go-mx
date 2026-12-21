@@ -180,16 +180,28 @@ func ToggleGroup(groupType ToggleGroupType, variant ToggleVariant, size ToggleSi
 		e.Attribs = append(e.Attribs, html.Role("group"))
 	}
 	if e.AttribIndex("data-orientation") < 0 {
-		e.Attribs = append(e.Attribs, html.DataAttr("orientation", string(ToggleGroupHorizontal)))
+		e.Attribs = append(e.Attribs, ToggleGroupHorizontal)
 	}
-	spacing := "0"
-	if idx := e.AttribIndex("data-spacing"); idx < 0 {
-		e.Attribs = append(e.Attribs, html.DataAttr("spacing", "0"))
-	} else if v, err := e.Attribs[idx].AttribValue(context.Background()); err == nil && v != "" {
-		spacing = v
+	spacing := 0
+	foundSpacing := false
+	for i := len(e.Attribs) - 1; i >= 0; i-- {
+		a := e.Attribs[i]
+		if mx.IsNilAttrib(a) || a.AttribName() != "data-spacing" {
+			continue
+		}
+		foundSpacing = true
+		if v, err := a.AttribValue(context.Background()); err == nil {
+			if n, err := strconv.Atoi(v); err == nil && n > 0 {
+				spacing = n
+			}
+		}
+		break
 	}
-	if spacing != "0" {
-		mergeStyle(e, "--gap: "+spacing)
+	if !foundSpacing {
+		e.Attribs = append(e.Attribs, ToggleGroupSpacing(0))
+	}
+	if spacing > 0 {
+		mergeStyle(e, "--gap: "+strconv.Itoa(spacing))
 	}
 	e.Attribs = append(e.Attribs,
 		html.DataAttr("type", string(groupType.ValidOr(ToggleGroupSingle))),
@@ -198,20 +210,23 @@ func ToggleGroup(groupType ToggleGroupType, variant ToggleVariant, size ToggleSi
 		html.DataAttr("toggle-group", id),
 	)
 	return StyleSlot(e, "toggle-group",
-		"group/toggle-group flex w-fit flex-row items-center gap-[--spacing(var(--gap))] rounded-md data-[spacing=0]:data-[variant=outline]:shadow-xs data-[orientation=vertical]:flex-col data-[orientation=vertical]:items-stretch")
+		"group/toggle-group flex w-fit flex-row items-center [--gap:0] gap-[--spacing(var(--gap))] rounded-md data-[spacing=0]:data-[variant=outline]:shadow-xs data-[orientation=vertical]:flex-col data-[orientation=vertical]:items-stretch")
 }
 
 // toggleGroupItemJoinClasses are the join classes shadcn applies on top of
 // toggleVariants() for items in a ToggleGroup. When the enclosing group has
 // data-spacing="0" (the default), items pack together along the group's
 // orientation; with positive spacing ([ToggleGroupSpacing]), each item keeps
-// its own rounded corners and borders.
-const toggleGroupItemJoinClasses = "min-w-0 flex-1 shrink-0 shadow-none focus:z-10 focus-visible:z-10 " +
-	"group-data-[spacing=0]/toggle-group:rounded-none group-data-[spacing=0]/toggle-group:px-2 group-data-[spacing=0]/toggle-group:has-data-[icon=inline-end]:pr-1.5 group-data-[spacing=0]/toggle-group:has-data-[icon=inline-start]:pl-1.5 " +
-	"group-data-[orientation=horizontal]/toggle-group:group-data-[spacing=0]/toggle-group:first:rounded-l-md group-data-[orientation=horizontal]/toggle-group:group-data-[spacing=0]/toggle-group:last:rounded-r-md " +
-	"group-data-[orientation=vertical]/toggle-group:group-data-[spacing=0]/toggle-group:first:rounded-t-md group-data-[orientation=vertical]/toggle-group:group-data-[spacing=0]/toggle-group:last:rounded-b-md " +
-	"group-data-[orientation=horizontal]/toggle-group:group-data-[spacing=0]/toggle-group:data-[variant=outline]:border-l-0 group-data-[orientation=horizontal]/toggle-group:group-data-[spacing=0]/toggle-group:data-[variant=outline]:first:border-l " +
-	"group-data-[orientation=vertical]/toggle-group:group-data-[spacing=0]/toggle-group:data-[variant=outline]:border-t-0 group-data-[orientation=vertical]/toggle-group:group-data-[spacing=0]/toggle-group:data-[variant=outline]:first:border-t"
+// its own rounded corners, borders, and shadow. first-of-type/last-of-type
+// replace upstream's first:/last: because ToggleGroup appends its inline
+// <script> as the last child of the container, which would otherwise prevent
+// the last <button> from matching :last-child.
+const toggleGroupItemJoinClasses = "min-w-0 flex-1 shrink-0 focus:z-10 focus-visible:z-10 " +
+	"group-data-[spacing=0]/toggle-group:shadow-none group-data-[spacing=0]/toggle-group:rounded-none group-data-[spacing=0]/toggle-group:px-2 group-data-[spacing=0]/toggle-group:has-data-[icon=inline-end]:pr-1.5 group-data-[spacing=0]/toggle-group:has-data-[icon=inline-start]:pl-1.5 " +
+	"group-data-[orientation=horizontal]/toggle-group:group-data-[spacing=0]/toggle-group:first-of-type:rounded-l-md group-data-[orientation=horizontal]/toggle-group:group-data-[spacing=0]/toggle-group:last-of-type:rounded-r-md " +
+	"group-data-[orientation=vertical]/toggle-group:group-data-[spacing=0]/toggle-group:first-of-type:rounded-t-md group-data-[orientation=vertical]/toggle-group:group-data-[spacing=0]/toggle-group:last-of-type:rounded-b-md " +
+	"group-data-[orientation=horizontal]/toggle-group:group-data-[spacing=0]/toggle-group:data-[variant=outline]:border-l-0 group-data-[orientation=horizontal]/toggle-group:group-data-[spacing=0]/toggle-group:data-[variant=outline]:first-of-type:border-l " +
+	"group-data-[orientation=vertical]/toggle-group:group-data-[spacing=0]/toggle-group:data-[variant=outline]:border-t-0 group-data-[orientation=vertical]/toggle-group:group-data-[spacing=0]/toggle-group:data-[variant=outline]:first-of-type:border-t"
 
 // ToggleGroupItem renders one item in a [ToggleGroup] as a <button>, styled
 // with [ToggleClasses] plus join classes. groupID must match the [ToggleGroup]

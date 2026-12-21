@@ -53,14 +53,100 @@ const menuSeparatorClasses = "bg-border -mx-1 my-1 h-px"
 // menuShortcutClasses styles a keyboard-shortcut hint on the right of an item.
 const menuShortcutClasses = "text-muted-foreground ml-auto text-xs tracking-widest"
 
-// menuContent builds the popover content <div> shared by DropdownMenuContent,
-// ContextMenuContent, MenubarContent and the *SubContent variants. slot is
-// the data-slot value; anchored=true wires CSS anchor positioning (used by
-// dropdown / menubar / sub-menus); anchored=false skips it so the script can
-// pixel-position at the cursor (used by [ContextMenu]). submenu marks this
-// as a sub-popover (the menuKeyNav ArrowLeft handler then closes it and
-// refocuses the parent trigger).
-func menuContent(slot, popoverID string, side PopoverSide, anchored, submenu bool, attribsChildren ...any) *mx.Element {
+// menuFamily holds the slot names and static Tailwind class literals for one
+// menu family (DropdownMenu, ContextMenu, Menubar). Keeping every utility
+// class as a complete static literal ensures Tailwind v4's source scanner
+// emits the group/* and group-focus/* rules without dynamic concatenation.
+type menuFamily struct {
+	contentSlot              string
+	subContentSlot           string
+	contentExtra             string
+	itemSlot                 string
+	itemGroupClass           string
+	shortcutSlot             string
+	shortcutGroupFocusClass  string
+	checkboxSlot             string
+	radioSlot                string
+	checkRadioItemClasses    string
+	checkboxIndicatorClasses string
+	radioIndicatorClasses    string
+	labelSlot                string
+	labelClasses             string
+	separatorSlot            string
+	groupSlot                string
+	radioGroupSlot           string
+	subTriggerSlot           string
+}
+
+var (
+	dropdownMenu = menuFamily{
+		contentSlot:              "dropdown-menu-content",
+		subContentSlot:           "dropdown-menu-sub-content",
+		itemSlot:                 "dropdown-menu-item",
+		itemGroupClass:           "group/dropdown-menu-item",
+		shortcutSlot:             "dropdown-menu-shortcut",
+		shortcutGroupFocusClass:  "group-focus/dropdown-menu-item:text-accent-foreground",
+		checkboxSlot:             "dropdown-menu-checkbox-item",
+		radioSlot:                "dropdown-menu-radio-item",
+		checkRadioItemClasses:    menuCheckRadioItemClasses,
+		checkboxIndicatorClasses: "pointer-events-none absolute right-2 flex items-center justify-center",
+		radioIndicatorClasses:    "pointer-events-none absolute right-2 flex items-center justify-center [&>svg]:size-2",
+		labelSlot:                "dropdown-menu-label",
+		labelClasses:             menuLabelClasses,
+		separatorSlot:            "dropdown-menu-separator",
+		groupSlot:                "dropdown-menu-group",
+		radioGroupSlot:           "dropdown-menu-radio-group",
+		subTriggerSlot:           "dropdown-menu-sub-trigger",
+	}
+	contextMenu = menuFamily{
+		contentSlot:              "context-menu-content",
+		subContentSlot:           "context-menu-sub-content",
+		contentExtra:             "min-w-36",
+		itemSlot:                 "context-menu-item",
+		itemGroupClass:           "group/context-menu-item",
+		shortcutSlot:             "context-menu-shortcut",
+		shortcutGroupFocusClass:  "group-focus/context-menu-item:text-accent-foreground",
+		checkboxSlot:             "context-menu-checkbox-item",
+		radioSlot:                "context-menu-radio-item",
+		checkRadioItemClasses:    menuCheckRadioItemClasses,
+		checkboxIndicatorClasses: "pointer-events-none absolute right-2 flex items-center justify-center",
+		radioIndicatorClasses:    "pointer-events-none absolute right-2 flex items-center justify-center [&>svg]:size-2",
+		labelSlot:                "context-menu-label",
+		labelClasses:             menuLabelClasses,
+		separatorSlot:            "context-menu-separator",
+		groupSlot:                "context-menu-group",
+		radioGroupSlot:           "context-menu-radio-group",
+		subTriggerSlot:           "context-menu-sub-trigger",
+	}
+	menubar = menuFamily{
+		contentSlot:              "menubar-content",
+		subContentSlot:           "menubar-sub-content",
+		contentExtra:             "min-w-36",
+		itemSlot:                 "menubar-item",
+		itemGroupClass:           "group/menubar-item",
+		shortcutSlot:             "menubar-shortcut",
+		shortcutGroupFocusClass:  "group-focus/menubar-item:text-accent-foreground",
+		checkboxSlot:             "menubar-checkbox-item",
+		radioSlot:                "menubar-radio-item",
+		checkRadioItemClasses:    menubarCheckRadioItemClasses,
+		checkboxIndicatorClasses: "pointer-events-none absolute left-2 flex size-4 items-center justify-center [&_svg:not([class*='size-'])]:size-4",
+		radioIndicatorClasses:    "pointer-events-none absolute left-2 flex size-4 items-center justify-center [&>svg]:size-2",
+		labelSlot:                "menubar-label",
+		labelClasses:             menubarLabelClasses,
+		separatorSlot:            "menubar-separator",
+		groupSlot:                "menubar-group",
+		radioGroupSlot:           "menubar-radio-group",
+		subTriggerSlot:           "menubar-sub-trigger",
+	}
+)
+
+// content builds the popover content <div> shared by DropdownMenuContent,
+// ContextMenuContent, MenubarContent and the *SubContent variants.
+// anchored=true wires CSS anchor positioning (used by dropdown / menubar /
+// sub-menus); anchored=false skips it so the script can pixel-position at the
+// cursor (used by [ContextMenu]). submenu marks this as a sub-popover (the
+// menuKeyNav ArrowLeft handler then closes it and refocuses the parent trigger).
+func (f menuFamily) content(popoverID string, side PopoverSide, anchored, submenu bool, attribsChildren ...any) *mx.Element {
 	if err := validateID(popoverID); err != nil {
 		return mx.NewErrElement(err)
 	}
@@ -89,18 +175,19 @@ func menuContent(slot, popoverID string, side PopoverSide, anchored, submenu boo
 	if anchored {
 		mergeStyle(e, popoverContentStyle(popoverID, side))
 	}
+	slot := f.contentSlot
 	cls := menuContentClasses
 	if submenu {
+		slot = f.subContentSlot
 		cls = Cn(cls, "shadow-lg")
-	} else if slot == "context-menu-content" || slot == "menubar-content" {
-		cls = Cn(cls, "min-w-36")
+	} else if f.contentExtra != "" {
+		cls = Cn(cls, f.contentExtra)
 	}
 	return StyleSlot(e, slot, cls)
 }
 
-// menuItem builds a generic menu item <div role=menuitem tabindex=-1>. slot
-// distinguishes Dropdown / Context / Menubar items.
-func menuItem(slot string, attribsChildren ...any) *mx.Element {
+// item builds a generic menu item <div role=menuitem tabindex=-1>.
+func (f menuFamily) item(attribsChildren ...any) *mx.Element {
 	e := html.Div(attribsChildren...)
 	if e.AttribIndex("role") < 0 {
 		e.Attribs = append(e.Attribs, html.Role("menuitem"))
@@ -108,12 +195,12 @@ func menuItem(slot string, attribsChildren ...any) *mx.Element {
 	if e.AttribIndex("tabindex") < 0 {
 		e.Attribs = append(e.Attribs, html.TabIndex(-1))
 	}
-	return StyleSlot(e, slot, "group/"+slot+" "+menuItemClasses)
+	return StyleSlot(e, f.itemSlot, f.itemGroupClass+" "+menuItemClasses)
 }
 
-// menuCheckboxItem builds a checkbox-style menu item. checked drives
-// aria-checked and whether the iconCheck indicator is rendered.
-func menuCheckboxItem(slot string, checked bool, attribsChildren ...any) *mx.Element {
+// checkboxItem builds a checkbox-style menu item. checked drives aria-checked
+// and whether the iconCheck indicator is rendered.
+func (f menuFamily) checkboxItem(checked bool, attribsChildren ...any) *mx.Element {
 	e := html.Div(attribsChildren...)
 	if e.AttribIndex("role") < 0 {
 		e.Attribs = append(e.Attribs, html.Role("menuitemcheckbox"))
@@ -124,25 +211,18 @@ func menuCheckboxItem(slot string, checked bool, attribsChildren ...any) *mx.Ele
 	if e.AttribIndex("tabindex") < 0 {
 		e.Attribs = append(e.Attribs, html.TabIndex(-1))
 	}
-	itemCls := menuCheckRadioItemClasses
-	indCls := "pointer-events-none absolute right-2 flex items-center justify-center"
-	if slot == "menubar-checkbox-item" {
-		itemCls = menubarCheckRadioItemClasses
-		indCls = "pointer-events-none absolute left-2 flex size-4 items-center justify-center [&_svg:not([class*='size-'])]:size-4"
-	}
-	indicator := html.SpanClass(indCls)
+	indicator := html.SpanClass(f.checkboxIndicatorClasses)
 	if checked {
 		indicator.Children = mx.Components{iconCheck()}
 	}
 	e.Children = append(mx.Components{indicator}, e.Children...)
-	return StyleSlot(e, slot, itemCls)
+	return StyleSlot(e, f.checkboxSlot, f.checkRadioItemClasses)
 }
 
-// menuRadioItem builds a radio-style menu item. name + value identify the
-// item within a [menuRadioGroup]; selected drives aria-checked and the
-// iconCircle indicator. The caller's onclick (or hx-*) handles the actual
-// selection state change.
-func menuRadioItem(slot, name, value string, selected bool, attribsChildren ...any) *mx.Element {
+// radioItem builds a radio-style menu item. name + value identify the item
+// within a radio group; selected drives aria-checked and the iconCircle
+// indicator. The caller's onclick (or hx-*) handles the actual state change.
+func (f menuFamily) radioItem(name, value string, selected bool, attribsChildren ...any) *mx.Element {
 	if err := validateID(name); err != nil {
 		return mx.NewErrElement(err)
 	}
@@ -160,49 +240,39 @@ func menuRadioItem(slot, name, value string, selected bool, attribsChildren ...a
 		html.DataAttr("radio-group", name),
 		html.DataAttr("value", value),
 	)
-	itemCls := menuCheckRadioItemClasses
-	indCls := "pointer-events-none absolute right-2 flex items-center justify-center [&>svg]:size-2"
-	if slot == "menubar-radio-item" {
-		itemCls = menubarCheckRadioItemClasses
-		indCls = "pointer-events-none absolute left-2 flex size-4 items-center justify-center [&>svg]:size-2"
-	}
-	indicator := html.SpanClass(indCls)
+	indicator := html.SpanClass(f.radioIndicatorClasses)
 	if selected {
 		indicator.Children = mx.Components{iconCircle()}
 	}
 	e.Children = append(mx.Components{indicator}, e.Children...)
-	return StyleSlot(e, slot, itemCls)
+	return StyleSlot(e, f.radioSlot, f.checkRadioItemClasses)
 }
 
-// menuLabel renders a non-interactive label inside a menu.
-func menuLabel(slot string, attribsChildren ...any) *mx.Element {
-	cls := menuLabelClasses
-	if slot == "menubar-label" {
-		cls = menubarLabelClasses
-	}
-	return StyleSlot(html.Div(attribsChildren...), slot, cls)
+// label renders a non-interactive label inside a menu.
+func (f menuFamily) label(attribsChildren ...any) *mx.Element {
+	return StyleSlot(html.Div(attribsChildren...), f.labelSlot, f.labelClasses)
 }
 
-// menuSeparator renders a horizontal divider between menu sections.
-func menuSeparator(slot string, attribsChildren ...any) *mx.Element {
+// separator renders a horizontal divider between menu sections.
+func (f menuFamily) separator(attribsChildren ...any) *mx.Element {
 	e := html.Div(attribsChildren...)
 	if e.AttribIndex("role") < 0 {
 		e.Attribs = append(e.Attribs, html.Role("separator"))
 	}
-	return StyleSlot(e, slot, menuSeparatorClasses)
+	return StyleSlot(e, f.separatorSlot, menuSeparatorClasses)
 }
 
-// menuGroup renders a logical group of menu items (role="group").
-func menuGroup(slot string, attribsChildren ...any) *mx.Element {
+// group renders a logical group of menu items (role="group").
+func (f menuFamily) group(attribsChildren ...any) *mx.Element {
 	e := html.Div(attribsChildren...)
 	if e.AttribIndex("role") < 0 {
 		e.Attribs = append(e.Attribs, html.Role("group"))
 	}
-	return StyleSlot(e, slot, "")
+	return StyleSlot(e, f.groupSlot, "")
 }
 
-// menuRadioGroup renders a group of radio items sharing one name.
-func menuRadioGroup(slot, name string, attribsChildren ...any) *mx.Element {
+// radioGroup renders a group of radio items sharing one name.
+func (f menuFamily) radioGroup(name string, attribsChildren ...any) *mx.Element {
 	if err := validateID(name); err != nil {
 		return mx.NewErrElement(err)
 	}
@@ -213,27 +283,18 @@ func menuRadioGroup(slot, name string, attribsChildren ...any) *mx.Element {
 	if e.AttribIndex("data-radio-group") < 0 {
 		e.Attribs = append(e.Attribs, html.DataAttr("radio-group", name))
 	}
-	return StyleSlot(e, slot, "")
+	return StyleSlot(e, f.radioGroupSlot, "")
 }
 
-// menuShortcut renders a keyboard-shortcut hint floated to the right of an item.
-func menuShortcut(slot string, attribsChildren ...any) *mx.Element {
-	itemSlot := slot
-	switch slot {
-	case "dropdown-menu-shortcut":
-		itemSlot = "dropdown-menu-item"
-	case "context-menu-shortcut":
-		itemSlot = "context-menu-item"
-	case "menubar-shortcut":
-		itemSlot = "menubar-item"
-	}
-	return StyleSlot(html.Span(attribsChildren...), slot, menuShortcutClasses+" group-focus/"+itemSlot+":text-accent-foreground")
+// shortcut renders a keyboard-shortcut hint floated to the right of an item.
+func (f menuFamily) shortcut(attribsChildren ...any) *mx.Element {
+	return StyleSlot(html.Span(attribsChildren...), f.shortcutSlot, menuShortcutClasses+" "+f.shortcutGroupFocusClass)
 }
 
-// menuSubTrigger builds a menu item that opens a sub-popover. It uses
+// subTrigger builds a menu item that opens a sub-popover. It uses
 // popoverButton-equivalent attribs plus the menuitem role and a chevron-right
 // indicator on the right.
-func menuSubTrigger(slot, popoverID string, attribsChildren ...any) *mx.Element {
+func (f menuFamily) subTrigger(popoverID string, attribsChildren ...any) *mx.Element {
 	if err := validateID(popoverID); err != nil {
 		return mx.NewErrElement(err)
 	}
@@ -258,5 +319,5 @@ func menuSubTrigger(slot, popoverID string, attribsChildren ...any) *mx.Element 
 	}
 	mergeStyle(e, popoverAnchorStyle(popoverID))
 	e.Children = append(e.Children, html.SpanClass("ml-auto", iconChevronRight()))
-	return StyleSlot(e, slot, menuSubTriggerClasses)
+	return StyleSlot(e, f.subTriggerSlot, menuSubTriggerClasses)
 }

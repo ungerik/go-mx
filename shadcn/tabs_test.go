@@ -530,7 +530,7 @@ out.standaloneNoError=standaloneErrors===0;
 
 func TestTabsOrientationAndLineVariant(t *testing.T) {
 	def := render(t, Tabs("t", TabsList(TabsTrigger("t", "a", true, "A"))))
-	for _, want := range []string{`data-orientation="horizontal"`, `data-variant="default"`} {
+	for _, want := range []string{`data-orientation="horizontal"`, `data-variant="default"`, "bg-muted"} {
 		if !strings.Contains(def, want) {
 			t.Errorf("default tabs missing %q: %s", want, def)
 		}
@@ -544,11 +544,25 @@ func TestTabsOrientationAndLineVariant(t *testing.T) {
 		`data-orientation="vertical"`,
 		`data-variant="line"`,
 		"group-data-[orientation=vertical]/tabs:flex-col",
-		"data-[variant=line]:bg-transparent",
+		"bg-transparent",
+		"rounded-none",
 		"group-data-[variant=line]/tabs-list:aria-selected:after:opacity-100",
 	} {
 		if !strings.Contains(lineVert, want) {
 			t.Errorf("vertical/line tabs missing %q: %s", want, lineVert)
 		}
+	}
+	if strings.Contains(lineVert, "bg-muted") {
+		t.Errorf("line TabsList should not emit bg-muted: %s", lineVert)
+	}
+	// Caller bg-* overrides bg-transparent cleanly on line TabsList.
+	customLine := render(t, TabsList(TabsListLine, html.Class("bg-card")))
+	if !strings.Contains(customLine, "bg-card") || strings.Contains(customLine, "bg-transparent") {
+		t.Errorf("caller bg-card should override bg-transparent on TabsListLine: %s", customLine)
+	}
+	// Duplicate variant: last wins.
+	reverted := render(t, TabsList(TabsListLine, TabsListDefault))
+	if !strings.Contains(reverted, `data-variant="default"`) || !strings.Contains(reverted, "bg-muted") {
+		t.Errorf("last TabsListDefault should win: %s", reverted)
 	}
 }

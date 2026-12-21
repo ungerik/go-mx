@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"unger.software/go-mx"
+	"unger.software/go-mx/html"
 )
 
 // StyleSlot completes a shadcn component element. It merges the component's
@@ -105,6 +106,19 @@ func renderTag(e *mx.Element, fallback string) string {
 		return "button"
 	}
 	return fallback
+}
+
+// buttonOrLink builds a <button> by default (defaulting type="button") or an
+// <a> when attribsChildren includes an href attribute — the Go equivalent of
+// upstream's button-with-render/asChild pattern used by [SidebarGroupAction],
+// [SidebarMenuButton], [SidebarMenuAction], and [ToastAction].
+func buttonOrLink(attribsChildren ...any) *mx.Element {
+	e := html.Button(attribsChildren...)
+	e.Name = renderTag(e, "button")
+	if e.Name == "button" && e.AttribIndex("type") < 0 {
+		e.Attribs = append(e.Attribs, html.Type("button"))
+	}
+	return e
 }
 
 // takeClassAttribs removes the class attributes from e and returns them, for a

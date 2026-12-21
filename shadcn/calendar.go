@@ -762,7 +762,7 @@ func CalendarWith(opts CalendarOptions, month, selected time.Time, attribsChildr
 	monthIndex := func(t time.Time) int { return t.Year()*12 + int(t.Month()) }
 	navigates := opts.MonthURL != nil
 	prev := html.ButtonButton(
-		html.Class(ButtonClasses(ButtonGhost, SizeIcon)+" size-8 p-0 select-none aria-disabled:opacity-50"),
+		html.Class(Cn(ButtonClasses(ButtonGhost, SizeIcon), "size-8 p-0 select-none aria-disabled:opacity-50")),
 		labelAriaLabel(func(l Labels) string { return l.CalendarPrevious }),
 		iconChevronLeft())
 	if !opts.StartMonth.IsZero() && monthIndex(first) <= monthIndex(opts.StartMonth) {
@@ -780,7 +780,7 @@ func CalendarWith(opts CalendarOptions, month, selected time.Time, attribsChildr
 			html.OnClick("calendarNav(this)"))
 	}
 	next := html.ButtonButton(
-		html.Class(ButtonClasses(ButtonGhost, SizeIcon)+" size-8 p-0 select-none aria-disabled:opacity-50"),
+		html.Class(Cn(ButtonClasses(ButtonGhost, SizeIcon), "size-8 p-0 select-none aria-disabled:opacity-50")),
 		labelAriaLabel(func(l Labels) string { return l.CalendarNext }),
 		iconChevronRight())
 	last := months[count-1].first
