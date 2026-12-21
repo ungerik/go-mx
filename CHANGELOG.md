@@ -13,6 +13,8 @@ minor versions.
 
 ## [Unreleased]
 
+## [v0.2.0] - 2026-12-21
+
 ### Added
 
 - **New upstream `vega` / Base UI parts and variants in `shadcn`**:
@@ -29,6 +31,11 @@ minor versions.
     `SwitchSize` (`SwitchSizeSM`), `TabsOrientation` (`TabsVertical`),
     `TabsListVariant` (`TabsListLine`), `ToggleGroupOrientation`
     (`ToggleGroupVertical`), and `ToggleGroupSpacing(n)`.
+- **`shadcn` architecture explanation and `vega` guides**: added
+  `docs/shadcn/explanation.md` explaining the Base UI + `vega` reconstruction
+  and native HTML/CSS primitive choices, and updated `docs/shadcn/how-to.md`,
+  `docs/shadcn/tutorial.md`, and `shadcn/README.md` with recipes for the new
+  parts and typed option helpers.
 
 ### Changed
 
@@ -71,6 +78,21 @@ minor versions.
   composition, keeping roving `tabindex` in sync, and automatically activating
   the focused tab via `.click()` so default, custom `onclick`, and `hx-*`
   triggers all work.
+- **Closed `Popover` and `Tooltip` visibility under Tailwind v4**: gated flex
+  display utilities on `[&:popover-open]` so closed `[popover]` panels stay
+  hidden instead of overriding the browser's `display: none` user-agent rule.
+- **Multi-provider `Sidebar` toggling and persistence**: `SidebarRail` and
+  `SidebarTrigger` now toggle their enclosing `SidebarProvider` and persist
+  collapsed state in per-provider cookies restored automatically for every
+  provider on load (including HTMX-swapped providers).
+- **`ToggleGroup`, `Progress`, `Tabs`, and `Toast` edge cases**: fixed
+  `ToggleGroup` single-mode clicks clearing nested groups, clamped `NaN` in
+  `Progress` and wrapped conditional bare `ProgressIndicator` children in a
+  `ProgressTrack` at render time, preserved explicit horizontal `TabsList`
+  layout/keyboard navigation and render-time context attributes across `Tabs`,
+  `ToggleGroup`, and `Popover`, allowed long unbroken `Toast` text to wrap so
+  dismiss buttons stay reachable, and clipped variadic slices so default
+  attributes never overwrite caller-owned arrays.
 
 ## [v0.1.1] - 2026-12-11
 
