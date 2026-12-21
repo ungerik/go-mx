@@ -129,3 +129,60 @@ func TestSidebarNewVegaParts(t *testing.T) {
 		t.Errorf("default SidebarMenuSkeleton should not emit an inline style attribute: %s", skel)
 	}
 }
+
+// Value: protects=SidebarMenuAction showOnHover=false and buttonOrLink href/type modes on SidebarGroupAction and SidebarMenuAction, SidebarMenuSkeleton(false) icon omission and class width override, and SidebarRail defaults/overrides; fails_when=showOnHover=false leaks md:opacity-0, href actions keep type="button" or <button>, showIcon=false renders an icon skeleton, or SidebarRail ignores caller overrides; why_new=TestSidebarNewVegaParts only tested showOnHover=true button, showIcon=true, and default SidebarRail; seam=none; no_claim=hover/focus CSS transitions in a browser
+func TestSidebarVegaActionAndSkeletonBranches(t *testing.T) {
+	// SidebarMenuAction(false) stays visible without md:opacity-0 and defaults to <button type="button">.
+	always := render(t, SidebarMenuAction(false, "More"))
+	if !strings.HasPrefix(always, "<button ") || !strings.Contains(always, `type="button"`) || !strings.Contains(always, `data-sidebar="menu-action"`) {
+		t.Errorf("SidebarMenuAction(false) should render a typed button with data-sidebar: %s", always)
+	}
+	if strings.Contains(always, "md:opacity-0") || strings.Contains(always, "group-hover/menu-item:opacity-100") {
+		t.Errorf("SidebarMenuAction(false) must not emit hover-only opacity classes: %s", always)
+	}
+
+	// Explicit type="submit" is preserved by buttonOrLink.
+	submit := render(t, SidebarMenuAction(true, html.Type("submit"), "Go"))
+	if !strings.Contains(submit, `type="submit"`) || strings.Contains(submit, `type="button"`) {
+		t.Errorf("explicit type=submit should not be replaced by type=button: %s", submit)
+	}
+
+	// href switches both SidebarMenuAction and SidebarGroupAction to <a> without type.
+	for name, out := range map[string]string{
+		"SidebarMenuAction":  render(t, SidebarMenuAction(false, html.HRef("/more"), "More")),
+		"SidebarGroupAction": render(t, SidebarGroupAction(html.HRef("/add"), "+")),
+	} {
+		if !strings.HasPrefix(out, "<a ") || strings.Contains(out, "type=") || !strings.Contains(out, "href=") {
+			t.Errorf("%s with href should render <a> without type: %s", name, out)
+		}
+	}
+
+	// SidebarMenuSkeleton(false) omits icon bar, keeps text bar, and allows class width override without style=.
+	skel := render(t, SidebarMenuSkeleton(false, html.Class("[--skeleton-width:60%]")))
+	if strings.Contains(skel, `data-sidebar="menu-skeleton-icon"`) {
+		t.Errorf("SidebarMenuSkeleton(false) must not render an icon skeleton: %s", skel)
+	}
+	if !strings.Contains(skel, `data-sidebar="menu-skeleton-text"`) {
+		t.Errorf("SidebarMenuSkeleton(false) missing text skeleton: %s", skel)
+	}
+	if !strings.Contains(skel, "[--skeleton-width:60%]") || strings.Contains(skel, "[--skeleton-width:70%]") || strings.Contains(skel, "style=") {
+		t.Errorf("caller width class should replace default [--skeleton-width:70%%] without inline style: %s", skel)
+	}
+
+	// SidebarRail defaults and caller overrides.
+	defRail := render(t, SidebarRail())
+	for _, want := range []string{`<button `, `type="button"`, `tabindex="-1"`, `data-sidebar="rail"`, `onclick="sidebarToggle()"`} {
+		if !strings.Contains(defRail, want) {
+			t.Errorf("SidebarRail missing default %q: %s", want, defRail)
+		}
+	}
+	customRail := render(t, SidebarRail(html.OnClick("mine()"), html.TabIndex(0), html.Attrib("title", "Custom")))
+	for _, want := range []string{`onclick="mine()"`, `tabindex="0"`, `title="Custom"`} {
+		if !strings.Contains(customRail, want) {
+			t.Errorf("SidebarRail missing override %q: %s", want, customRail)
+		}
+	}
+	if strings.Contains(customRail, "sidebarToggle()") {
+		t.Errorf("caller onclick should override default sidebarToggle(): %s", customRail)
+	}
+}
