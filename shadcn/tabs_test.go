@@ -527,3 +527,28 @@ out.standaloneNoError=standaloneErrors===0;
 		"standaloneNoError":       true,
 	})
 }
+
+func TestTabsOrientationAndLineVariant(t *testing.T) {
+	def := render(t, Tabs("t", TabsList(TabsTrigger("t", "a", true, "A"))))
+	for _, want := range []string{`data-orientation="horizontal"`, `data-variant="default"`} {
+		if !strings.Contains(def, want) {
+			t.Errorf("default tabs missing %q: %s", want, def)
+		}
+	}
+	lineVert := render(t, Tabs("v", html.DataAttr("orientation", "vertical"),
+		TabsList(html.DataAttr("variant", "line"),
+			TabsTrigger("v", "a", true, "A"),
+		),
+	))
+	for _, want := range []string{
+		`data-orientation="vertical"`,
+		`data-variant="line"`,
+		"group-data-[orientation=vertical]/tabs:flex-col",
+		"data-[variant=line]:bg-transparent",
+		"group-data-[variant=line]/tabs-list:aria-selected:after:opacity-100",
+	} {
+		if !strings.Contains(lineVert, want) {
+			t.Errorf("vertical/line tabs missing %q: %s", want, lineVert)
+		}
+	}
+}

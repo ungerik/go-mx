@@ -268,7 +268,7 @@ package variable read by every render, like `mx.AsComponent`.
 | `PaginationPrevious` / `PaginationNext`         | pagination link captions               |
 | `PaginationPreviousPage` / `PaginationNextPage` | pagination link `aria-label`s          |
 | `PaginationEllipsis`                            | `PaginationEllipsis` sr-only text      |
-| `SidebarTrigger`                                | `SidebarTrigger` `aria-label`          |
+| `SidebarTrigger`                                | `SidebarTrigger` & `SidebarRail` label |
 | `Spinner`                                       | `Spinner` `aria-label`                 |
 | `FormClear`                                     | reflected-form clear checkbox caption  |
 | `FormPickDate`                                  | empty `widget=datepicker` placeholder  |
@@ -336,9 +336,10 @@ look to a non-button element such as an `AlertDialogTrigger`.
 
 ## Alert
 
-`Alert(variant AlertVariant, attribsChildren ...any)` with `AlertTitle` and
-`AlertDescription`. Variants: `AlertDefault`, `AlertDestructive`. `Alert` adds
-`role="alert"` unless the caller supplies a role.
+`Alert(variant AlertVariant, attribsChildren ...any)` with `AlertTitle`,
+`AlertDescription`, and `AlertAction`. Variants: `AlertDefault`,
+`AlertDestructive`. `Alert` adds `role="alert"` unless the caller supplies a
+role.
 
 ```go
 shadcn.Alert(shadcn.AlertDefault,
@@ -486,7 +487,8 @@ element — with class strings reconstructed from upstream's `vega` style
   `aspect-ratio` — the native replacement for Radix's padding-bottom hack.
   `ratio` is width/height (e.g. `16.0/9.0`); `0` selects a square.
 - **Badge** — `Badge(variant, …)`. A `<span>` plus variants
-  (`BadgeDefault`, `BadgeSecondary`, `BadgeDestructive`, `BadgeOutline`).
+  (`BadgeDefault`, `BadgeSecondary`, `BadgeDestructive`, `BadgeOutline`,
+  `BadgeGhost`, `BadgeLink`).
   `BadgeClasses(variant)` returns just the class string, mirroring
   `ButtonClasses`.
 - **Card** — `Card` / `CardHeader` / `CardTitle` / `CardDescription` /
@@ -499,8 +501,9 @@ element — with class strings reconstructed from upstream's `vega` style
   `BreadcrumbLink` / `BreadcrumbPage` / `BreadcrumbSeparator` /
   `BreadcrumbEllipsis`. The separator and ellipsis default to inline lucide
   SVG icons; pass children to override them.
-- **Avatar** — `Avatar` / `AvatarImage` / `AvatarFallback`. See the note
-  below.
+- **Avatar** — `Avatar` / `AvatarImage` / `AvatarFallback` / `AvatarBadge` /
+  `AvatarGroup` / `AvatarGroupCount` (pass `html.DataAttr("size", "sm"|"lg")`
+  for small/large avatars). See the note below.
 - **Pagination** — `Pagination` / `PaginationContent` / `PaginationItem` /
   `PaginationLink(active, size, …)` / `PaginationPrevious` /
   `PaginationNext` / `PaginationEllipsis`. Links are styled with
@@ -708,7 +711,9 @@ Upstream state selectors are rewritten:
 | `[popover]`              | `data-open:` / `data-[state=open]:` | `[&:popover-open]:` or `:popover-open:` (Tailwind v4 variant) |
 | popover trigger button   | `data-open:` / `data-popup-open:` / `data-[state=open]:` | `aria-expanded:` (`PopoverContent`'s `ontoggle`, or the `menuOpen` script, flips it on toggle) |
 
-- **Popover** — `Popover` / `PopoverTrigger(id, …)` / `PopoverContent(id, side, …)`.
+- **Popover** — `Popover` / `PopoverTrigger(id, …)` /
+  `PopoverContent(id, side, …)` / `PopoverHeader` / `PopoverTitle` /
+  `PopoverDescription`.
   The shared building block; everything else in Tier 3 reuses its anchor /
   position style helpers. Sides: `PopoverTop`, `PopoverRight`, `PopoverBottom`
   (default), `PopoverLeft`. Empty `""` selects the default. The content's
@@ -976,8 +981,10 @@ generate a month grid server-side with Go's `time` package. The zero-value
   out-of-band swap into the Toaster region is the alternative. Sonner's
   swipe-to-dismiss and stacking offsets are not reproduced.
 - **Sidebar** — `SidebarProvider` / `Sidebar` / `SidebarTrigger` /
-  `SidebarInset` / `SidebarHeader` / `SidebarContent` / `SidebarFooter` /
-  `SidebarGroup*` / `SidebarMenu*` / `SidebarSeparator` (~18 parts). The
+  `SidebarRail` / `SidebarInput` / `SidebarInset` / `SidebarHeader` /
+  `SidebarContent` / `SidebarFooter` / `SidebarGroup*` (including
+  `SidebarGroupAction`) / `SidebarMenu*` (including `SidebarMenuAction` and
+  `SidebarMenuSkeleton`) / `SidebarSeparator` (~23 parts). The
   expand ↔ icon-collapse state lives in a `data-state` on the wrapper; one
   shared `sidebarToggle` script persists it to the `sidebar_state` cookie,
   restores it on load and binds Cmd/Ctrl+B. `SidebarMenuButton` given an

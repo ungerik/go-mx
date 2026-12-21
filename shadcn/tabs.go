@@ -74,34 +74,41 @@ func Tabs(id string, attribsChildren ...any) *mx.Element {
 	if e.AttribIndex("data-tabs") < 0 {
 		e.Attribs = append(e.Attribs, html.DataAttr("tabs", id))
 	}
-	return StyleSlot(e, "tabs", "group/tabs flex flex-col gap-2")
+	if e.AttribIndex("data-orientation") < 0 {
+		e.Attribs = append(e.Attribs, html.DataAttr("orientation", "horizontal"))
+	}
+	return StyleSlot(e, "tabs", "group/tabs flex gap-2 data-[orientation=horizontal]:flex-col")
 }
 
 // TabsList renders the row of triggers as a <div role="tablist">.
 //
-// Defaults (overridable): role="tablist" and a guarded onkeydown calling
-// tabsSelect.key(event) (wired to the keyboard navigation handler emitted by
-// [Tabs], no-op if TabsList is rendered standalone without Tabs). Pass
-// html.Attrib("aria-orientation", "vertical") on TabsList (or
-// html.DataAttr("orientation", "vertical") on TabsList / Tabs) for vertical
-// arrow-key navigation.
+// Defaults (overridable): role="tablist", data-variant="default" (pass
+// html.DataAttr("variant", "line") for upstream's underline tab bar), and a
+// guarded onkeydown calling tabsSelect.key(event) (wired to the keyboard
+// navigation handler emitted by [Tabs], no-op if TabsList is rendered
+// standalone without Tabs). Pass html.Attrib("aria-orientation", "vertical")
+// on TabsList (or html.DataAttr("orientation", "vertical") on TabsList / Tabs)
+// for vertical layout and arrow-key navigation.
 func TabsList(attribsChildren ...any) *mx.Element {
 	e := html.Div(attribsChildren...)
 	if e.AttribIndex("role") < 0 {
 		e.Attribs = append(e.Attribs, html.Role("tablist"))
 	}
+	if e.AttribIndex("data-variant") < 0 {
+		e.Attribs = append(e.Attribs, html.DataAttr("variant", "default"))
+	}
 	if e.AttribIndex("onkeydown") < 0 {
 		e.Attribs = append(e.Attribs, html.OnKeyDown("if(window.tabsSelect&&tabsSelect.key)tabsSelect.key(event)"))
 	}
 	return StyleSlot(e, "tabs-list",
-		"group/tabs-list bg-muted text-muted-foreground inline-flex h-9 w-fit items-center justify-center rounded-lg p-[3px]")
+		"group/tabs-list bg-muted text-muted-foreground inline-flex w-fit items-center justify-center rounded-lg p-[3px] group-data-[orientation=horizontal]/tabs:h-9 group-data-[orientation=vertical]/tabs:h-fit group-data-[orientation=vertical]/tabs:flex-col data-[variant=line]:gap-1 data-[variant=line]:rounded-none data-[variant=line]:bg-transparent")
 }
 
-// tabsTriggerClasses is shadcn/ui's TabsTrigger class string with the Radix
-// data-[state=active]:* selectors rewritten to aria-selected:* (Tailwind's
-// aria-selected variant expands to [aria-selected="true"], which is what the
-// trigger carries when active).
-const tabsTriggerClasses = "aria-selected:bg-background aria-selected:text-foreground dark:aria-selected:text-foreground focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:outline-ring dark:aria-selected:border-input dark:aria-selected:bg-input/30 text-foreground/60 hover:text-foreground dark:text-muted-foreground dark:hover:text-foreground relative inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-2 py-1 text-sm font-medium whitespace-nowrap transition-all focus-visible:ring-[3px] focus-visible:outline-1 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-selected:shadow-sm has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+// tabsTriggerClasses is shadcn/ui's TabsTrigger class string (bases/base/ui/
+// tabs.tsx + style-vega.css) with Base UI's data-active:* rewritten to
+// aria-selected:* and data-horizontal:/data-vertical: rewritten to
+// data-[orientation=…]:.
+const tabsTriggerClasses = "aria-selected:bg-background aria-selected:text-foreground dark:aria-selected:text-foreground focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:outline-ring dark:aria-selected:border-input dark:aria-selected:bg-input/30 text-foreground/60 hover:text-foreground dark:text-muted-foreground dark:hover:text-foreground relative inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-2 py-1 text-sm font-medium whitespace-nowrap transition-all group-data-[orientation=vertical]/tabs:w-full group-data-[orientation=vertical]/tabs:justify-start focus-visible:ring-[3px] focus-visible:outline-1 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 group-data-[variant=default]/tabs-list:aria-selected:shadow-sm group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:aria-selected:bg-transparent group-data-[variant=line]/tabs-list:aria-selected:shadow-none dark:group-data-[variant=line]/tabs-list:aria-selected:border-transparent dark:group-data-[variant=line]/tabs-list:aria-selected:bg-transparent after:absolute after:bg-foreground after:opacity-0 after:transition-opacity group-data-[orientation=horizontal]/tabs:after:inset-x-0 group-data-[orientation=horizontal]/tabs:after:bottom-[-5px] group-data-[orientation=horizontal]/tabs:after:h-0.5 group-data-[orientation=vertical]/tabs:after:inset-y-0 group-data-[orientation=vertical]/tabs:after:-right-1 group-data-[orientation=vertical]/tabs:after:w-0.5 group-data-[variant=line]/tabs-list:aria-selected:after:opacity-100 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
 
 // TabsTrigger renders one tab control as a <button role="tab">. tabsID must
 // match the [Tabs] id; value is this tab's identifier (used to address the

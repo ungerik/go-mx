@@ -10,7 +10,13 @@ import (
 func TestPopoverComposition(t *testing.T) {
 	out := render(t, Popover(
 		PopoverTrigger("p1", "Open"),
-		PopoverContent("p1", "", "Hello"),
+		PopoverContent("p1", "",
+			PopoverHeader(
+				PopoverTitle("Dimensions"),
+				PopoverDescription("Set the dimensions for the layer."),
+			),
+			"Hello",
+		),
 	))
 	for _, want := range []string{
 		`data-slot="popover"`,
@@ -22,12 +28,17 @@ func TestPopoverComposition(t *testing.T) {
 		`aria-expanded="false"`,
 		"anchor-name: --p1",
 		`data-slot="popover-content"`,
+		`data-slot="popover-header"`,
+		`data-slot="popover-title"`,
+		`data-slot="popover-description"`,
 		`id="p1"`,
 		`popover="auto"`,
 		`role="dialog"`,
 		"position-anchor: --p1",
 		"position-area: bottom",
 		"margin-top: 4px",
+		">Dimensions<",
+		">Set the dimensions for the layer.<",
 		">Open<",
 		">Hello<",
 	} {

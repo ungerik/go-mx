@@ -48,7 +48,7 @@ func SidebarProvider(attribsChildren ...any) *mx.Element {
 // Sidebar is the collapsible sidebar column.
 func Sidebar(attribsChildren ...any) *mx.Element {
 	return StyleSlot(html.Aside(attribsChildren...), "sidebar",
-		"bg-sidebar text-sidebar-foreground flex h-full flex-col overflow-hidden border-r transition-[width] duration-200 ease-linear w-[var(--sidebar-width)] group-data-[state=collapsed]/sidebar-wrapper:w-[var(--sidebar-width-icon)]")
+		"bg-sidebar text-sidebar-foreground relative flex h-full flex-col overflow-hidden border-r transition-[width] duration-200 ease-linear w-[var(--sidebar-width)] group-data-[state=collapsed]/sidebar-wrapper:w-[var(--sidebar-width-icon)]")
 }
 
 // SidebarTrigger toggles the sidebar between expanded and collapsed. Its
@@ -68,6 +68,43 @@ func SidebarTrigger(attribsChildren ...any) *mx.Element {
 		e.Children = mx.Components{iconPanelLeft()}
 	}
 	return StyleSlot(e, "sidebar-trigger", ButtonClasses(ButtonGhost, SizeIconSM))
+}
+
+// SidebarRail renders an interactive edge rail along the sidebar border that
+// toggles the sidebar between expanded and collapsed when clicked. Its
+// aria-label and title are localizable via [Labels].SidebarTrigger.
+func SidebarRail(attribsChildren ...any) *mx.Element {
+	e := html.Button(attribsChildren...)
+	if e.AttribIndex("type") < 0 {
+		e.Attribs = append(e.Attribs, html.Type("button"))
+	}
+	if e.AttribIndex("tabindex") < 0 {
+		e.Attribs = append(e.Attribs, html.TabIndex(-1))
+	}
+	if e.AttribIndex("onclick") < 0 {
+		e.Attribs = append(e.Attribs, html.OnClick("sidebarToggle()"))
+	}
+	if e.AttribIndex("aria-label") < 0 {
+		e.Attribs = append(e.Attribs, labelAriaLabel(func(l Labels) string { return l.SidebarTrigger }))
+	}
+	if e.AttribIndex("title") < 0 {
+		e.Attribs = append(e.Attribs, labelAttrib{name: "title", get: func(l Labels) string { return l.SidebarTrigger }})
+	}
+	if e.AttribIndex("data-sidebar") < 0 {
+		e.Attribs = append(e.Attribs, html.DataAttr("sidebar", "rail"))
+	}
+	return StyleSlot(e, "sidebar-rail",
+		"hover:after:bg-sidebar-border absolute inset-y-0 right-0 z-20 hidden w-4 cursor-w-resize transition-all ease-linear after:absolute after:inset-y-0 after:right-0 after:w-[2px] group-data-[state=collapsed]/sidebar-wrapper:cursor-e-resize sm:flex")
+}
+
+// SidebarInput renders a compact [Input] styled for search or filtering inside
+// a [SidebarHeader] or [SidebarContent].
+func SidebarInput(attribs ...mx.Attrib) *mx.Element {
+	e := html.VoidElement("input", attribs...)
+	if e.AttribIndex("data-sidebar") < 0 {
+		e.Attribs = append(e.Attribs, html.DataAttr("sidebar", "input"))
+	}
+	return StyleSlot(e, "sidebar-input", Cn(inputClasses, "bg-background h-8 w-full shadow-none"))
 }
 
 // SidebarInset is the main content area beside the sidebar.
@@ -112,6 +149,21 @@ func SidebarGroupLabel(attribsChildren ...any) *mx.Element {
 		"text-sidebar-foreground/70 ring-sidebar-ring flex h-8 shrink-0 items-center rounded-md px-2 text-xs font-medium outline-hidden transition-[margin,opacity] duration-200 ease-linear focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0 group-data-[state=collapsed]/sidebar-wrapper:opacity-0")
 }
 
+// SidebarGroupAction renders an icon action button pinned to the top-right of
+// a [SidebarGroup]; hidden when collapsed. Given an href it renders an <a>.
+func SidebarGroupAction(attribsChildren ...any) *mx.Element {
+	e := html.Button(attribsChildren...)
+	e.Name = renderTag(e, "button")
+	if e.Name == "button" && e.AttribIndex("type") < 0 {
+		e.Attribs = append(e.Attribs, html.Type("button"))
+	}
+	if e.AttribIndex("data-sidebar") < 0 {
+		e.Attribs = append(e.Attribs, html.DataAttr("sidebar", "group-action"))
+	}
+	return StyleSlot(e, "sidebar-group-action",
+		"text-sidebar-foreground ring-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-accent-foreground absolute top-3.5 right-3 flex aspect-square w-5 items-center justify-center rounded-md p-0 outline-hidden transition-transform focus-visible:ring-2 group-data-[state=collapsed]/sidebar-wrapper:hidden after:absolute after:-inset-2 md:after:hidden [&>svg]:size-4 [&>svg]:shrink-0")
+}
+
 // SidebarGroupContent wraps a group's menu.
 func SidebarGroupContent(attribsChildren ...any) *mx.Element {
 	return StyleSlot(html.Div(attribsChildren...), "sidebar-group-content", "w-full text-sm")
@@ -139,13 +191,55 @@ func SidebarMenuButton(attribsChildren ...any) *mx.Element {
 		e.Attribs = append(e.Attribs, html.Type("button"))
 	}
 	return StyleSlot(e, "sidebar-menu-button",
-		"peer/menu-button group/menu-button ring-sidebar-ring flex h-8 w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm outline-hidden transition-[width,height,padding] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-accent-foreground data-[active=true]:font-medium [&>span:last-child]:truncate [&_svg]:size-4 [&_svg]:shrink-0 group-data-[state=collapsed]/sidebar-wrapper:justify-center group-data-[state=collapsed]/sidebar-wrapper:[&>span]:hidden")
+		"peer/menu-button group/menu-button ring-sidebar-ring flex h-8 w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-accent-foreground data-[active=true]:font-medium [&>span:last-child]:truncate [&_svg]:size-4 [&_svg]:shrink-0 group-data-[state=collapsed]/sidebar-wrapper:justify-center group-data-[state=collapsed]/sidebar-wrapper:[&>span]:hidden")
+}
+
+// SidebarMenuAction renders an action button pinned to the right edge of a
+// [SidebarMenuItem]; hidden when collapsed. When showOnHover is true, the
+// button fades in on row hover, focus-within, or aria-expanded on md+ screens.
+// Given an href it renders an <a>.
+func SidebarMenuAction(showOnHover bool, attribsChildren ...any) *mx.Element {
+	e := html.Button(attribsChildren...)
+	e.Name = renderTag(e, "button")
+	if e.Name == "button" && e.AttribIndex("type") < 0 {
+		e.Attribs = append(e.Attribs, html.Type("button"))
+	}
+	if e.AttribIndex("data-sidebar") < 0 {
+		e.Attribs = append(e.Attribs, html.DataAttr("sidebar", "menu-action"))
+	}
+	cls := "text-sidebar-foreground ring-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-accent-foreground peer-hover/menu-button:text-sidebar-accent-foreground absolute top-1.5 right-1 flex aspect-square w-5 items-center justify-center rounded-md p-0 outline-hidden transition-transform focus-visible:ring-2 group-data-[state=collapsed]/sidebar-wrapper:hidden after:absolute after:-inset-2 md:after:hidden [&>svg]:size-4 [&>svg]:shrink-0"
+	if showOnHover {
+		cls += " group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 peer-data-[active=true]/menu-button:text-sidebar-accent-foreground aria-expanded:opacity-100 md:opacity-0"
+	}
+	return StyleSlot(e, "sidebar-menu-action", cls)
 }
 
 // SidebarMenuBadge is a count/indicator pinned to the right of a menu item.
 func SidebarMenuBadge(attribsChildren ...any) *mx.Element {
 	return StyleSlot(html.Span(attribsChildren...), "sidebar-menu-badge",
 		"text-sidebar-foreground peer-hover/menu-button:text-sidebar-accent-foreground peer-data-[active=true]/menu-button:text-sidebar-accent-foreground pointer-events-none absolute top-1.5 right-1 flex h-5 min-w-5 items-center justify-center rounded-md px-1 text-xs font-medium tabular-nums select-none group-data-[state=collapsed]/sidebar-wrapper:hidden")
+}
+
+// SidebarMenuSkeleton renders a loading placeholder row inside a
+// [SidebarMenuItem]. When showIcon is true, a leading square icon skeleton is
+// rendered ahead of the label bar. The label width defaults deterministically
+// to 70% via --skeleton-width (upstream uses Math.random); override via
+// html.Style("--skeleton-width: 60%").
+func SidebarMenuSkeleton(showIcon bool, attribsChildren ...any) *mx.Element {
+	e := html.Div(attribsChildren...)
+	if e.AttribIndex("data-sidebar") < 0 {
+		e.Attribs = append(e.Attribs, html.DataAttr("sidebar", "menu-skeleton"))
+	}
+	if e.AttribIndex("style") < 0 {
+		e.Attribs = append(e.Attribs, html.Style("--skeleton-width: 70%"))
+	}
+	var bars mx.Components
+	if showIcon {
+		bars = append(bars, Skeleton(html.DataAttr("sidebar", "menu-skeleton-icon"), html.Class("size-4 rounded-md")))
+	}
+	bars = append(bars, Skeleton(html.DataAttr("sidebar", "menu-skeleton-text"), html.Class("h-4 max-w-(--skeleton-width) flex-1")))
+	e.Children = append(bars, e.Children...)
+	return StyleSlot(e, "sidebar-menu-skeleton", "h-8 gap-2 rounded-md px-2 flex items-center")
 }
 
 // SidebarMenuSub is the nested <ul> of sub-items; hidden when collapsed.

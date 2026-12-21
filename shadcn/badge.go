@@ -23,6 +23,10 @@ const (
 	BadgeDestructive BadgeVariant = "destructive"
 	// BadgeOutline styles the badge with a transparent background and visible border.
 	BadgeOutline BadgeVariant = "outline"
+	// BadgeGhost styles the badge with no background until hovered.
+	BadgeGhost BadgeVariant = "ghost"
+	// BadgeLink styles the badge to look like a text hyperlink.
+	BadgeLink BadgeVariant = "link"
 )
 
 // Valid indicates if b is any of the valid values for BadgeVariant
@@ -32,7 +36,9 @@ func (b BadgeVariant) Valid() bool {
 		BadgeDefault,
 		BadgeSecondary,
 		BadgeDestructive,
-		BadgeOutline:
+		BadgeOutline,
+		BadgeGhost,
+		BadgeLink:
 		return true
 	}
 	return false
@@ -61,6 +67,8 @@ func (BadgeVariant) Enums() []BadgeVariant {
 		BadgeSecondary,
 		BadgeDestructive,
 		BadgeOutline,
+		BadgeGhost,
+		BadgeLink,
 	}
 }
 
@@ -71,6 +79,8 @@ func (BadgeVariant) EnumStrings() []string {
 		"secondary",
 		"destructive",
 		"outline",
+		"ghost",
+		"link",
 	}
 }
 
@@ -89,6 +99,8 @@ var badgeVariants = cva.New(cva.Config{
 			"secondary":   "bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80",
 			"destructive": "bg-destructive/10 [a]:hover:bg-destructive/20 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 text-destructive dark:bg-destructive/20",
 			"outline":     "border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",
+			"ghost":       "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
+			"link":        "text-primary underline-offset-4 hover:underline",
 		},
 	},
 	DefaultVariants: map[string]string{"variant": "default"},

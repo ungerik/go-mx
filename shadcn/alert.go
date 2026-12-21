@@ -104,3 +104,11 @@ func AlertDescription(attribsChildren ...any) *mx.Element {
 	return StyleSlot(html.Div(attribsChildren...), "alert-description",
 		"text-muted-foreground text-sm text-balance md:text-pretty [&_p:not(:last-child)]:mb-4 [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground")
 }
+
+// AlertAction renders an action slot pinned to the top-right corner of an
+// [Alert]. When present, [Alert]'s has-data-[slot=alert-action]:pr-18 class
+// reserves space so the title and description do not overlap it.
+func AlertAction(attribsChildren ...any) *mx.Element {
+	return StyleSlot(html.Div(attribsChildren...), "alert-action",
+		"absolute top-2.5 right-3")
+}

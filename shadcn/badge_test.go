@@ -19,6 +19,8 @@ func TestBadgeVariants(t *testing.T) {
 		BadgeSecondary:   "bg-secondary",
 		BadgeDestructive: "bg-destructive/10",
 		BadgeOutline:     "text-foreground",
+		BadgeGhost:       "hover:bg-muted",
+		BadgeLink:        "underline-offset-4",
 	}
 	for v, cls := range variants {
 		out := render(t, Badge(v, "x"))

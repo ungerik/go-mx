@@ -6,10 +6,17 @@ import (
 )
 
 // Avatar renders a shadcn/ui avatar container as a <span>. Place an
-// [AvatarImage] and an [AvatarFallback] inside it. Class strings are
-// reconstructed from shadcn/ui's bases/base/ui/avatar.tsx + style-vega.css.
+// [AvatarImage], an [AvatarFallback], and optionally an [AvatarBadge] inside
+// it. Pass html.DataAttr("size", "sm") or html.DataAttr("size", "lg") to
+// select upstream's small/large scale; data-size defaults to "default". Class
+// strings are reconstructed from shadcn/ui's bases/base/ui/avatar.tsx +
+// style-vega.css.
 func Avatar(attribsChildren ...any) *mx.Element {
-	return StyleSlot(html.Span(attribsChildren...), "avatar",
+	e := html.Span(attribsChildren...)
+	if e.AttribIndex("data-size") < 0 {
+		e.Attribs = append(e.Attribs, html.DataAttr("size", "default"))
+	}
+	return StyleSlot(e, "avatar",
 		"size-8 rounded-full after:rounded-full data-[size=lg]:size-10 data-[size=sm]:size-6 group/avatar relative flex shrink-0 select-none after:absolute after:inset-0 after:border after:border-border after:mix-blend-darken dark:after:mix-blend-lighten")
 }
 
@@ -38,4 +45,25 @@ func AvatarImage(attribs ...mx.Attrib) *mx.Element {
 func AvatarFallback(attribsChildren ...any) *mx.Element {
 	return StyleSlot(html.Span(attribsChildren...), "avatar-fallback",
 		"bg-muted text-muted-foreground rounded-full flex size-full items-center justify-center text-sm group-data-[size=sm]/avatar:text-xs")
+}
+
+// AvatarBadge renders a status dot or small icon pinned to the bottom-right
+// corner of an [Avatar]. Its size follows the enclosing [Avatar]'s data-size.
+func AvatarBadge(attribsChildren ...any) *mx.Element {
+	return StyleSlot(html.Span(attribsChildren...), "avatar-badge",
+		"bg-primary text-primary-foreground ring-background absolute right-0 bottom-0 z-10 inline-flex items-center justify-center rounded-full bg-blend-color ring-2 select-none group-data-[size=sm]/avatar:size-2 group-data-[size=sm]/avatar:[&>svg]:hidden group-data-[size=default]/avatar:size-2.5 group-data-[size=default]/avatar:[&>svg]:size-2 group-data-[size=lg]/avatar:size-3 group-data-[size=lg]/avatar:[&>svg]:size-2")
+}
+
+// AvatarGroup overlaps a horizontal row of [Avatar]s (and an optional
+// [AvatarGroupCount]) with background cutout rings.
+func AvatarGroup(attribsChildren ...any) *mx.Element {
+	return StyleSlot(html.Div(attribsChildren...), "avatar-group",
+		"group/avatar-group flex -space-x-2 *:data-[slot=avatar]:ring-2 *:data-[slot=avatar]:ring-background")
+}
+
+// AvatarGroupCount renders a "+N" overflow pill inside an [AvatarGroup], sized
+// to match the avatars in the group.
+func AvatarGroupCount(attribsChildren ...any) *mx.Element {
+	return StyleSlot(html.Div(attribsChildren...), "avatar-group-count",
+		"bg-muted text-muted-foreground size-8 rounded-full text-sm group-has-data-[size=lg]/avatar-group:size-10 group-has-data-[size=sm]/avatar-group:size-6 [&>svg]:size-4 group-has-data-[size=lg]/avatar-group:[&>svg]:size-5 group-has-data-[size=sm]/avatar-group:[&>svg]:size-3 relative flex shrink-0 items-center justify-center ring-2 ring-background")
 }

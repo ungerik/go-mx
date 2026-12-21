@@ -13,6 +13,16 @@ minor versions.
 
 ## [Unreleased]
 
+### Added
+
+- **New upstream `vega` / Base UI parts and variants in `shadcn`**:
+  `AlertAction`, `BadgeGhost` and `BadgeLink`, `AvatarBadge`, `AvatarGroup`
+  and `AvatarGroupCount`, `PopoverHeader`/`PopoverTitle`/`PopoverDescription`,
+  `SidebarRail`, `SidebarInput`, `SidebarGroupAction`, `SidebarMenuAction`
+  and `SidebarMenuSkeleton`, plus `data-size="sm"` support on `Card`,
+  `Avatar` (`"sm"`/`"lg"`), and `Switch`, and `data-orientation="vertical"` /
+  `data-variant="line"` styling on `Tabs` / `TabsList`.
+
 ### Changed
 
 - **`shadcn` components now follow upstream's `vega` style** (reconstructed

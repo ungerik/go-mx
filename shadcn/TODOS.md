@@ -54,34 +54,30 @@ triaged here as they appear (see "Upstream sync").
 
 ### Upstream vega / Base UI parts and variants not yet ported
 
-**What:** New parts, variants, and size/orientation props present in
+**What:** Remaining parts, variants, and signature-changing props present in
 `apps/v4/registry/bases/base/ui/*.tsx` at `b37b8de` (2026-12-18) that have
-no Go counterpart yet (recorded during the 2026-12-21 `new-york-v4` → `vega`
-re-port, which kept the Go API unchanged):
+no Go counterpart yet (the additive parts — `AlertAction`, `BadgeGhost`/
+`BadgeLink`, `AvatarBadge`/`AvatarGroup`/`AvatarGroupCount`,
+`PopoverHeader`/`PopoverTitle`/`PopoverDescription`, `SidebarRail`/
+`SidebarInput`/`SidebarGroupAction`/`SidebarMenuAction`/
+`SidebarMenuSkeleton`, and `data-size` support on `Card`/`Avatar`/`Switch` —
+landed on 2026-12-21):
 
-- `AlertAction` (`alert.tsx`)
-- `AvatarBadge`, `AvatarGroup`, `AvatarGroupCount`, and `Avatar` `size`
-  (`sm`/`default`/`lg`) (`avatar.tsx`; `data-[size=sm|lg]` classes are
-  already emitted on `Avatar` and `AvatarFallback`)
-- `Badge` `ghost` and `link` variants (`badge.tsx`)
-- `Card` `size="sm"` parameter (`card.tsx`; `data-[size=sm]` classes are
-  already emitted on `Card` and `CardTitle` and work via `html.DataAttr`)
-- `Switch` `size="sm"` parameter (`switch.tsx`)
-- `ProgressLabel`, `ProgressValue`, `ProgressTrack` (`progress.tsx`)
+- Typed `size` / `variant` / `orientation` parameters on `Avatar`, `Card`,
+  `Switch`, and `Tabs`/`TabsList` (all four already accept the matching
+  `html.DataAttr("size"|"variant"|"orientation", …)` attributes with vega's
+  classes)
+- `ProgressLabel`, `ProgressValue`, `ProgressTrack` (`progress.tsx`;
+  requires wrapping `Progress`'s single-track markup in a separate track)
 - `ToggleGroup` `spacing` and `orientation` parameters (`toggle-group.tsx`)
-- `Tabs` `orientation="vertical"` and `TabsList` `line` variant (`tabs.tsx`)
-- `PopoverHeader`, `PopoverTitle`, `PopoverDescription` (`popover.tsx`)
-- `SidebarRail`, `SidebarInput`, `SidebarGroupAction`, `SidebarMenuAction`,
-  `SidebarMenuSkeleton` (`sidebar.tsx`)
 - Base UI `Toast` primitive (`toast.tsx`), distinct from `Toaster`
   (`sonner.tsx`)
 
 **Why:** completeness with the current upstream Base UI registry.
-**Context:** several of these (like `Card`/`Switch`/`Avatar` sizes or
-`Tabs`/`ToggleGroup` orientations) touch component signatures, so they
-interact with the root `TODOS.md` decision on how `shadcn` components take
-variants and state.
-**Effort:** M · **Priority:** P3 · **Depends on:** nothing.
+**Context:** these either change existing component signatures or markup
+structure, so they interact with the root `TODOS.md` decision on how
+`shadcn` components take variants and state.
+**Effort:** S · **Priority:** P3 · **Depends on:** nothing.
 
 ---
 

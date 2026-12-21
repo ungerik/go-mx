@@ -158,12 +158,12 @@ func TestNoLibraryOnlySelectorsOrCNTokens(t *testing.T) {
 	sel := time.Date(2026, time.January, 15, 0, 0, 0, 0, time.UTC)
 	samples := map[string]mx.Component{
 		"Button":         mx.Components{Button(ButtonDefault, SizeDefault, "a"), Button(ButtonDestructive, SizeSM, "b"), Button(ButtonOutline, SizeXS, "c"), Button(ButtonSecondary, SizeLG, "d"), Button(ButtonGhost, SizeIcon, "e"), Button(ButtonLink, SizeIconSM, "f")},
-		"Badge":          mx.Components{Badge(BadgeDefault, "a"), Badge(BadgeSecondary, "b"), Badge(BadgeDestructive, "c"), Badge(BadgeOutline, "d")},
-		"Alert":          Alert(AlertDestructive, AlertTitle("t"), AlertDescription("d")),
+		"Badge":          mx.Components{Badge(BadgeDefault, "a"), Badge(BadgeSecondary, "b"), Badge(BadgeDestructive, "c"), Badge(BadgeOutline, "d"), Badge(BadgeGhost, "e"), Badge(BadgeLink, "f")},
+		"Alert":          Alert(AlertDestructive, AlertTitle("t"), AlertDescription("d"), AlertAction("x")),
 		"Card":           Card(CardHeader(CardTitle("t"), CardDescription("d"), CardAction("a")), CardContent("c"), CardFooter("f")),
 		"Separator":      mx.Components{Separator(SeparatorHorizontal), Separator(SeparatorVertical)},
 		"Skeleton":       Skeleton(),
-		"Avatar":         Avatar(AvatarImage(html.Src("/a.png")), AvatarFallback("A")),
+		"Avatar":         AvatarGroup(Avatar(AvatarImage(html.Src("/a.png")), AvatarFallback("A"), AvatarBadge()), AvatarGroupCount("+2")),
 		"Breadcrumb":     Breadcrumb(BreadcrumbList(BreadcrumbItem(BreadcrumbLink(html.HRef("/"), "H")), BreadcrumbSeparator(), BreadcrumbItem(BreadcrumbEllipsis()), BreadcrumbItem(BreadcrumbPage("P")))),
 		"Pagination":     Pagination(PaginationContent(PaginationItem(PaginationPrevious()), PaginationItem(PaginationLink(true, "", "1")), PaginationItem(PaginationEllipsis()), PaginationItem(PaginationNext()))),
 		"Table":          Table(TableCaption("c"), TableHeader(TableRow(TableHead("h"))), TableBody(TableRow(TableCell("v"))), TableFooter(TableRow(TableCell("f")))),
@@ -189,7 +189,7 @@ func TestNoLibraryOnlySelectorsOrCNTokens(t *testing.T) {
 		"Dialog":         Dialog(DialogTrigger("dlg", "Open"), DialogContent("dlg", DialogHeader(DialogTitle("T"), DialogDescription("D")), DialogFooter(DialogClose("C")))),
 		"Sheet":          Sheet(SheetTrigger("sh", "Open"), SheetContent("sh", SheetRight, SheetHeader(SheetTitle("T"), SheetDescription("D")), SheetFooter(SheetClose("C")))),
 		"Drawer":         Drawer(DrawerTrigger("dr", "Open"), DrawerContent("dr", DrawerHeader(DrawerTitle("T"), DrawerDescription("D")), DrawerFooter(DrawerClose("C")))),
-		"Popover":        Popover(PopoverTrigger("pop", "Open"), PopoverContent("pop", PopoverBottom, "Body")),
+		"Popover":        Popover(PopoverTrigger("pop", "Open"), PopoverContent("pop", PopoverBottom, PopoverHeader(PopoverTitle("T"), PopoverDescription("D")), "Body")),
 		"Tooltip":        Tooltip(TooltipTrigger("tt", "Hover"), TooltipContent("tt", PopoverTop, "Tip")),
 		"HoverCard":      HoverCard(HoverCardTrigger("hc", 0, 0, "Hover"), HoverCardContent("hc", PopoverBottom, 0, 0, "Card")),
 		"DropdownMenu":   DropdownMenu(DropdownMenuTrigger("dm", "M"), DropdownMenuContent("dm", PopoverBottom, DropdownMenuLabel("L"), DropdownMenuItem("I", DropdownMenuShortcut("⌘K")), DropdownMenuCheckboxItem(true, "C"), DropdownMenuRadioGroup("r", DropdownMenuRadioItem("r", "1", true, "R")), DropdownMenuSeparator(), DropdownMenuSub(DropdownMenuSubTrigger("dms", "S"), DropdownMenuSubContent("dms", DropdownMenuItem("SI"))))),
@@ -199,7 +199,7 @@ func TestNoLibraryOnlySelectorsOrCNTokens(t *testing.T) {
 		"Command":        Command(CommandInput(), CommandList(CommandEmpty("None"), CommandGroup("G", CommandItem("Item", CommandShortcut("⌘I"))), CommandSeparator())),
 		"Calendar":       CalendarWith(CalendarOptions{Name: "d", Mode: CalendarRange, Today: sel, CaptionLayout: CalendarCaptionDropdown}, month, sel),
 		"Toaster":        Toaster(),
-		"Sidebar":        SidebarProvider(Sidebar(SidebarHeader(SidebarTrigger()), SidebarContent(SidebarGroup(SidebarGroupLabel("G"), SidebarGroupContent(SidebarMenu(SidebarMenuItem(SidebarMenuButton("B"), SidebarMenuBadge("1"), SidebarMenuSub(SidebarMenuSubItem(SidebarMenuSubButton(html.HRef("#"), "S")))))))), SidebarSeparator(), SidebarFooter("F")), SidebarInset("Main")),
+		"Sidebar":        SidebarProvider(Sidebar(SidebarHeader(SidebarTrigger(), SidebarInput()), SidebarContent(SidebarGroup(SidebarGroupLabel("G"), SidebarGroupAction("+"), SidebarGroupContent(SidebarMenu(SidebarMenuItem(SidebarMenuButton("B"), SidebarMenuAction(true, "..."), SidebarMenuBadge("1"), SidebarMenuSub(SidebarMenuSubItem(SidebarMenuSubButton(html.HRef("#"), "S")))), SidebarMenuItem(SidebarMenuSkeleton(true)))))), SidebarSeparator(), SidebarFooter("F"), SidebarRail()), SidebarInset("Main")),
 	}
 	forbidden := []string{
 		"cn-",

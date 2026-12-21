@@ -47,3 +47,14 @@ func TestSwitchCallerTypeOverride(t *testing.T) {
 		t.Errorf("caller type/class should pass through: %s", out)
 	}
 }
+
+func TestSwitchSizeAttr(t *testing.T) {
+	def := render(t, Switch())
+	if !strings.Contains(def, `data-size="default"`) {
+		t.Errorf("default switch should emit data-size=default: %s", def)
+	}
+	sm := render(t, Switch(html.DataAttr("size", "sm")))
+	if !strings.Contains(sm, `data-size="sm"`) || !strings.Contains(sm, "data-[size=sm]:h-[14px]") {
+		t.Errorf("small switch should carry data-size=sm and sm classes: %s", sm)
+	}
+}

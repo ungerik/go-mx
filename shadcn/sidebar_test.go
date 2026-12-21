@@ -84,3 +84,43 @@ func TestSidebarMenuButtonLink(t *testing.T) {
 		t.Errorf("not a button: %s", button)
 	}
 }
+
+func TestSidebarNewVegaParts(t *testing.T) {
+	out := render(t, SidebarProvider(
+		Sidebar(
+			SidebarHeader(SidebarInput(html.Placeholder("Search..."))),
+			SidebarContent(
+				SidebarGroup(
+					SidebarGroupLabel("Projects"),
+					SidebarGroupAction(html.Attrib("aria-label", "Add"), "+"),
+					SidebarGroupContent(
+						SidebarMenu(
+							SidebarMenuItem(
+								SidebarMenuButton("Alpha"),
+								SidebarMenuAction(true, html.Attrib("aria-label", "More"), "..."),
+							),
+							SidebarMenuItem(SidebarMenuSkeleton(true)),
+						),
+					),
+				),
+			),
+			SidebarRail(),
+		),
+	))
+	for _, want := range []string{
+		`data-slot="sidebar-input"`,
+		`placeholder="Search..."`,
+		`data-slot="sidebar-group-action"`,
+		`data-slot="sidebar-menu-action"`,
+		"md:opacity-0",
+		`data-slot="sidebar-menu-skeleton"`,
+		`data-sidebar="menu-skeleton-icon"`,
+		`data-sidebar="menu-skeleton-text"`,
+		`data-slot="sidebar-rail"`,
+		`onclick="sidebarToggle()"`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in %s", want, out)
+		}
+	}
+}

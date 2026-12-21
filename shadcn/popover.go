@@ -194,6 +194,24 @@ func PopoverContent(popoverID string, side PopoverSide, attribsChildren ...any) 
 	return StyleSlot(e, "popover-content", popoverContentClasses)
 }
 
+// PopoverHeader groups a [PopoverTitle] and [PopoverDescription] at the top
+// of a [PopoverContent].
+func PopoverHeader(attribsChildren ...any) *mx.Element {
+	return StyleSlot(html.Div(attribsChildren...), "popover-header",
+		"flex flex-col gap-1 text-sm")
+}
+
+// PopoverTitle renders a popover's heading as an <h2>.
+func PopoverTitle(attribsChildren ...any) *mx.Element {
+	return StyleSlot(html.H2(attribsChildren...), "popover-title", "font-medium")
+}
+
+// PopoverDescription renders a popover's supporting description as a <p>.
+func PopoverDescription(attribsChildren ...any) *mx.Element {
+	return StyleSlot(html.P(attribsChildren...), "popover-description",
+		"text-muted-foreground")
+}
+
 // mergeStyle appends fragment to the element's style attribute. If no style
 // is present a new one is created; otherwise fragment is concatenated to the
 // existing value with a "; " separator. Mirrors how the other components

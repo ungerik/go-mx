@@ -7,10 +7,15 @@ import (
 
 // Card renders a shadcn/ui card container. Compose it with the card part
 // functions: [CardHeader], [CardTitle], [CardDescription], [CardAction],
-// [CardContent] and [CardFooter]. Class strings are reconstructed from
-// shadcn/ui's bases/base/ui/card.tsx + style-vega.css.
+// [CardContent] and [CardFooter]. Pass html.DataAttr("size", "sm") for the
+// compact card spacing; data-size defaults to "default". Class strings are
+// reconstructed from shadcn/ui's bases/base/ui/card.tsx + style-vega.css.
 func Card(attribsChildren ...any) *mx.Element {
-	return StyleSlot(html.Div(attribsChildren...), "card",
+	e := html.Div(attribsChildren...)
+	if e.AttribIndex("data-size") < 0 {
+		e.Attribs = append(e.Attribs, html.DataAttr("size", "default"))
+	}
+	return StyleSlot(e, "card",
 		"ring-foreground/10 bg-card text-card-foreground gap-(--card-spacing) overflow-hidden rounded-xl py-(--card-spacing) text-sm shadow-xs ring-1 [--card-spacing:--spacing(6)] has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(4)] *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl group/card flex flex-col")
 }
 
