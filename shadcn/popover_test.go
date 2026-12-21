@@ -224,4 +224,36 @@ func TestMergeStyleMultipleAndError(t *testing.T) {
 	if err := bad.Render(context.Background(), mx.NewCheckedWriter(&buf)); err == nil || !strings.Contains(err.Error(), "bad style") {
 		t.Errorf("expected deferred style error, got %v", err)
 	}
+
+	// Render-time context preservation: one element rendered under two contexts.
+	type colorKey struct{}
+	ctxStyle := ctxStyleAttrib{key: colorKey{}}
+	el := ProgressIndicator(40, ctxStyle)
+	renderCtx := func(color string) string {
+		var b strings.Builder
+		ctx := context.WithValue(context.Background(), colorKey{}, color)
+		if err := el.Render(ctx, mx.NewCheckedWriter(&b)); err != nil {
+			t.Fatalf("render failed: %v", err)
+		}
+		return b.String()
+	}
+	red := renderCtx("red")
+	blue := renderCtx("blue")
+	if !strings.Contains(red, "color: red") || !strings.Contains(red, "transform: translateX(-60%)") {
+		t.Errorf("expected red context style merged with transform: %s", red)
+	}
+	if !strings.Contains(blue, "color: blue") || !strings.Contains(blue, "transform: translateX(-60%)") {
+		t.Errorf("expected blue context style merged with transform: %s", blue)
+	}
+}
+
+type ctxStyleAttrib struct{ key any }
+
+func (ctxStyleAttrib) AttribName() string { return "style" }
+
+func (a ctxStyleAttrib) AttribValue(ctx context.Context) (string, error) {
+	if c, ok := ctx.Value(a.key).(string); ok {
+		return "color: " + c, nil
+	}
+	return "", nil
 }

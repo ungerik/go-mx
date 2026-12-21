@@ -1,10 +1,12 @@
 package shadcn
 
 import (
+	"context"
 	"math"
 	"strings"
 	"testing"
 
+	"unger.software/go-mx"
 	"unger.software/go-mx/html"
 )
 
@@ -139,5 +141,43 @@ func TestProgressExplicitTrackNotDuplicated(t *testing.T) {
 	}
 	if !strings.Contains(out, "h-3") {
 		t.Errorf("caller track class h-3 missing: %s", out)
+	}
+}
+
+// Value: protects=Progress bare ProgressIndicator keeping track height/clipping and conditional/deferred ProgressTrack not duplicating; fails_when=Progress(v, ProgressIndicator(v)) drops compact track classes, labeled bare indicator is unwrapped, or mx.If/ComponentFunc ProgressTrack renders two tracks; why_new=TestProgressExplicitTrackNotDuplicated only tested static ProgressTrack; seam=none; no_claim=visual layout in a browser
+func TestProgressDirectIndicatorAndConditionalTrack(t *testing.T) {
+	direct := render(t, Progress(60, ProgressIndicator(60, html.Class("bg-emerald-500"))))
+	for _, want := range []string{"bg-muted", "h-1.5", "overflow-hidden", "rounded-full", "bg-emerald-500"} {
+		if !strings.Contains(direct, want) {
+			t.Errorf("direct ProgressIndicator missing compact track class %q: %s", want, direct)
+		}
+	}
+	if n := strings.Count(direct, `data-slot="progress-indicator"`); n != 1 {
+		t.Errorf("expected 1 progress-indicator, got %d: %s", n, direct)
+	}
+
+	labeledDirect := render(t, Progress(60, ProgressLabel("Upload"), ProgressIndicator(60, html.Class("bg-emerald-500"))))
+	if n := strings.Count(labeledDirect, `data-slot="progress-track"`); n != 1 {
+		t.Errorf("labeled direct indicator should be wrapped in 1 progress-track, got %d: %s", n, labeledDirect)
+	}
+	if n := strings.Count(labeledDirect, `data-slot="progress-indicator"`); n != 1 || !strings.Contains(labeledDirect, "bg-emerald-500") {
+		t.Errorf("labeled direct indicator missing custom indicator: %s", labeledDirect)
+	}
+
+	condTrue := render(t, Progress(60, mx.If(true, ProgressTrack(ProgressIndicator(60)))))
+	if n := strings.Count(condTrue, `data-slot="progress-track"`); n != 1 {
+		t.Errorf("mx.If(true, ProgressTrack) should render 1 track, got %d: %s", n, condTrue)
+	}
+
+	condFalse := render(t, Progress(60, ProgressLabel("Upload"), mx.If(false, ProgressTrack(ProgressIndicator(60)))))
+	if n := strings.Count(condFalse, `data-slot="progress-track"`); n != 1 {
+		t.Errorf("mx.If(false, ProgressTrack) should fall back to 1 auto track, got %d: %s", n, condFalse)
+	}
+
+	deferred := render(t, Progress(60, mx.ComponentFunc(func(ctx context.Context, w mx.Writer) error {
+		return ProgressTrack(ProgressIndicator(60)).Render(ctx, w)
+	})))
+	if n := strings.Count(deferred, `data-slot="progress-track"`); n != 1 {
+		t.Errorf("deferred ComponentFunc ProgressTrack should render 1 track, got %d: %s", n, deferred)
 	}
 }

@@ -5,6 +5,7 @@ package shadcn
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"unger.software/go-mx"
 	"unger.software/go-mx/html"
@@ -224,14 +225,18 @@ func Tabs(id string, attribsChildren ...any) *mx.Element {
 	if e.AttribIndex("data-orientation") < 0 {
 		e.Attribs = append(e.Attribs, TabsHorizontal)
 	}
+	e = StyleSlot(e, "tabs", "group/tabs flex gap-2 data-[orientation=horizontal]:flex-col")
 	markVerticalTabsLists(e)
-	return StyleSlot(e, "tabs", "group/tabs flex gap-2 data-[orientation=horizontal]:flex-col")
+	return e
 }
 
-// markVerticalTabsLists gives every direct [TabsList] child of a vertical
-// [Tabs] aria-orientation="vertical" (unless the caller set one), so assistive
+// markVerticalTabsLists gives every [TabsList] child of a vertical [Tabs]
+// aria-orientation="vertical" (unless the caller set one), so assistive
 // technology announces the vertical tablist that the layout and the arrow-key
-// handling already follow.
+// handling already follow. It runs after [StyleSlot] so repeated orientation
+// attributes follow last-wins deduplication, and clones each modified element
+// (and enclosing mx.Components slices) so caller-owned components are never
+// mutated.
 func markVerticalTabsLists(tabs *mx.Element) {
 	i := tabs.AttribIndex("data-orientation")
 	if i < 0 {
@@ -241,21 +246,48 @@ func markVerticalTabsLists(tabs *mx.Element) {
 	if err != nil || o != string(TabsVertical) {
 		return
 	}
-	for _, c := range tabs.Children {
-		list, ok := c.(*mx.Element)
-		if !ok || list == nil || list.AttribIndex("aria-orientation") >= 0 {
-			continue
+	tabs.Children, _ = cloneVerticalTabsLists(tabs.Children)
+}
+
+func cloneVerticalTabsLists(children mx.Components) (mx.Components, bool) {
+	var out mx.Components
+	changed := false
+	for idx, c := range children {
+		switch v := c.(type) {
+		case *mx.Element:
+			if v == nil || v.AttribIndex("aria-orientation") >= 0 {
+				continue
+			}
+			j := v.AttribIndex("data-slot")
+			if j < 0 {
+				continue
+			}
+			slot, err := v.Attribs[j].AttribValue(context.Background())
+			if err != nil || slot != "tabs-list" {
+				continue
+			}
+			cloned := *v
+			cloned.Attribs = append(slices.Clone(v.Attribs), html.Attrib("aria-orientation", "vertical"))
+			if !changed {
+				out = slices.Clone(children)
+				changed = true
+			}
+			out[idx] = &cloned
+		case mx.Components:
+			next, subChanged := cloneVerticalTabsLists(v)
+			if subChanged {
+				if !changed {
+					out = slices.Clone(children)
+					changed = true
+				}
+				out[idx] = next
+			}
 		}
-		j := list.AttribIndex("data-slot")
-		if j < 0 {
-			continue
-		}
-		slot, err := list.Attribs[j].AttribValue(context.Background())
-		if err != nil || slot != "tabs-list" {
-			continue
-		}
-		list.Attribs = append(list.Attribs, html.Attrib("aria-orientation", "vertical"))
 	}
+	if !changed {
+		return children, false
+	}
+	return out, true
 }
 
 // tabsListBaseClasses are the variant-independent [TabsList] classes

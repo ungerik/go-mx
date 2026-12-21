@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"unger.software/go-mx"
 	"unger.software/go-mx/html"
 	"unger.software/go-mx/hx"
 )
@@ -124,4 +125,39 @@ func TestToggleGroupValidateIDPanics(t *testing.T) {
 			ToggleGroupItem(bad, "v", "", "")
 		}()
 	}
+}
+
+// Value: protects=toggleGroupClick single-mode exclusivity and multiple-mode independent toggling in a real browser; fails_when=btn.closest matches ToggleGroupItem itself instead of data-slot="toggle-group" so single-mode items fail to deselect siblings; why_new=existing ToggleGroup tests only checked rendered HTML and never clicked two items in Chrome; seam=none; no_claim=keyboard navigation or server-side hx-* submission
+func TestToggleGroupSingleAndMultipleInChrome(t *testing.T) {
+	body := mx.Components{
+		ToggleGroup(ToggleGroupSingle, ToggleOutline, ToggleSizeDefault, "dir",
+			ToggleGroupVertical, ToggleGroupSpacing(2),
+			ToggleGroupItem("dir", "top", ToggleOutline, ToggleSizeDefault, html.ID("s-top"), "Top"),
+			ToggleGroupItem("dir", "bottom", ToggleOutline, ToggleSizeDefault, html.ID("s-bot"), "Bottom"),
+		),
+		ToggleGroup(ToggleGroupMultiple, ToggleOutline, ToggleSizeDefault, "fmt",
+			ToggleGroupItem("fmt", "bold", ToggleOutline, ToggleSizeDefault, html.ID("m-bold"), "B"),
+			ToggleGroupItem("fmt", "italic", ToggleOutline, ToggleSizeDefault, html.ID("m-ital"), "I"),
+		),
+	}
+	const script = /*js*/ `
+var sTop=document.getElementById('s-top'), sBot=document.getElementById('s-bot');
+sTop.click();
+out.singleFirst=sTop.getAttribute('aria-pressed')+','+sBot.getAttribute('aria-pressed');
+sBot.click();
+out.singleSecond=sTop.getAttribute('aria-pressed')+','+sBot.getAttribute('aria-pressed');
+var mBold=document.getElementById('m-bold'), mItal=document.getElementById('m-ital');
+mBold.click();
+mItal.click();
+out.multiBoth=mBold.getAttribute('aria-pressed')+','+mItal.getAttribute('aria-pressed');
+mBold.click();
+out.multiToggleOff=mBold.getAttribute('aria-pressed')+','+mItal.getAttribute('aria-pressed');
+`
+	got := runInChrome(t, body, script, nil)
+	checkRecorded(t, got, map[string]any{
+		"singleFirst":    "true,false",
+		"singleSecond":   "false,true",
+		"multiBoth":      "true,true",
+		"multiToggleOff": "false,true",
+	})
 }

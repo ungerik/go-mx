@@ -3,7 +3,6 @@ package shadcn
 import (
 	"context"
 	"math"
-	"slices"
 	"strconv"
 
 	"unger.software/go-mx"
@@ -24,13 +23,13 @@ func clampPercent(value float64) float64 {
 // containing a [ProgressIndicator] sized via a CSS transform. value is the
 // percent filled, clamped to [0, 100]; pass 0 for an empty bar.
 //
-// With no children, Progress renders a single-element track directly (the
-// classic compact form). When children such as [ProgressLabel] or
-// [ProgressValue] are passed, Progress renders upstream's flex-wrap layout
-// with those children above a [ProgressTrack] holding the indicator; if the
-// caller already passed an explicit [ProgressTrack] or [ProgressIndicator]
-// child (e.g. to customize track height), Progress keeps it without appending
-// a duplicate track.
+// With no children (or with a single direct [ProgressIndicator] child),
+// Progress renders a compact single-element track directly. When other
+// children such as [ProgressLabel] or [ProgressValue] are passed, Progress
+// renders upstream's flex-wrap layout and appends a [ProgressTrack] holding
+// the indicator unless the rendered children already emit a [ProgressTrack] or
+// [ProgressIndicator] (including via [mx.If] or [mx.ComponentFunc]); a bare
+// [ProgressIndicator] alongside labels is wrapped in a [ProgressTrack].
 //
 // role, aria-valuemin/max/now default here and are overridable.
 func Progress(value float64, attribsChildren ...any) *mx.Element {
@@ -50,42 +49,62 @@ func Progress(value float64, attribsChildren ...any) *mx.Element {
 		e.Attribs = append(e.Attribs, html.Attrib("aria-valuenow", value))
 	}
 
-	if len(e.Children) > 0 {
-		if !hasChildSlot(e.Children, "progress-track", "progress-indicator") {
-			e.Children = append(e.Children, ProgressTrack(ProgressIndicator(value)))
-		}
-		return StyleSlot(e, "progress", "flex flex-wrap gap-3")
+	if len(e.Children) == 0 {
+		e.Children = append(e.Children, ProgressIndicator(value))
+		return StyleSlot(e, "progress", "bg-muted relative h-1.5 w-full overflow-hidden rounded-full")
 	}
-	e.Children = append(e.Children, ProgressIndicator(value))
-	return StyleSlot(e, "progress", "bg-muted relative h-1.5 w-full overflow-hidden rounded-full")
+	if len(e.Children) == 1 && elementSlot(e.Children[0]) == "progress-indicator" {
+		return StyleSlot(e, "progress", "bg-muted relative h-1.5 w-full overflow-hidden rounded-full")
+	}
+
+	children := make(mx.Components, len(e.Children))
+	for i, c := range e.Children {
+		if elementSlot(c) == "progress-indicator" {
+			children[i] = ProgressTrack(c)
+		} else {
+			children[i] = c
+		}
+	}
+	e.Children = mx.Components{mx.ComponentFunc(func(ctx context.Context, w mx.Writer) error {
+		sw := &slotSniffWriter{Writer: w}
+		if err := children.Render(ctx, sw); err != nil {
+			return err
+		}
+		if !sw.sawTrack {
+			return ProgressTrack(ProgressIndicator(value)).Render(ctx, w)
+		}
+		return nil
+	})}
+	return StyleSlot(e, "progress", "flex flex-wrap gap-3")
 }
 
-func hasChildSlot(children mx.Components, slots ...string) bool {
-	for _, c := range children {
-		switch v := c.(type) {
-		case *mx.Element:
-			if v == nil {
-				continue
-			}
-			for _, a := range v.Attribs {
-				if mx.IsNilAttrib(a) || a.AttribName() != "data-slot" {
-					continue
-				}
-				val, err := a.AttribValue(context.Background())
-				if err == nil && slices.Contains(slots, val) {
-					return true
-				}
-			}
-			if hasChildSlot(v.Children, slots...) {
-				return true
-			}
-		case mx.Components:
-			if hasChildSlot(v, slots...) {
-				return true
-			}
+func elementSlot(c mx.Component) string {
+	el, ok := c.(*mx.Element)
+	if !ok || el == nil {
+		return ""
+	}
+	for _, a := range el.Attribs {
+		if mx.IsNilAttrib(a) || a.AttribName() != "data-slot" {
+			continue
+		}
+		val, err := a.AttribValue(context.Background())
+		if err == nil {
+			return val
 		}
 	}
-	return false
+	return ""
+}
+
+type slotSniffWriter struct {
+	mx.Writer
+	sawTrack bool
+}
+
+func (s *slotSniffWriter) Attribute(name, value string) error {
+	if name == "data-slot" && (value == "progress-track" || value == "progress-indicator") {
+		s.sawTrack = true
+	}
+	return s.Writer.Attribute(name, value)
 }
 
 // ProgressTrack renders the muted track bar for a [ProgressIndicator].

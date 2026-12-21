@@ -219,34 +219,55 @@ func PopoverDescription(attribsChildren ...any) *mx.Element {
 		"text-muted-foreground")
 }
 
+// mergedStyleAttrib lazily combines one or more caller style attributes with a
+// component style fragment at render time, preserving the render context and
+// propagating any attribute error.
+type mergedStyleAttrib struct {
+	existing []mx.Attrib
+	fragment string
+}
+
+func (mergedStyleAttrib) AttribName() string { return "style" }
+
+func (m mergedStyleAttrib) AttribValue(ctx context.Context) (string, error) {
+	parts := make([]string, 0, len(m.existing)+1)
+	for _, a := range m.existing {
+		v, err := a.AttribValue(ctx)
+		if err != nil {
+			return "", err
+		}
+		if v = strings.TrimSpace(v); v != "" {
+			parts = append(parts, strings.TrimRight(v, "; "))
+		}
+	}
+	if m.fragment != "" {
+		parts = append(parts, m.fragment)
+	}
+	return strings.Join(parts, "; "), nil
+}
+
 // mergeStyle appends fragment to the element's style attribute. If no style
 // is present a new one is created; otherwise all existing style attributes
-// are combined in order with fragment using "; " separators into a single
-// style attribute (so multiple caller html.Style attributes never cause
-// StyleSlot's last-wins deduplication to drop the component's fragment). Any
-// AttribValue error is deferred on e.Err.
+// are combined lazily in order with fragment using "; " separators into a
+// single style attribute evaluated with the render context (so multiple caller
+// html.Style attributes never cause StyleSlot's last-wins deduplication to
+// drop the component's fragment, and context-dependent styles keep their ctx).
 func mergeStyle(e *mx.Element, fragment string) {
 	if fragment == "" {
 		return
 	}
-	var parts []string
+	var existing []mx.Attrib
 	kept := make([]mx.Attrib, 0, len(e.Attribs)+1)
 	for _, a := range e.Attribs {
 		if !mx.IsNilAttrib(a) && a.AttribName() == "style" {
-			v, err := a.AttribValue(context.Background())
-			if err != nil {
-				if e.Err == nil {
-					e.Err = err
-				}
-				return
-			}
-			if v = strings.TrimSpace(v); v != "" {
-				parts = append(parts, strings.TrimRight(v, "; "))
-			}
+			existing = append(existing, a)
 			continue
 		}
 		kept = append(kept, a)
 	}
-	parts = append(parts, fragment)
-	e.Attribs = append(kept, html.Style(strings.Join(parts, "; ")))
+	if len(existing) == 0 {
+		e.Attribs = append(kept, html.Style(fragment))
+		return
+	}
+	e.Attribs = append(kept, mergedStyleAttrib{existing: existing, fragment: fragment})
 }

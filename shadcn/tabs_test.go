@@ -585,3 +585,37 @@ func TestTabsVerticalAriaOrientation(t *testing.T) {
 		t.Errorf("a caller's aria-orientation must be kept: %s", own)
 	}
 }
+
+// Value: protects=Tabs last-wins orientation deduplication for aria-orientation and immutability of caller-shared TabsList and mx.Components; fails_when=markVerticalTabsLists reads first data-orientation before StyleSlot or mutates caller-owned TabsList/slice in place; why_new=TestTabsVerticalAriaOrientation only passed single orientation and fresh TabsList; seam=none; no_claim=concurrent goroutine race detector outside single-threaded reuse check
+func TestTabsDuplicateOrientationAndSharedList(t *testing.T) {
+	// Last-wins: TabsVertical overridden by TabsHorizontal must NOT stamp aria-orientation="vertical".
+	h := render(t, Tabs("h", TabsVertical, TabsHorizontal, TabsList(TabsTrigger("h", "a", true, "A"))))
+	if !strings.Contains(h, `data-orientation="horizontal"`) || strings.Contains(h, `aria-orientation="vertical"`) {
+		t.Errorf("last TabsHorizontal should win without vertical aria-orientation: %s", h)
+	}
+	// Last-wins: TabsHorizontal overridden by TabsVertical MUST stamp aria-orientation="vertical".
+	v := render(t, Tabs("v", TabsHorizontal, TabsVertical, TabsList(TabsTrigger("v", "a", true, "A"))))
+	if !strings.Contains(v, `data-orientation="vertical"`) || !strings.Contains(v, `aria-orientation="vertical"`) {
+		t.Errorf("last TabsVertical should stamp vertical aria-orientation: %s", v)
+	}
+	// Shared TabsList must not be mutated when passed to vertical Tabs then reused in horizontal Tabs.
+	shared := TabsList(TabsTrigger("s", "a", true, "A"))
+	vert := render(t, Tabs("s", TabsVertical, shared))
+	horiz := render(t, Tabs("s", shared))
+	if !strings.Contains(vert, `aria-orientation="vertical"`) {
+		t.Errorf("vertical Tabs with shared TabsList missing aria-orientation: %s", vert)
+	}
+	if strings.Contains(horiz, `aria-orientation="`) {
+		t.Errorf("reusing shared TabsList in horizontal Tabs leaked vertical aria-orientation: %s", horiz)
+	}
+	// TabsList inside mx.Components gets marked without mutating the caller's slice.
+	wrapped := mx.Components{TabsList(TabsTrigger("w", "a", true, "A"))}
+	vertWrapped := render(t, Tabs("w", TabsVertical, wrapped))
+	horizWrapped := render(t, Tabs("w", wrapped))
+	if !strings.Contains(vertWrapped, `aria-orientation="vertical"`) {
+		t.Errorf("vertical Tabs with wrapped TabsList missing aria-orientation: %s", vertWrapped)
+	}
+	if strings.Contains(horizWrapped, `aria-orientation="`) {
+		t.Errorf("wrapped TabsList slice was mutated by vertical Tabs: %s", horizWrapped)
+	}
+}

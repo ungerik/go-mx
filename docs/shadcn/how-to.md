@@ -296,7 +296,7 @@ of a client-side `toast(...)` call.
 ### Verification
 
 Trigger the handler: the toast appears in the bottom-right viewport with a
-green check icon (`ToastSuccess`), an `<a>` link for `ToastAction` (since
+check icon (`ToastSuccess`), an `<a>` link for `ToastAction` (since
 `html.HRef` was passed), and a close button whose `aria-label` comes from
 `Labels.DialogClose`. Clicking `ToastClose` removes the toast (or sends the
 `DELETE` request when `hx.Delete` is wired).
@@ -588,7 +588,7 @@ update.
 
    // Keep a darker modal backdrop on one dialog:
    shadcn.DialogContent("confirm",
-       html.Class("backdrop:bg-black/50 backdrop:backdrop-blur-none"),
+       html.Class("backdrop:bg-black/50 supports-backdrop-filter:backdrop:backdrop-blur-none"),
        /* … */
    )
    ```
