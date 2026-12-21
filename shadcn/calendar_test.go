@@ -360,7 +360,8 @@ func TestCalendarToday(t *testing.T) {
 
 	outside := render(t, CalendarWith(CalendarOptions{Today: time.Date(2026, time.July, 2, 0, 0, 0, 0, time.UTC)}, month, time.Time{}))
 	b := dayButton(t, outside, "2026-07-02")
-	if strings.Contains(b, "text-muted-foreground") || !strings.Contains(b, "text-foreground") {
+	// A class token, not a substring: the base classes carry hover:text-foreground.
+	if strings.Contains(b, "text-muted-foreground") || !regexp.MustCompile(`[\s"]text-foreground[\s"]`).MatchString(b) {
 		t.Errorf("today outside the month must use the foreground color, not the muted one: %s", b)
 	}
 	if strings.Contains(render(t, Calendar(month, time.Time{})), "aria-current") {

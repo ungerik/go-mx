@@ -566,3 +566,22 @@ func TestTabsOrientationAndLineVariant(t *testing.T) {
 		t.Errorf("last TabsListDefault should win: %s", reverted)
 	}
 }
+
+// TestTabsVerticalAriaOrientation checks that a vertical Tabs announces its
+// tablist as vertical, while a horizontal one and a caller's own
+// aria-orientation are left alone.
+func TestTabsVerticalAriaOrientation(t *testing.T) {
+	vertical := render(t, Tabs("v", TabsVertical, TabsList(TabsTrigger("v", "a", true, "A"))))
+	if !strings.Contains(vertical, `aria-orientation="vertical"`) {
+		t.Errorf("vertical Tabs must mark its TabsList aria-orientation=vertical: %s", vertical)
+	}
+	horizontal := render(t, Tabs("h", TabsList(TabsTrigger("h", "a", true, "A"))))
+	// The attribute form only: the inline script reads aria-orientation too.
+	if strings.Contains(horizontal, `aria-orientation="`) {
+		t.Errorf("horizontal Tabs must not set aria-orientation: %s", horizontal)
+	}
+	own := render(t, Tabs("o", TabsVertical, TabsList(html.Attrib("aria-orientation", "horizontal"), TabsTrigger("o", "a", true, "A"))))
+	if strings.Count(own, `aria-orientation="`) != 1 || !strings.Contains(own, `aria-orientation="horizontal"`) {
+		t.Errorf("a caller's aria-orientation must be kept: %s", own)
+	}
+}

@@ -224,7 +224,38 @@ func Tabs(id string, attribsChildren ...any) *mx.Element {
 	if e.AttribIndex("data-orientation") < 0 {
 		e.Attribs = append(e.Attribs, TabsHorizontal)
 	}
+	markVerticalTabsLists(e)
 	return StyleSlot(e, "tabs", "group/tabs flex gap-2 data-[orientation=horizontal]:flex-col")
+}
+
+// markVerticalTabsLists gives every direct [TabsList] child of a vertical
+// [Tabs] aria-orientation="vertical" (unless the caller set one), so assistive
+// technology announces the vertical tablist that the layout and the arrow-key
+// handling already follow.
+func markVerticalTabsLists(tabs *mx.Element) {
+	i := tabs.AttribIndex("data-orientation")
+	if i < 0 {
+		return
+	}
+	o, err := tabs.Attribs[i].AttribValue(context.Background())
+	if err != nil || o != string(TabsVertical) {
+		return
+	}
+	for _, c := range tabs.Children {
+		list, ok := c.(*mx.Element)
+		if !ok || list == nil || list.AttribIndex("aria-orientation") >= 0 {
+			continue
+		}
+		j := list.AttribIndex("data-slot")
+		if j < 0 {
+			continue
+		}
+		slot, err := list.Attribs[j].AttribValue(context.Background())
+		if err != nil || slot != "tabs-list" {
+			continue
+		}
+		list.Attribs = append(list.Attribs, html.Attrib("aria-orientation", "vertical"))
+	}
 }
 
 // tabsListBaseClasses are the variant-independent [TabsList] classes
@@ -254,7 +285,8 @@ func TabsList(attribsChildren ...any) *mx.Element {
 			continue
 		}
 		foundVariant = true
-		if v, err := a.AttribValue(context.Background()); err == nil && v != "" {
+		v, err := a.AttribValue(context.Background())
+		if err == nil && v != "" {
 			variant = v
 		}
 		break

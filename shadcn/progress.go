@@ -68,10 +68,12 @@ func hasChildSlot(children mx.Components, slots ...string) bool {
 				continue
 			}
 			for _, a := range v.Attribs {
-				if !mx.IsNilAttrib(a) && a.AttribName() == "data-slot" {
-					if val, err := a.AttribValue(context.Background()); err == nil && slices.Contains(slots, val) {
-						return true
-					}
+				if mx.IsNilAttrib(a) || a.AttribName() != "data-slot" {
+					continue
+				}
+				val, err := a.AttribValue(context.Background())
+				if err == nil && slices.Contains(slots, val) {
+					return true
 				}
 			}
 			if hasChildSlot(v.Children, slots...) {

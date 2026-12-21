@@ -190,10 +190,13 @@ func ToggleGroup(groupType ToggleGroupType, variant ToggleVariant, size ToggleSi
 			continue
 		}
 		foundSpacing = true
-		if v, err := a.AttribValue(context.Background()); err == nil {
-			if n, err := strconv.Atoi(v); err == nil && n > 0 {
-				spacing = n
-			}
+		v, err := a.AttribValue(context.Background())
+		if err != nil {
+			break
+		}
+		n, err := strconv.Atoi(v)
+		if err == nil && n > 0 {
+			spacing = n
 		}
 		break
 	}

@@ -18,7 +18,10 @@ const menubarClasses = "flex h-9 items-center gap-1 rounded-md border p-1 shadow
 
 // menubarTriggerClasses is shadcn/ui's MenubarTrigger class set
 // (bases/base/ui/menubar.tsx + style-vega.css).
-const menubarTriggerClasses = "hover:bg-muted aria-expanded:bg-muted flex items-center rounded-sm px-2 py-1 text-sm font-medium outline-hidden select-none"
+// focus:bg-muted keeps a visible keyboard focus state: the trigger is
+// outline-hidden, and upstream's Base UI highlight state has no equivalent on
+// a plain <button>.
+const menubarTriggerClasses = "hover:bg-muted focus:bg-muted aria-expanded:bg-muted flex items-center rounded-sm px-2 py-1 text-sm font-medium outline-hidden select-none"
 
 // Menubar renders a coordinated row of menus as a <div role="menubar">. Place
 // [MenubarMenu]s inside it. The menubarHover script is appended once so
