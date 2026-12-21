@@ -215,7 +215,7 @@ func TestCalendarStaticDaysAreText(t *testing.T) {
 	if b := dayButton(t, out, "2026-06-10"); !strings.Contains(b, `aria-current="date"`) || !strings.Contains(b, ">Today, 2026-06-10<") {
 		t.Errorf("today: %s", b)
 	}
-	if strings.Contains(out, "hover:bg-accent hover:text-accent-foreground focus-visible") {
+	if strings.Contains(out, "hover:bg-muted hover:text-foreground focus-visible") {
 		t.Errorf("text has no hover or focus look: %s", out)
 	}
 }
@@ -354,14 +354,14 @@ func TestCalendarToday(t *testing.T) {
 	if c := strings.Count(out, `aria-current="date"`); c != 1 {
 		t.Fatalf("want one day marked as today, got %d", c)
 	}
-	if b := dayButton(t, out, "2026-06-10"); !strings.Contains(b, `aria-current="date"`) || !strings.Contains(b, "bg-accent text-accent-foreground") {
-		t.Errorf("today lacks aria-current or the accent classes: %s", b)
+	if b := dayButton(t, out, "2026-06-10"); !strings.Contains(b, `aria-current="date"`) || !strings.Contains(b, "bg-muted text-foreground") {
+		t.Errorf("today lacks aria-current or the muted classes: %s", b)
 	}
 
 	outside := render(t, CalendarWith(CalendarOptions{Today: time.Date(2026, time.July, 2, 0, 0, 0, 0, time.UTC)}, month, time.Time{}))
 	b := dayButton(t, outside, "2026-07-02")
-	if strings.Contains(b, "text-muted-foreground") || !strings.Contains(b, "text-accent-foreground") {
-		t.Errorf("today outside the month must use the accent color, not the muted one: %s", b)
+	if strings.Contains(b, "text-muted-foreground") || !strings.Contains(b, "text-foreground") {
+		t.Errorf("today outside the month must use the foreground color, not the muted one: %s", b)
 	}
 	if strings.Contains(render(t, Calendar(month, time.Time{})), "aria-current") {
 		t.Errorf("a zero Today must mark no day")

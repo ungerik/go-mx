@@ -42,7 +42,7 @@ func SidebarProvider(attribsChildren ...any) *mx.Element {
 	if e.AttribIndex("style") < 0 {
 		e.Attribs = append(e.Attribs, html.Style("--sidebar-width: "+sidebarWidth+"; --sidebar-width-icon: "+sidebarWidthIcon))
 	}
-	return StyleSlot(e, "sidebar-wrapper", "group/sidebar-wrapper flex min-h-svh w-full")
+	return StyleSlot(e, "sidebar-wrapper", "group/sidebar-wrapper flex min-h-svh w-full has-data-[variant=inset]:bg-sidebar")
 }
 
 // Sidebar is the collapsible sidebar column.
@@ -67,7 +67,7 @@ func SidebarTrigger(attribsChildren ...any) *mx.Element {
 	if len(e.Children) == 0 {
 		e.Children = mx.Components{iconPanelLeft()}
 	}
-	return StyleSlot(e, "sidebar-trigger", ButtonClasses(ButtonGhost, SizeIcon)+" size-7")
+	return StyleSlot(e, "sidebar-trigger", ButtonClasses(ButtonGhost, SizeIconSM))
 }
 
 // SidebarInset is the main content area beside the sidebar.
@@ -109,7 +109,7 @@ func SidebarGroup(attribsChildren ...any) *mx.Element {
 // SidebarGroupLabel labels a [SidebarGroup]; it fades out when collapsed.
 func SidebarGroupLabel(attribsChildren ...any) *mx.Element {
 	return StyleSlot(html.Div(attribsChildren...), "sidebar-group-label",
-		"text-sidebar-foreground/70 flex h-8 shrink-0 items-center rounded-md px-2 text-xs font-medium transition-opacity group-data-[state=collapsed]/sidebar-wrapper:opacity-0")
+		"text-sidebar-foreground/70 ring-sidebar-ring flex h-8 shrink-0 items-center rounded-md px-2 text-xs font-medium outline-hidden transition-[margin,opacity] duration-200 ease-linear focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0 group-data-[state=collapsed]/sidebar-wrapper:opacity-0")
 }
 
 // SidebarGroupContent wraps a group's menu.
@@ -139,29 +139,29 @@ func SidebarMenuButton(attribsChildren ...any) *mx.Element {
 		e.Attribs = append(e.Attribs, html.Type("button"))
 	}
 	return StyleSlot(e, "sidebar-menu-button",
-		"flex w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm outline-hidden transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-[active=true]:bg-sidebar-accent data-[active=true]:font-medium [&>svg]:size-4 [&>svg]:shrink-0 group-data-[state=collapsed]/sidebar-wrapper:justify-center group-data-[state=collapsed]/sidebar-wrapper:[&>span]:hidden")
+		"peer/menu-button group/menu-button ring-sidebar-ring flex h-8 w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm outline-hidden transition-[width,height,padding] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-accent-foreground data-[active=true]:font-medium [&>span:last-child]:truncate [&_svg]:size-4 [&_svg]:shrink-0 group-data-[state=collapsed]/sidebar-wrapper:justify-center group-data-[state=collapsed]/sidebar-wrapper:[&>span]:hidden")
 }
 
 // SidebarMenuBadge is a count/indicator pinned to the right of a menu item.
 func SidebarMenuBadge(attribsChildren ...any) *mx.Element {
 	return StyleSlot(html.Span(attribsChildren...), "sidebar-menu-badge",
-		"text-sidebar-foreground pointer-events-none absolute top-1.5 right-1 flex h-5 min-w-5 items-center justify-center rounded-md px-1 text-xs font-medium tabular-nums select-none group-data-[state=collapsed]/sidebar-wrapper:hidden")
+		"text-sidebar-foreground peer-hover/menu-button:text-sidebar-accent-foreground peer-data-[active=true]/menu-button:text-sidebar-accent-foreground pointer-events-none absolute top-1.5 right-1 flex h-5 min-w-5 items-center justify-center rounded-md px-1 text-xs font-medium tabular-nums select-none group-data-[state=collapsed]/sidebar-wrapper:hidden")
 }
 
 // SidebarMenuSub is the nested <ul> of sub-items; hidden when collapsed.
 func SidebarMenuSub(attribsChildren ...any) *mx.Element {
 	return StyleSlot(html.Element("ul", attribsChildren...), "sidebar-menu-sub",
-		"border-sidebar-border mx-3.5 flex min-w-0 flex-col gap-1 border-l px-2.5 py-0.5 group-data-[state=collapsed]/sidebar-wrapper:hidden")
+		"border-sidebar-border mx-3.5 flex min-w-0 translate-x-px flex-col gap-1 border-l px-2.5 py-0.5 group-data-[state=collapsed]/sidebar-wrapper:hidden")
 }
 
 // SidebarMenuSubItem is one <li> in a [SidebarMenuSub].
 func SidebarMenuSubItem(attribsChildren ...any) *mx.Element {
-	return StyleSlot(html.Element("li", attribsChildren...), "sidebar-menu-sub-item", "relative")
+	return StyleSlot(html.Element("li", attribsChildren...), "sidebar-menu-sub-item", "group/menu-sub-item relative")
 }
 
 // SidebarMenuSubButton is a sub-item link. Mark the active one with
 // html.DataAttr("active", "true").
 func SidebarMenuSubButton(attribsChildren ...any) *mx.Element {
 	return StyleSlot(html.A(attribsChildren...), "sidebar-menu-sub-button",
-		"text-sidebar-foreground flex h-7 min-w-0 items-center gap-2 overflow-hidden rounded-md px-2 text-sm hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-[active=true]:bg-sidebar-accent data-[active=true]:font-medium [&>svg]:size-4 [&>svg]:shrink-0")
+		"text-sidebar-foreground ring-sidebar-ring flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-md px-2 text-sm outline-hidden hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-accent-foreground data-[active=true]:font-medium [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-sidebar-accent-foreground")
 }

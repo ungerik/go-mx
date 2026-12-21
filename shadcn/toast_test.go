@@ -12,6 +12,8 @@ func TestToaster(t *testing.T) {
 		"fixed",
 		"z-[100]",
 		"pointer-events-none",
+		"bg-popover",
+		"rounded-2xl",
 		"window.toast",
 		"<script>",
 	} {

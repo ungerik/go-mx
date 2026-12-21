@@ -149,3 +149,84 @@ func TestFinish(t *testing.T) {
 		}
 	})
 }
+
+// TestNoLibraryOnlySelectorsOrCNTokens renders every vega-ported component and
+// guards that no unresolved cn-* style token and no Base UI / Radix-only
+// data-attribute selector leaked into emitted class strings.
+func TestNoLibraryOnlySelectorsOrCNTokens(t *testing.T) {
+	month := time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC)
+	sel := time.Date(2026, time.January, 15, 0, 0, 0, 0, time.UTC)
+	samples := map[string]mx.Component{
+		"Button":         mx.Components{Button(ButtonDefault, SizeDefault, "a"), Button(ButtonDestructive, SizeSM, "b"), Button(ButtonOutline, SizeXS, "c"), Button(ButtonSecondary, SizeLG, "d"), Button(ButtonGhost, SizeIcon, "e"), Button(ButtonLink, SizeIconSM, "f")},
+		"Badge":          mx.Components{Badge(BadgeDefault, "a"), Badge(BadgeSecondary, "b"), Badge(BadgeDestructive, "c"), Badge(BadgeOutline, "d")},
+		"Alert":          Alert(AlertDestructive, AlertTitle("t"), AlertDescription("d")),
+		"Card":           Card(CardHeader(CardTitle("t"), CardDescription("d"), CardAction("a")), CardContent("c"), CardFooter("f")),
+		"Separator":      mx.Components{Separator(SeparatorHorizontal), Separator(SeparatorVertical)},
+		"Skeleton":       Skeleton(),
+		"Avatar":         Avatar(AvatarImage(html.Src("/a.png")), AvatarFallback("A")),
+		"Breadcrumb":     Breadcrumb(BreadcrumbList(BreadcrumbItem(BreadcrumbLink(html.HRef("/"), "H")), BreadcrumbSeparator(), BreadcrumbItem(BreadcrumbEllipsis()), BreadcrumbItem(BreadcrumbPage("P")))),
+		"Pagination":     Pagination(PaginationContent(PaginationItem(PaginationPrevious()), PaginationItem(PaginationLink(true, "", "1")), PaginationItem(PaginationEllipsis()), PaginationItem(PaginationNext()))),
+		"Table":          Table(TableCaption("c"), TableHeader(TableRow(TableHead("h"))), TableBody(TableRow(TableCell("v"))), TableFooter(TableRow(TableCell("f")))),
+		"Label":          Label("L"),
+		"Input":          Input(),
+		"Textarea":       Textarea(),
+		"Checkbox":       Checkbox(),
+		"Switch":         Switch(),
+		"RadioGroup":     RadioGroup("rg", RadioGroupItem("rg", "a")),
+		"Select":         Select(SelectGroup("g", SelectOption("a", "A"))),
+		"Slider":         mx.Components{Slider(0, 100, 1, []float64{50}, "s1"), Slider(0, 100, 1, []float64{20, 80}, "s2")},
+		"InputOTP":       mx.Components{InputOTP("otp", "code", 4), InputOTPSeparator()},
+		"Progress":       Progress(50),
+		"Toggle":         mx.Components{Toggle(ToggleDefault, ToggleSizeDefault, "a"), Toggle(ToggleOutline, ToggleSizeSM, "b")},
+		"ToggleGroup":    ToggleGroup(ToggleGroupSingle, ToggleOutline, ToggleSizeDefault, "tg", ToggleGroupItem("tg", "a", ToggleOutline, ToggleSizeDefault, "A")),
+		"Collapsible":    Collapsible(CollapsibleTrigger("T"), CollapsibleContent("C")),
+		"Accordion":      Accordion(AccordionItem("acc", AccordionTrigger("Q"), AccordionContent("A"))),
+		"Tabs":           Tabs("tabs", TabsList(TabsTrigger("tabs", "a", true, "A")), TabsContent("tabs", "a", true, "Body")),
+		"ScrollArea":     ScrollArea("content"),
+		"Carousel":       Carousel(CarouselContent(CarouselItem("1")), CarouselPrevious(), CarouselNext()),
+		"Resizable":      ResizablePanelGroup(ResizeHorizontal, ResizablePanel("A"), ResizableHandle(), ResizablePanel("B")),
+		"AlertDialog":    AlertDialog(AlertDialogTrigger("ad", "Open"), AlertDialogContent("ad", AlertDialogHeader(AlertDialogMedia(), AlertDialogTitle("T"), AlertDialogDescription("D")), AlertDialogFooter(AlertDialogCancel("C"), AlertDialogAction("OK")))),
+		"Dialog":         Dialog(DialogTrigger("dlg", "Open"), DialogContent("dlg", DialogHeader(DialogTitle("T"), DialogDescription("D")), DialogFooter(DialogClose("C")))),
+		"Sheet":          Sheet(SheetTrigger("sh", "Open"), SheetContent("sh", SheetRight, SheetHeader(SheetTitle("T"), SheetDescription("D")), SheetFooter(SheetClose("C")))),
+		"Drawer":         Drawer(DrawerTrigger("dr", "Open"), DrawerContent("dr", DrawerHeader(DrawerTitle("T"), DrawerDescription("D")), DrawerFooter(DrawerClose("C")))),
+		"Popover":        Popover(PopoverTrigger("pop", "Open"), PopoverContent("pop", PopoverBottom, "Body")),
+		"Tooltip":        Tooltip(TooltipTrigger("tt", "Hover"), TooltipContent("tt", PopoverTop, "Tip")),
+		"HoverCard":      HoverCard(HoverCardTrigger("hc", 0, 0, "Hover"), HoverCardContent("hc", PopoverBottom, 0, 0, "Card")),
+		"DropdownMenu":   DropdownMenu(DropdownMenuTrigger("dm", "M"), DropdownMenuContent("dm", PopoverBottom, DropdownMenuLabel("L"), DropdownMenuItem("I", DropdownMenuShortcut("⌘K")), DropdownMenuCheckboxItem(true, "C"), DropdownMenuRadioGroup("r", DropdownMenuRadioItem("r", "1", true, "R")), DropdownMenuSeparator(), DropdownMenuSub(DropdownMenuSubTrigger("dms", "S"), DropdownMenuSubContent("dms", DropdownMenuItem("SI"))))),
+		"ContextMenu":    ContextMenu(ContextMenuTrigger("cm", "T"), ContextMenuContent("cm", ContextMenuLabel("L"), ContextMenuItem("I", ContextMenuShortcut("⌘C")), ContextMenuCheckboxItem(true, "C"), ContextMenuRadioGroup("cr", ContextMenuRadioItem("cr", "1", true, "R")), ContextMenuSeparator(), ContextMenuSub(ContextMenuSubTrigger("cms", "S"), ContextMenuSubContent("cms", ContextMenuItem("SI"))))),
+		"Menubar":        Menubar(MenubarMenu(MenubarTrigger("mb", "File"), MenubarContent("mb", PopoverBottom, MenubarLabel("L"), MenubarItem("I", MenubarShortcut("⌘N")), MenubarCheckboxItem(true, "C"), MenubarRadioGroup("mr", MenubarRadioItem("mr", "1", true, "R")), MenubarSeparator(), MenubarSub(MenubarSubTrigger("mbs", "S"), MenubarSubContent("mbs", MenubarItem("SI")))))),
+		"NavigationMenu": NavigationMenu(NavigationMenuList(NavigationMenuItem(NavigationMenuTrigger("nm", "Nav"), NavigationMenuContent("nm", PopoverBottom, NavigationMenuLink(true, html.HRef("/"), "Home"))))),
+		"Command":        Command(CommandInput(), CommandList(CommandEmpty("None"), CommandGroup("G", CommandItem("Item", CommandShortcut("⌘I"))), CommandSeparator())),
+		"Calendar":       CalendarWith(CalendarOptions{Name: "d", Mode: CalendarRange, Today: sel, CaptionLayout: CalendarCaptionDropdown}, month, sel),
+		"Toaster":        Toaster(),
+		"Sidebar":        SidebarProvider(Sidebar(SidebarHeader(SidebarTrigger()), SidebarContent(SidebarGroup(SidebarGroupLabel("G"), SidebarGroupContent(SidebarMenu(SidebarMenuItem(SidebarMenuButton("B"), SidebarMenuBadge("1"), SidebarMenuSub(SidebarMenuSubItem(SidebarMenuSubButton(html.HRef("#"), "S")))))))), SidebarSeparator(), SidebarFooter("F")), SidebarInset("Main")),
+	}
+	forbidden := []string{
+		"cn-",
+		"data-open:",
+		"data-closed:",
+		"data-checked:",
+		"data-unchecked:",
+		"data-highlighted:",
+		"data-active:",
+		"data-popup-open:",
+		"data-starting-style:",
+		"data-ending-style:",
+		"data-horizontal:",
+		"data-vertical:",
+		"data-selected:",
+		"data-[state=open]",
+		"data-[state=closed]",
+		"data-[state=checked]",
+		"data-[state=on]",
+		"data-[state=active]",
+	}
+	for name, comp := range samples {
+		out := render(t, comp)
+		for _, bad := range forbidden {
+			if strings.Contains(out, bad) {
+				t.Errorf("%s emitted forbidden token %q: %s", name, bad, out)
+			}
+		}
+	}
+}
