@@ -71,7 +71,7 @@ const commandScript = /*js*/ `if(!window.commandFilter){(function(){` +
 // Command is the filterable command palette container. Class strings are
 // reconstructed from shadcn/ui's bases/base/ui/command.tsx + style-vega.css.
 func Command(attribsChildren ...any) *mx.Element {
-	e := html.Div(append(attribsChildren, html.ScriptJS(commandScript))...)
+	e := html.Div(append(slices.Clip(attribsChildren), html.ScriptJS(commandScript))...)
 	return StyleSlot(e, "command",
 		"bg-popover text-popover-foreground rounded-xl! p-1 flex size-full flex-col overflow-hidden")
 }

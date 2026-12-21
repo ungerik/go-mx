@@ -5,6 +5,7 @@ package shadcn
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"unger.software/go-mx"
 	"unger.software/go-mx/html"
@@ -111,7 +112,7 @@ func Avatar(attribsChildren ...any) *mx.Element {
 // native replacement for Base UI's mount/unmount. Pass your own onerror
 // attribute to override the default.
 func AvatarImage(attribs ...mx.Attrib) *mx.Element {
-	e := html.VoidElement("img", attribs...)
+	e := html.VoidElement("img", slices.Clip(attribs)...)
 	if e.AttribIndex("onerror") < 0 {
 		e.Attribs = append(e.Attribs, html.OnError("this.style.display='none'"))
 	}

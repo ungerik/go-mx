@@ -146,3 +146,49 @@ func TestToastCloseTypedNilAttribDefersError(t *testing.T) {
 		t.Error("expected Render error for typed-nil mx.Attrib")
 	}
 }
+
+// Value: protects=ToastAction and ToastClose remaining visible and clickable inside a narrow Toast when ToastTitle/ToastDescription contain long unbroken text; fails_when=ToastContent text children retain automatic min-content width and push action/close outside overflow-hidden bounds; why_new=unit tests never measured flex layout geometry with long unbroken strings in a narrow viewport; seam=none; no_claim=full Tailwind utility compilation beyond the flex/min-w-0/shrink-0/overflow/wrap rules
+func TestToastLongUnbrokenTextKeepsCloseVisibleInChrome(t *testing.T) {
+	longName := strings.Repeat("verylongunbrokenfilename", 6) + ".tar.gz"
+	body := mx.Components{
+		html.Element("style", html.Raw(`
+			.w-full { width: 100%; }
+			.flex { display: flex; }
+			.grid { display: grid; }
+			.items-center { align-items: center; }
+			.gap-3 { gap: 12px; }
+			.overflow-hidden { overflow: hidden; }
+			.p-4 { padding: 16px; }
+			.shrink-0 { flex-shrink: 0; }
+			.min-w-0, .\[\&\>\*\]\:min-w-0 > * { min-width: 0; }
+			.break-words { overflow-wrap: break-word; }
+		`)),
+		html.Div(html.Style("width: 280px"),
+			Toast(html.ID("t-card"),
+				ToastContent(
+					html.Div(html.Class("grid"),
+						ToastTitle(longName),
+						ToastDescription("https://example.com/"+longName),
+					),
+					ToastAction(html.ID("t-act"), "Undo"),
+					ToastClose(html.ID("t-close")),
+				),
+			),
+		),
+	}
+	const script = /*js*/ `
+var card=document.getElementById('t-card').getBoundingClientRect();
+var act=document.getElementById('t-act').getBoundingClientRect();
+var cls=document.getElementById('t-close').getBoundingClientRect();
+out.actionInBounds=act.width>0 && act.right<=card.right+0.5;
+out.closeInBounds=cls.width>0 && cls.right<=card.right+0.5;
+document.getElementById('t-close').click();
+out.dismissed=document.getElementById('t-card')===null;
+`
+	got := runInChrome(t, body, script, nil)
+	checkRecorded(t, got, map[string]any{
+		"actionInBounds": true,
+		"closeInBounds":  true,
+		"dismissed":      true,
+	})
+}

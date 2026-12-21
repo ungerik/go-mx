@@ -76,14 +76,19 @@ func elementSlot(c mx.Component) string {
 	if !ok || el == nil {
 		return ""
 	}
-	for _, a := range el.Attribs {
+	for i := len(el.Attribs) - 1; i >= 0; i-- {
+		a := el.Attribs[i]
 		if mx.IsNilAttrib(a) || a.AttribName() != "data-slot" {
 			continue
 		}
-		val, err := a.AttribValue(context.Background())
-		if err == nil {
-			return val
+		switch s := a.(type) {
+		case mx.Attribute, mx.ConstAttrib:
+			val, err := s.AttribValue(context.Background())
+			if err == nil {
+				return val
+			}
 		}
+		return ""
 	}
 	return ""
 }

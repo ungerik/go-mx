@@ -544,7 +544,7 @@ func TestTabsOrientationAndLineVariant(t *testing.T) {
 	for _, want := range []string{
 		`data-orientation="vertical"`,
 		`data-variant="line"`,
-		"group-data-[orientation=vertical]/tabs:flex-col",
+		"aria-[orientation=vertical]:flex-col",
 		"bg-transparent",
 		"rounded-none",
 		"group-data-[variant=line]/tabs-list:aria-selected:after:opacity-100",
@@ -631,26 +631,50 @@ func TestTabsExplicitListOrientationAndContextReuse(t *testing.T) {
 		t.Errorf("explicit horizontal TabsList inside vertical Tabs must not receive aria-orientation=vertical: %s", mixed)
 	}
 
-	// Verify in Chrome that ArrowRight (not ArrowDown) drives TabsList(TabsHorizontal) inside vertical Tabs.
-	body := Tabs("mx-h", TabsVertical,
-		TabsList(TabsHorizontal,
-			TabsTrigger("mx-h", "a", true, "A"),
-			TabsTrigger("mx-h", "b", false, "B"),
+	// Verify in Chrome that ArrowRight (not ArrowDown) drives TabsList(TabsHorizontal)
+	// inside vertical Tabs, AND that computed flex-direction stays row on both an
+	// explicit horizontal list and a nested horizontal Tabs inside a vertical Tabs.
+	body := mx.Components{
+		html.Element("style", html.Raw(`
+			.inline-flex { display: inline-flex; }
+			.flex-row { flex-direction: row; }
+			.aria-\[orientation\=vertical\]\:flex-col[aria-orientation="vertical"] { flex-direction: column; }
+			.data-\[orientation\=vertical\]\:flex-col[data-orientation="vertical"] { flex-direction: column; }
+		`)),
+		Tabs("mx-v", TabsVertical,
+			TabsList(html.ID("list-vert"), TabsTrigger("mx-v", "v1", true, "V1")),
+			TabsContent("mx-v", "v1", true,
+				Tabs("mx-inner",
+					TabsList(html.ID("list-inner-horiz"), TabsTrigger("mx-inner", "i1", true, "I1")),
+				),
+			),
 		),
-		TabsContent("mx-h", "a", true, "Panel A"),
-		TabsContent("mx-h", "b", false, "Panel B"),
-	)
+		Tabs("mx-h", TabsVertical,
+			TabsList(html.ID("list-override-horiz"), TabsHorizontal,
+				TabsTrigger("mx-h", "a", true, "A"),
+				TabsTrigger("mx-h", "b", false, "B"),
+			),
+			TabsContent("mx-h", "a", true, "Panel A"),
+			TabsContent("mx-h", "b", false, "Panel B"),
+		),
+	}
 	const script = /*js*/ `
 var a=document.getElementById('mx-h-tab-a');
 a.focus();
 var send=function(el,k){var e=new KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true});el.dispatchEvent(e);return e.defaultPrevented;};
 out.downIgnored=!send(document.activeElement,'ArrowDown')&&document.activeElement.id==='mx-h-tab-a';
 out.rightMoves=send(document.activeElement,'ArrowRight')&&document.activeElement.id==='mx-h-tab-b';
+out.vertDir=getComputedStyle(document.getElementById('list-vert')).flexDirection;
+out.overrideHorizDir=getComputedStyle(document.getElementById('list-override-horiz')).flexDirection;
+out.nestedHorizDir=getComputedStyle(document.getElementById('list-inner-horiz')).flexDirection;
 `
 	got := runInChrome(t, body, script, nil)
 	checkRecorded(t, got, map[string]any{
-		"downIgnored": true,
-		"rightMoves":  true,
+		"downIgnored":      true,
+		"rightMoves":       true,
+		"vertDir":          "column",
+		"overrideHorizDir": "row",
+		"nestedHorizDir":   "row",
 	})
 
 	// mx.If and layout wrapper div propagate vertical aria-orientation; nested horizontal Tabs does not inherit it.

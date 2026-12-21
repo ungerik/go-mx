@@ -71,7 +71,7 @@ func (s SeparatorOrientation) String() string {
 // separator.tsx, with Base UI's data-horizontal:/data-vertical: rewritten to
 // data-[orientation=…]: against the data-orientation attribute that
 // [Separator] always emits).
-const separatorClasses = "bg-border shrink-0 data-[orientation=horizontal]:h-px data-[orientation=horizontal]:w-full data-[orientation=vertical]:w-px data-[orientation=vertical]:self-stretch"
+const separatorClasses = "bg-border shrink-0 data-[orientation=horizontal]:h-px data-[orientation=horizontal]:w-full data-[orientation=vertical]:w-px data-[orientation=vertical]:min-h-full data-[orientation=vertical]:self-stretch"
 
 // Separator renders a shadcn/ui separator as a <div role="separator">.
 // orientation may be "" for the default (horizontal). A data-orientation

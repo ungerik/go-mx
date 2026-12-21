@@ -1,6 +1,8 @@
 package shadcn
 
 import (
+	"slices"
+
 	"unger.software/go-mx"
 	"unger.software/go-mx/html"
 )
@@ -150,7 +152,7 @@ func (f menuFamily) content(popoverID string, side PopoverSide, anchored, submen
 	if err := validateID(popoverID); err != nil {
 		return mx.NewErrElement(err)
 	}
-	e := html.Div(append(attribsChildren, html.ScriptJS(menuScript))...)
+	e := html.Div(append(slices.Clip(attribsChildren), html.ScriptJS(menuScript))...)
 	if e.AttribIndex("id") < 0 {
 		e.Attribs = append(e.Attribs, html.ID(popoverID))
 	}

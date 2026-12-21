@@ -115,7 +115,7 @@ func BadgeClasses(variant BadgeVariant) string {
 }
 
 // Badge renders a shadcn/ui badge as a <span>. variant may be "" for the
-// default. To render a badge as a link, nest it in an <a> — the [a&]: variant
+// default. To render a badge as a link, nest it in an <a> — the [a]: variant
 // classes target exactly that case.
 func Badge(variant BadgeVariant, attribsChildren ...any) *mx.Element {
 	return StyleSlot(html.Span(attribsChildren...), "badge", BadgeClasses(variant))

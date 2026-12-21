@@ -208,15 +208,26 @@ func TestSidebarMultipleProvidersInChrome(t *testing.T) {
 var s1=document.getElementById('sp-1'), s2=document.getElementById('sp-2');
 document.getElementById('rail-2').click();
 out.afterRail2=s1.dataset.state+','+s2.dataset.state;
+// Simulate page reload: reset DOM state to initial expanded and run sidebarRestore().
+s1.dataset.state='expanded';
+s2.dataset.state='expanded';
+window.sidebarRestore();
+out.afterReloadRail2=s1.dataset.state+','+s2.dataset.state;
 document.getElementById('trig-1').click();
 out.afterTrig1=s1.dataset.state+','+s2.dataset.state;
 document.getElementById('rail-2').click();
 out.afterRail2Again=s1.dataset.state+','+s2.dataset.state;
+s1.dataset.state='expanded';
+s2.dataset.state='expanded';
+window.sidebarRestore();
+out.afterReloadBoth=s1.dataset.state+','+s2.dataset.state;
 `
 	got := runInChrome(t, body, script, nil)
 	checkRecorded(t, got, map[string]any{
-		"afterRail2":      "expanded,collapsed",
-		"afterTrig1":      "collapsed,collapsed",
-		"afterRail2Again": "collapsed,expanded",
+		"afterRail2":       "expanded,collapsed",
+		"afterReloadRail2": "expanded,collapsed",
+		"afterTrig1":       "collapsed,collapsed",
+		"afterRail2Again":  "collapsed,expanded",
+		"afterReloadBoth":  "collapsed,expanded",
 	})
 }

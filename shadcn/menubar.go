@@ -1,6 +1,8 @@
 package shadcn
 
 import (
+	"slices"
+
 	"unger.software/go-mx"
 	"unger.software/go-mx/html"
 )
@@ -27,7 +29,7 @@ const menubarTriggerClasses = "hover:bg-muted focus:bg-muted aria-expanded:bg-mu
 // [MenubarMenu]s inside it. The menubarHover script is appended once so
 // hovering a trigger while another menu is open switches to it.
 func Menubar(attribsChildren ...any) *mx.Element {
-	e := html.Div(append(attribsChildren, html.ScriptJS(menubarScript))...)
+	e := html.Div(append(slices.Clip(attribsChildren), html.ScriptJS(menubarScript))...)
 	if e.AttribIndex("role") < 0 {
 		e.Attribs = append(e.Attribs, html.Role("menubar"))
 	}

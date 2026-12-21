@@ -4,6 +4,7 @@ package shadcn
 
 import (
 	"fmt"
+	"slices"
 
 	"unger.software/go-mx"
 	"unger.software/go-mx/html"
@@ -31,7 +32,7 @@ const toastScript = /*js*/ `if(!window.toast){window.toast=function(msg,opts){op
 // shared toast() script. Render it once per page.
 func Toaster(attribsChildren ...any) *mx.Element {
 	return StyleSlot(
-		html.Div(append(attribsChildren, html.ScriptJS(toastScript))...),
+		html.Div(append(slices.Clip(attribsChildren), html.ScriptJS(toastScript))...),
 		"toaster",
 		"pointer-events-none fixed right-4 bottom-4 z-[100] flex flex-col gap-2",
 	)
@@ -134,17 +135,17 @@ func Toast(attribsChildren ...any) *mx.Element {
 // ToastContent lays out a [Toast]'s icon, text, action, and close button.
 func ToastContent(attribsChildren ...any) *mx.Element {
 	return StyleSlot(html.Div(attribsChildren...), "toast-content",
-		"flex items-center gap-3 overflow-hidden p-4")
+		"flex items-center gap-3 overflow-hidden p-4 [&>*]:min-w-0")
 }
 
 // ToastTitle renders a [Toast]'s primary heading.
 func ToastTitle(attribsChildren ...any) *mx.Element {
-	return StyleSlot(html.Div(attribsChildren...), "toast-title", "text-sm font-medium")
+	return StyleSlot(html.Div(attribsChildren...), "toast-title", "min-w-0 break-words text-sm font-medium")
 }
 
 // ToastDescription renders a [Toast]'s supporting copy.
 func ToastDescription(attribsChildren ...any) *mx.Element {
-	return StyleSlot(html.Div(attribsChildren...), "toast-description", "text-sm text-muted-foreground")
+	return StyleSlot(html.Div(attribsChildren...), "toast-description", "min-w-0 break-words text-sm text-muted-foreground")
 }
 
 // ToastAction renders an outline small action button inside a [Toast]. Given

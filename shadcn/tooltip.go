@@ -1,6 +1,8 @@
 package shadcn
 
 import (
+	"slices"
+
 	"unger.software/go-mx"
 	"unger.software/go-mx/html"
 )
@@ -81,7 +83,7 @@ func TooltipContent(tooltipID string, side PopoverSide, attribsChildren ...any) 
 	if side == "" {
 		side = PopoverTop
 	}
-	e := html.Div(append(attribsChildren, html.ScriptJS(tooltipScript))...)
+	e := html.Div(append(slices.Clip(attribsChildren), html.ScriptJS(tooltipScript))...)
 	if e.AttribIndex("id") < 0 {
 		e.Attribs = append(e.Attribs, html.ID(tooltipID))
 	}

@@ -207,4 +207,30 @@ func TestProgressDirectIndicatorAndConditionalTrack(t *testing.T) {
 	if n := strings.Count(condBareFalse, `data-slot="progress-track"`); n != 1 {
 		t.Errorf("mx.If(false, ProgressIndicator) should fall back to 1 track, got %d: %s", n, condBareFalse)
 	}
+
+	// Dynamic data-slot attribute that requires a request context key must NOT
+	// be evaluated with context.Background() during Progress construction.
+	type reqKey struct{}
+	dynChild := html.Div(strictCtxSlotAttrib{key: reqKey{}})
+	prog := Progress(60, dynChild)
+	var buf strings.Builder
+	reqCtx := context.WithValue(context.Background(), reqKey{}, "progress-indicator")
+	if err := prog.Render(reqCtx, mx.NewCheckedWriter(&buf)); err != nil {
+		t.Fatalf("render with request context failed: %v", err)
+	}
+	if n := strings.Count(buf.String(), `data-slot="progress-track"`); n != 1 {
+		t.Errorf("dynamic progress-indicator child should be wrapped in 1 track at render time, got %d: %s", n, buf.String())
+	}
+}
+
+type strictCtxSlotAttrib struct{ key any }
+
+func (strictCtxSlotAttrib) AttribName() string { return "data-slot" }
+
+func (a strictCtxSlotAttrib) AttribValue(ctx context.Context) (string, error) {
+	v, ok := ctx.Value(a.key).(string)
+	if !ok {
+		panic("strictCtxSlotAttrib evaluated without request context")
+	}
+	return v, nil
 }
