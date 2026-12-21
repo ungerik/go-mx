@@ -582,11 +582,13 @@ upstream's library state selectors (Base UI `data-*`, originally Radix
   indicator with an inline `transform: translateX(-N%)`; the value is known
   server-side. Clamped to `[0, 100]` (`math.NaN()` clamps to `0`); sets
   `role="progressbar"` and `aria-valuemin/max/now` (all overridable). With no
-  children, `Progress` renders a compact single-element track. Passing
-  children such as `ProgressLabel` and `ProgressValue` switches to upstream's
-  labeled flex-wrap layout and appends a `ProgressTrack(ProgressIndicator(value))`
-  automatically — unless the caller already passed an explicit `ProgressTrack`
-  or `ProgressIndicator` child (for example, to customize the track height).
+  children (or a single direct `ProgressIndicator` child), `Progress` renders a
+  compact single-element track. Passing other children such as `ProgressLabel`
+  and `ProgressValue` switches to upstream's labeled flex-wrap layout and
+  appends a `ProgressTrack(ProgressIndicator(value))` automatically — unless
+  the rendered children already emit a `ProgressTrack` or `ProgressIndicator`
+  (a bare `ProgressIndicator` alongside labels is wrapped in a `ProgressTrack`
+  at render time).
 - **Switch** — `Switch(…)`. A single styled void `<input type="checkbox"
   role="switch">` (pass `SwitchSizeSM` for the compact 24×14px switch); the
   thumb is drawn with a `before:` pseudo-element on the `appearance-none`
@@ -615,8 +617,9 @@ upstream's library state selectors (Base UI `data-*`, originally Radix
   chevron-down icon that rotates `group-open:rotate-180`.
 - **Tabs** — `Tabs(id, …)` / `TabsList(…)` / `TabsTrigger(tabsID, value,
   active, …)` / `TabsContent(tabsID, value, active, …)` (pass `TabsVertical`
-  on `Tabs` for vertical layout and `TabsListLine` on `TabsList` for the
-  underline/sideline tab bar). Faithful
+  on `Tabs` for vertical layout — which also emits `aria-orientation="vertical"`
+  on its direct `TabsList` at render time unless overridden — and `TabsListLine`
+  on `TabsList` for the underline/sideline tab bar). Faithful
   `role="tablist"`/`role="tab"`/`role="tabpanel"` markup; one short inline
   script emitted once per `Tabs` instance (guarded with
   `if(!window.tabsSelect)`) defines `tabsSelect` (click-driven tab switching)
@@ -1064,9 +1067,14 @@ generate a month grid server-side with Go's `time` package. The zero-value
   `SidebarContent` / `SidebarFooter` / `SidebarGroup*` (including
   `SidebarGroupAction`) / `SidebarMenu*` (including `SidebarMenuAction` and
   `SidebarMenuSkeleton`) / `SidebarSeparator` (~23 parts). The
-  expand ↔ icon-collapse state lives in a `data-state` on the wrapper; one
-  shared `sidebarToggle` script persists it to the `sidebar_state` cookie,
-  restores it on load and binds Cmd/Ctrl+B. `SidebarRail` adds an interactive
+  expand ↔ icon-collapse state lives in a `data-state` on the wrapper;
+  `SidebarTrigger` and `SidebarRail` toggle their enclosing `SidebarProvider`,
+  and one shared `sidebarToggle` script persists each provider's state to its
+  own cookie (`sidebar_state_<id>` when the provider has an `id`,
+  `sidebar_state` for the first unnamed provider, or `sidebar_state_<idx>` for
+  extra unnamed providers), restores every provider on load via
+  `window.sidebarRestore` (including additional or HTMX-swapped providers), and
+  binds Cmd/Ctrl+B. `SidebarRail` adds an interactive
   edge rail along the sidebar border (localizable via `Labels.SidebarTrigger`);
   `SidebarInput` renders a compact search `<input>`; `SidebarMenuButton`,
   `SidebarGroupAction`, and `SidebarMenuAction(showOnHover, …)` render as
