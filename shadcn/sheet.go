@@ -116,7 +116,7 @@ func SheetTrigger(sheetID string, attribsChildren ...any) *mx.Element {
 // pin the sheet to its edge. Upstream's `transition ease-in-out` with
 // `duration-300` closing and `duration-500` opening carry over onto
 // [modalTransitionClasses]; the slide itself is per side, in sheetSideClasses.
-const sheetContentBaseClasses = "open:flex flex-col fixed m-0 max-h-none max-w-none gap-4 bg-background shadow-lg ease-in-out duration-300 open:duration-500 " +
+const sheetContentBaseClasses = "open:flex flex-col fixed m-0 max-h-none max-w-none gap-4 bg-popover text-popover-foreground bg-clip-padding text-sm shadow-lg ease-in-out duration-200 " +
 	modalTransitionClasses
 
 // sheetSideClasses pins the sheet to the requested edge. Each side sets the
@@ -166,7 +166,7 @@ func SheetFooter(attribsChildren ...any) *mx.Element {
 
 // SheetTitle renders the sheet's title as an <h2>.
 func SheetTitle(attribsChildren ...any) *mx.Element {
-	return StyleSlot(html.H2(attribsChildren...), "sheet-title", "text-foreground font-semibold")
+	return StyleSlot(html.H2(attribsChildren...), "sheet-title", "text-foreground font-medium")
 }
 
 // SheetDescription renders the sheet's description as a <p>.

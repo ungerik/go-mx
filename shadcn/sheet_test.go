@@ -26,7 +26,8 @@ func TestSheetComposition(t *testing.T) {
 		"open:flex",
 		"right-0", // default side
 		"left-auto",
-		"backdrop:bg-black/50",
+		"backdrop:bg-black/10",
+		"bg-popover",
 		"if(event.target===this)this.close()",
 		`data-slot="sheet-header"`,
 		`data-slot="sheet-title"`,
@@ -41,8 +42,10 @@ func TestSheetComposition(t *testing.T) {
 			t.Errorf("missing %q in %s", want, out)
 		}
 	}
-	if strings.Contains(out, "data-[state=") {
-		t.Errorf("Radix data-[state= should have been dropped: %s", out)
+	for _, gone := range []string{"data-[state=", "data-open:", "data-closed:", "data-starting-style:", "data-ending-style:", "cn-"} {
+		if strings.Contains(out, gone) {
+			t.Errorf("library-only / cn token %q should have been dropped: %s", gone, out)
+		}
 	}
 }
 

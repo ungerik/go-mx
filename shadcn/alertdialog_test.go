@@ -12,7 +12,8 @@ func TestAlertDialogContent(t *testing.T) {
 		`id="confirm-delete"`,
 		`data-slot="alert-dialog-content"`,
 		`data-size="default"`,
-		"backdrop:bg-black/50",
+		"backdrop:bg-black/10",
+		"ring-foreground/10",
 		"<form ",
 		`method="dialog"`,
 	} {
@@ -20,8 +21,8 @@ func TestAlertDialogContent(t *testing.T) {
 			t.Errorf("missing %q in %s", want, out)
 		}
 	}
-	// Radix-only positioning / animation classes must be gone.
-	for _, gone := range []string{"data-[state=", "animate-", "z-50", "top-[50%]", "translate-x"} {
+	// Library-only positioning / animation classes must be gone.
+	for _, gone := range []string{"data-[state=", "data-open:", "data-closed:", "animate-", "z-50", "top-[50%]", "translate-x", "cn-"} {
 		if strings.Contains(out, gone) {
 			t.Errorf("Radix-only class %q should have been dropped: %s", gone, out)
 		}

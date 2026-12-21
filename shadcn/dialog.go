@@ -49,7 +49,7 @@ func DialogTrigger(dialogID string, attribsChildren ...any) *mx.Element {
 // stays display:none, and `m-auto` so the browser centers the open modal
 // despite Tailwind Preflight's margin reset. Upstream's fade-in-0/zoom-in-95
 // (and their -out counterparts) become [dialogZoomClasses].
-const dialogContentClasses = "open:grid m-auto w-full max-w-[calc(100%-2rem)] gap-4 rounded-lg border bg-background p-6 shadow-lg sm:max-w-lg " +
+const dialogContentClasses = "open:grid m-auto w-full max-w-[calc(100%-2rem)] gap-6 rounded-xl bg-popover text-popover-foreground p-6 text-sm ring-1 ring-foreground/10 outline-none sm:max-w-md " +
 	dialogZoomClasses + " " + modalTransitionClasses
 
 // modalTransitionClasses animate a modal <dialog> and its ::backdrop in and
@@ -77,19 +77,18 @@ const dialogContentClasses = "open:grid m-auto w-full max-w-[calc(100%-2rem)] ga
 //     opacity, with the same gating.
 //   - prefers-reduced-motion turns every transition off.
 const modalTransitionClasses = "transition-[opacity,scale,translate,display,overlay] supports-[overlay:auto]:transition-discrete motion-reduce:transition-none " +
-	"backdrop:bg-black/50 backdrop:opacity-0 open:backdrop:opacity-100 starting:open:backdrop:opacity-0 " +
+	"backdrop:bg-black/10 supports-backdrop-filter:backdrop:backdrop-blur-xs backdrop:opacity-0 open:backdrop:opacity-100 starting:open:backdrop:opacity-0 " +
 	"backdrop:transition-[opacity,display,overlay] supports-[overlay:auto]:backdrop:transition-discrete backdrop:duration-200 motion-reduce:backdrop:transition-none"
 
 // dialogZoomClasses are upstream's centered-dialog animation (fade-in-0,
-// zoom-in-95, duration-200 and their -out counterparts) as the closed,
+// zoom-in-95, duration-100 and their -out counterparts) as the closed,
 // starting and open styles of [modalTransitionClasses]. Dialog and
 // AlertDialog share them.
-const dialogZoomClasses = "duration-200 opacity-0 scale-95 open:opacity-100 open:scale-100 starting:open:opacity-0 starting:open:scale-95"
+const dialogZoomClasses = "duration-100 opacity-0 scale-95 open:opacity-100 open:scale-100 starting:open:opacity-0 starting:open:scale-95"
 
-// dialogCloseClasses styles the built-in close button in the top-right corner.
-// It is shadcn's close-button class set with the Radix data-[state=open]
-// selectors dropped; the [&_svg:not([class*='size-'])]:size-4 sizes the X icon.
-const dialogCloseClasses = "ring-offset-background focus:ring-ring absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+// dialogCloseClasses styles the built-in close button in the top-right corner,
+// matching upstream's vega <Button variant="ghost" size="icon-sm" className="absolute top-4 right-4">.
+var dialogCloseClasses = Cn(ButtonClasses(ButtonGhost, SizeIconSM), "absolute top-4 right-4")
 
 // DialogContent renders the modal <dialog id=dialogID>. Its children are placed
 // directly inside, followed by a built-in close button (top-right X). The
@@ -126,7 +125,7 @@ func nativeDialogCloseButton(slot string) *mx.Element {
 // DialogHeader groups the dialog's title and description.
 func DialogHeader(attribsChildren ...any) *mx.Element {
 	return StyleSlot(html.Div(attribsChildren...), "dialog-header",
-		"flex flex-col gap-2 text-center sm:text-left")
+		"flex flex-col gap-2")
 }
 
 // DialogFooter groups the dialog's action buttons.
@@ -138,13 +137,13 @@ func DialogFooter(attribsChildren ...any) *mx.Element {
 // DialogTitle renders the dialog's title as an <h2>.
 func DialogTitle(attribsChildren ...any) *mx.Element {
 	return StyleSlot(html.H2(attribsChildren...), "dialog-title",
-		"text-lg leading-none font-semibold")
+		"leading-none font-medium")
 }
 
 // DialogDescription renders the dialog's description as a <p>.
 func DialogDescription(attribsChildren ...any) *mx.Element {
 	return StyleSlot(html.P(attribsChildren...), "dialog-description",
-		"text-muted-foreground text-sm")
+		"text-muted-foreground *:[a]:hover:text-foreground text-sm *:[a]:underline *:[a]:underline-offset-3")
 }
 
 // DialogClose renders a button that closes the enclosing <dialog>. It carries

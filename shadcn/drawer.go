@@ -32,8 +32,8 @@ const drawerScript = /*js*/ `if(!window.drawerStart){window.drawerStart=function
 // `open:flex` keeps a closed <dialog> display:none; max-h-[80vh] keeps it below
 // full screen. It slides up from below the edge and back down with Vaul's
 // 500ms cubic-bezier(0.32,0.72,0,1) transition.
-const drawerContentClasses = "open:flex flex-col fixed inset-x-0 bottom-0 top-auto m-0 h-auto w-full max-h-[80vh] max-w-none rounded-t-lg border-t bg-background shadow-lg " +
-	"translate-y-full open:translate-y-0 starting:open:translate-y-full duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] " +
+const drawerContentClasses = "open:flex flex-col fixed inset-x-0 bottom-0 top-auto m-0 h-auto w-full max-h-[80vh] max-w-none rounded-t-xl border-t bg-popover text-popover-foreground text-sm shadow-lg outline-none " +
+	"translate-y-full open:translate-y-0 starting:open:translate-y-full duration-450 ease-[cubic-bezier(0.22,1,0.36,1)] " +
 	modalTransitionClasses
 
 // Drawer wraps a trigger and its drawer content.
@@ -70,7 +70,7 @@ func DrawerContent(drawerID string, attribsChildren ...any) *mx.Element {
 		e.Attribs = append(e.Attribs, html.OnClick("if(event.target===this)this.close()"))
 	}
 	handle := StyleSlot(html.Div(html.Attrib("onpointerdown", "drawerStart(event,this)")),
-		"drawer-handle", "bg-muted mx-auto mt-4 h-2 w-[100px] shrink-0 cursor-grab touch-none rounded-full")
+		"drawer-handle", "bg-muted mx-auto mt-4 h-1.5 w-[100px] shrink-0 cursor-grab active:cursor-grabbing touch-none rounded-full")
 	// Grab handle first, then the caller's children, then the shared script.
 	e.Children = append(append(mx.Components{handle}, e.Children...), html.ScriptJS(drawerScript))
 	return StyleSlot(e, "drawer-content", drawerContentClasses)
@@ -78,22 +78,22 @@ func DrawerContent(drawerID string, attribsChildren ...any) *mx.Element {
 
 // DrawerHeader groups the drawer's title and description.
 func DrawerHeader(attribsChildren ...any) *mx.Element {
-	return StyleSlot(html.Div(attribsChildren...), "drawer-header", "flex flex-col gap-1.5 p-4 text-center md:text-left")
+	return StyleSlot(html.Div(attribsChildren...), "drawer-header", "flex shrink-0 flex-col gap-0.5 p-4 pb-0 text-center md:gap-1.5 md:text-left")
 }
 
 // DrawerFooter groups the drawer's action buttons at the bottom.
 func DrawerFooter(attribsChildren ...any) *mx.Element {
-	return StyleSlot(html.Div(attribsChildren...), "drawer-footer", "mt-auto flex flex-col gap-2 p-4")
+	return StyleSlot(html.Div(attribsChildren...), "drawer-footer", "mt-auto flex shrink-0 flex-col gap-2 p-4 pt-0")
 }
 
 // DrawerTitle renders the drawer's title as an <h2>.
 func DrawerTitle(attribsChildren ...any) *mx.Element {
-	return StyleSlot(html.H2(attribsChildren...), "drawer-title", "text-foreground font-semibold")
+	return StyleSlot(html.H2(attribsChildren...), "drawer-title", "text-foreground font-medium")
 }
 
 // DrawerDescription renders the drawer's description as a <p>.
 func DrawerDescription(attribsChildren ...any) *mx.Element {
-	return StyleSlot(html.P(attribsChildren...), "drawer-description", "text-muted-foreground text-sm")
+	return StyleSlot(html.P(attribsChildren...), "drawer-description", "text-muted-foreground text-sm text-balance")
 }
 
 // DrawerClose renders a button that closes the enclosing drawer. Like
