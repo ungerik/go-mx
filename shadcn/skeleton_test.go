@@ -12,7 +12,7 @@ func TestSkeleton(t *testing.T) {
 	for _, want := range []string{
 		`data-slot="skeleton"`,
 		"animate-pulse",
-		"bg-accent",
+		"bg-muted",
 		"rounded-md",
 		"h-4",
 		"w-32",

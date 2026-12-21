@@ -10,8 +10,8 @@ import (
 	"unger.software/go-mx/shadcn/cva"
 )
 
-// AlertVariant selects an alert's visual style. Class strings are transcribed
-// verbatim from shadcn/ui's alert.tsx (new-york-v4, Tailwind v4).
+// AlertVariant selects an alert's visual style. Class strings are
+// reconstructed from shadcn/ui's bases/base/ui/alert.tsx + style-vega.css.
 type AlertVariant string //#enum
 
 const (
@@ -72,11 +72,11 @@ func (a AlertVariant) String() string {
 // alertVariants resolves an alert's base + variant classes, declared the same
 // way shadcn/ui's alert.tsx declares them with cva.
 var alertVariants = cva.New(cva.Config{
-	Base: "relative grid w-full grid-cols-[0_1fr] items-start gap-y-0.5 rounded-lg border px-4 py-3 text-sm has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] has-[>svg]:gap-x-3 [&>svg]:size-4 [&>svg]:translate-y-0.5 [&>svg]:text-current",
+	Base: "grid gap-0.5 rounded-lg border px-4 py-3 text-left text-sm has-data-[slot=alert-action]:relative has-data-[slot=alert-action]:pr-18 has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-2.5 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-current *:[svg:not([class*='size-'])]:size-4 group/alert relative w-full",
 	Variants: map[string]map[string]string{
 		"variant": {
 			"default":     "bg-card text-card-foreground",
-			"destructive": "bg-card text-destructive *:data-[slot=alert-description]:text-destructive/90 [&>svg]:text-current",
+			"destructive": "text-destructive bg-card *:data-[slot=alert-description]:text-destructive/90 *:[svg]:text-current",
 		},
 	},
 	DefaultVariants: map[string]string{"variant": "default"},
@@ -96,11 +96,11 @@ func Alert(variant AlertVariant, attribsChildren ...any) *mx.Element {
 // (not a heading element), which this port keeps for parity.
 func AlertTitle(attribsChildren ...any) *mx.Element {
 	return StyleSlot(html.Div(attribsChildren...), "alert-title",
-		"col-start-2 line-clamp-1 min-h-4 font-medium tracking-tight")
+		"font-medium group-has-[>svg]/alert:col-start-2 [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground")
 }
 
 // AlertDescription renders the description row of an [Alert].
 func AlertDescription(attribsChildren ...any) *mx.Element {
 	return StyleSlot(html.Div(attribsChildren...), "alert-description",
-		"col-start-2 grid justify-items-start gap-1 text-sm text-muted-foreground [&_p]:leading-relaxed")
+		"text-muted-foreground text-sm text-balance md:text-pretty [&_p:not(:last-child)]:mb-4 [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground")
 }

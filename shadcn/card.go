@@ -7,23 +7,25 @@ import (
 
 // Card renders a shadcn/ui card container. Compose it with the card part
 // functions: [CardHeader], [CardTitle], [CardDescription], [CardAction],
-// [CardContent] and [CardFooter].
+// [CardContent] and [CardFooter]. Class strings are reconstructed from
+// shadcn/ui's bases/base/ui/card.tsx + style-vega.css.
 func Card(attribsChildren ...any) *mx.Element {
 	return StyleSlot(html.Div(attribsChildren...), "card",
-		"bg-card text-card-foreground flex flex-col gap-6 rounded-xl border py-6 shadow-sm")
+		"ring-foreground/10 bg-card text-card-foreground gap-(--card-spacing) overflow-hidden rounded-xl py-(--card-spacing) text-sm shadow-xs ring-1 [--card-spacing:--spacing(6)] has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(4)] *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl group/card flex flex-col")
 }
 
 // CardHeader renders a card's header row. When it contains a [CardAction] the
 // header switches to a two-column grid.
 func CardHeader(attribsChildren ...any) *mx.Element {
 	return StyleSlot(html.Div(attribsChildren...), "card-header",
-		"@container/card-header grid auto-rows-min grid-rows-[auto_auto] items-start gap-1.5 px-6 has-data-[slot=card-action]:grid-cols-[1fr_auto] [.border-b]:pb-6")
+		"gap-1 rounded-t-xl px-(--card-spacing) [.border-b]:pb-(--card-spacing) group/card-header @container/card-header grid auto-rows-min items-start has-data-[slot=card-action]:grid-cols-[1fr_auto] has-data-[slot=card-description]:grid-rows-[auto_auto]")
 }
 
 // CardTitle renders a card's title. shadcn/ui uses a div here, not a heading
 // element, which this port keeps for parity.
 func CardTitle(attribsChildren ...any) *mx.Element {
-	return StyleSlot(html.Div(attribsChildren...), "card-title", "leading-none font-semibold")
+	return StyleSlot(html.Div(attribsChildren...), "card-title",
+		"text-base leading-normal font-medium group-data-[size=sm]/card:text-sm")
 }
 
 // CardDescription renders a card's description text.
@@ -40,10 +42,11 @@ func CardAction(attribsChildren ...any) *mx.Element {
 
 // CardContent renders a card's main content area.
 func CardContent(attribsChildren ...any) *mx.Element {
-	return StyleSlot(html.Div(attribsChildren...), "card-content", "px-6")
+	return StyleSlot(html.Div(attribsChildren...), "card-content", "px-(--card-spacing)")
 }
 
 // CardFooter renders a card's footer row.
 func CardFooter(attribsChildren ...any) *mx.Element {
-	return StyleSlot(html.Div(attribsChildren...), "card-footer", "flex items-center px-6 [.border-t]:pt-6")
+	return StyleSlot(html.Div(attribsChildren...), "card-footer",
+		"rounded-b-xl px-(--card-spacing) [.border-t]:pt-(--card-spacing) flex items-center")
 }

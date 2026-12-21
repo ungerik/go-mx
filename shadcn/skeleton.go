@@ -10,5 +10,5 @@ import (
 // (e.g. html.Class("h-4 w-32")) to match the content it replaces.
 func Skeleton(attribsChildren ...any) *mx.Element {
 	return StyleSlot(html.Div(attribsChildren...), "skeleton",
-		"bg-accent animate-pulse rounded-md")
+		"bg-muted rounded-md animate-pulse")
 }

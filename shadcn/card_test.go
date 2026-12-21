@@ -28,6 +28,8 @@ func TestCard(t *testing.T) {
 		">Footer<",
 		"bg-card",
 		"rounded-xl",
+		"ring-foreground/10",
+		"ring-1",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in %s", want, out)

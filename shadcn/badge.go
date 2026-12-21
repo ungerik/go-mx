@@ -10,8 +10,8 @@ import (
 	"unger.software/go-mx/shadcn/cva"
 )
 
-// BadgeVariant selects a badge's visual style. Class strings are transcribed
-// verbatim from shadcn/ui's badge.tsx (new-york-v4, Tailwind v4).
+// BadgeVariant selects a badge's visual style. Class strings are
+// reconstructed from shadcn/ui's bases/base/ui/badge.tsx + style-vega.css.
 type BadgeVariant string //#enum
 
 const (
@@ -82,13 +82,13 @@ func (b BadgeVariant) String() string {
 // badgeVariants resolves a badge's base + variant classes, declared the same
 // way shadcn/ui's badge.tsx declares them with cva.
 var badgeVariants = cva.New(cva.Config{
-	Base: "inline-flex items-center justify-center rounded-md border px-2 py-0.5 text-xs font-medium w-fit whitespace-nowrap shrink-0 [&>svg]:size-3 gap-1 [&>svg]:pointer-events-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive transition-[color,box-shadow] overflow-hidden",
+	Base: "h-5 gap-1 rounded-4xl border border-transparent px-2 py-0.5 text-xs font-medium transition-all has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&>svg]:size-3! group/badge inline-flex w-fit shrink-0 items-center justify-center overflow-hidden whitespace-nowrap focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none",
 	Variants: map[string]map[string]string{
 		"variant": {
-			"default":     "border-transparent bg-primary text-primary-foreground [a&]:hover:bg-primary/90",
-			"secondary":   "border-transparent bg-secondary text-secondary-foreground [a&]:hover:bg-secondary/90",
-			"destructive": "border-transparent bg-destructive text-white [a&]:hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60",
-			"outline":     "text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
+			"default":     "bg-primary text-primary-foreground [a]:hover:bg-primary/80",
+			"secondary":   "bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80",
+			"destructive": "bg-destructive/10 [a]:hover:bg-destructive/20 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 text-destructive dark:bg-destructive/20",
+			"outline":     "border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",
 		},
 	},
 	DefaultVariants: map[string]string{"variant": "default"},

@@ -23,6 +23,11 @@ func TestSeparatorHorizontal(t *testing.T) {
 	if strings.Contains(out, "aria-orientation") {
 		t.Errorf("horizontal separator should not set aria-orientation: %s", out)
 	}
+	for _, bad := range []string{"data-horizontal:", "data-vertical:", "cn-"} {
+		if strings.Contains(out, bad) {
+			t.Errorf("unrewritten Base UI / cn token %q in %s", bad, out)
+		}
+	}
 }
 
 func TestSeparatorVertical(t *testing.T) {
