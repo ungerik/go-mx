@@ -83,6 +83,7 @@ func AlertDialogContent(dialogID string, attribsChildren ...any) *mx.Element {
 	if e.AttribIndex("data-size") < 0 {
 		e.Attribs = append(e.Attribs, html.DataAttr("size", "default"))
 	}
+	linkDialogLabels(e, dialogID, "alert-dialog")
 	return StyleSlot(e, "alert-dialog-content", alertDialogContentClasses)
 }
 

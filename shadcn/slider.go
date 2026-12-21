@@ -23,12 +23,23 @@ const sliderInputBase = "appearance-none bg-transparent outline-none disabled:po
 // thumb can move past the other and they swap roles), then positions the
 // range-fill <div> by left% and width%. The script is a no-op for slider
 // instances with fewer than 2 inputs.
-const sliderClampScript = /*js*/ `if(!window.sliderClamp){window.sliderClamp=function(id){var r=document.querySelector('[data-slider="'+id+'"]');if(!r)return;var i=r.querySelectorAll('input[type=range]');if(i.length<2)return;var lo=Math.min(+i[0].value,+i[1].value);var hi=Math.max(+i[0].value,+i[1].value);var mn=+i[0].min,mx=+i[0].max,rg=mx-mn;if(rg<=0)return;var f=r.querySelector('[data-slot="slider-range"]');if(f){f.style.left=((lo-mn)/rg*100)+'%';f.style.width=((hi-lo)/rg*100)+'%';}};}`
+const sliderClampScript = /*js*/ `if(!window.sliderClamp){window.sliderClamp=function(id){var r=document.querySelector('[data-slider="'+id+'"]');if(!r)return;var i=r.querySelectorAll('input[type=range]');if(i.length<2)return;var lo=Math.min(+i[0].value,+i[1].value);var hi=Math.max(+i[0].value,+i[1].value);var mn=+i[0].min,mx=+i[0].max,rg=mx-mn;if(rg<=0)return;var f=r.querySelector('[data-slot="slider-range"]');if(f){f.style.left=((lo-mn)/rg*100)+'%';f.style.width=((hi-lo)/rg*100)+'%';}};
+document.addEventListener('reset',function(e){
+  setTimeout(function(){
+    if(e.defaultPrevented||!(e.target instanceof HTMLFormElement))return;
+    for(const input of e.target.elements){
+      const root=input.closest('[data-slider]');
+      if(root&&input===root.querySelector('input[type=range]'))window.sliderClamp(root.dataset.slider);
+    }
+  },0);
+});
+}`
 
 // Slider renders a shadcn/ui slider. With len(values)==1 it ships a single-thumb
 // native <input type="range">. With len(values)==2 it ships a two-thumb range:
 // two <input>s overlaid on a shared track + fill, with the shared sliderClamp
-// script kept the fill in sync as either thumb moves. Any other len panics.
+// script keeping the fill in sync on input and reset. The two thumbs submit
+// under the same name in DOM order. Any other len panics.
 //
 // id is a stable identifier (validated) used as the data-slider attribute that
 // scopes the script to this instance. min/max/step go on each native input.
@@ -101,10 +112,23 @@ func sliderRange(min, max, step, lo, hi float64, id string, attribsChildren ...a
 	if e.AttribIndex("data-slider") < 0 {
 		e.Attribs = append(e.Attribs, html.DataAttr("slider", id))
 	}
+	low, high := mkInput(lo), mkInput(hi)
+	// These attributes belong to the successful controls, not their wrapper.
+	keep := e.Attribs[:0]
+	for _, a := range e.Attribs {
+		if !mx.IsNilAttrib(a) {
+			switch a.AttribName() {
+			case "name", "form", "disabled":
+				low.Attribs = append(low.Attribs, a)
+				high.Attribs = append(high.Attribs, a)
+				continue
+			}
+		}
+		keep = append(keep, a)
+	}
+	e.Attribs = keep
 	e.Children = append(e.Children,
-		track,
-		mkInput(lo),
-		mkInput(hi),
+		track, low, high,
 		html.ScriptJS(sliderClampScript),
 	)
 	return StyleSlot(e, "slider", "relative flex w-full touch-none items-center select-none h-4")

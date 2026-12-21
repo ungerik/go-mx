@@ -108,6 +108,7 @@ func DialogContent(dialogID string, attribsChildren ...any) *mx.Element {
 		e.Attribs = append(e.Attribs, html.OnClick("if(event.target===this)this.close()"))
 	}
 	e.Children = append(e.Children, nativeDialogCloseButton("dialog-close"))
+	linkDialogLabels(e, dialogID, "dialog")
 	return StyleSlot(e, "dialog-content", dialogContentClasses)
 }
 

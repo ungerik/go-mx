@@ -52,9 +52,19 @@ Priorities: **P0** blocking · **P1** critical, this cycle · **P2** important �
 
 ## Open ports
 
-None: every component, part, and variant of the shadcn/ui `bases/base` +
-`vega` registry at `b37b8de` (2026-12-18) is ported. New upstream components
-are triaged here as they appear (see "Upstream sync").
+The component inventory is complete at `b37b8de` (2026-12-18). Track
+interaction gaps separately below and triage new components here.
+
+### Combobox chips and multiple selection
+
+**What:** Define repeated form values, reset behavior and reflected slice
+binding before introducing a multi-select Combobox with removable chips.
+**Why:** The existing select stores a single value and changing that contract
+would break callers.
+**Context:** The Base UI interaction audit covered single selection. Keep the
+existing API for that case. cmdk ranking, Vaul gestures, Embla options and
+Sonner behavior belong to their respective libraries.
+**Effort:** L · **Priority:** P3 · **Depends on:** a repeated-value form contract.
 
 ---
 
@@ -440,6 +450,31 @@ the topological build order — every dependency lands before its dependents
 — so it is preserved here rather than flattened into one list. See [Hard
 dependency edges](#hard-dependency-edges-must-respect) for the edges these
 phases satisfy.
+
+### Base UI interactions (2026-12-21)
+
+Baseline [shadcn b37b8de](https://github.com/shadcn-ui/ui/blob/b37b8de/apps/v4/package.json)
+with [Base UI 1.6.0](https://unpkg.com/browse/@base-ui/react@1.6.0/).
+Check both pins and wrapper defaults on the next sync. Browser regressions
+live alongside each component, including `menu_test.go`, `togglegroup_test.go`
+and `combobox_test.go`.
+
+- [x] **1. Activation.** DropdownMenu, ContextMenu and Menubar activate once,
+  respect cancellation and restore focus without stealing it from a modal.
+- [x] **2. Menu coordination.** Buffered typeahead, submenu keys and hover,
+  menubar switching, viewport bounds, context keys and touch cancellation.
+  Local checked state is opt-in with `MenuLocalState`.
+- [x] **3. Groups.** ToggleGroup roves independently of selection. Tabs keeps
+  automatic activation by default and adds `TabsManualActivation`. In 1.6.0
+  ArrowDown leaves the accordion trigger focused, so keep native details.
+- [x] **4. Floating content.** Timer and focus handling, navigation panels,
+  native popover Escape inside a dialog and static dialog label references.
+- [x] **5. Form audit.** Chrome covered Select typeahead, Slider and RadioGroup
+  arrows, Checkbox and Switch Space, disabled controls, submission and reset.
+  Two-thumb Slider now submits both values and restores its fill on reset.
+  Combobox covers filtering, IME guards, Escape, required validation, optional
+  clearing, reset and submission. It retains a separate search field and a
+  single submitted value. Multiple selection is tracked above.
 
 ### Phase 0 — Foundations
 

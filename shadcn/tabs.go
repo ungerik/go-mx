@@ -169,14 +169,14 @@ func (v TabsListVariant) AttribValue(context.Context) (string, error) {
 //     first/last enabled visible trigger, disabled (including fieldset
 //     disabled), aria-disabled="true", hidden, and inert triggers are skipped,
 //     roving tabindex stays in sync, and the newly focused trigger is clicked
-//     so both the default tabsSelect and caller onclick / hx-* handlers run.
+//     unless the list has [TabsManualActivation].
 //     Modified keys (Ctrl/Alt/Meta), IME composition, and defaultPrevented
 //     events are ignored.
 const tabsSelectScript = /*js*/ `if(!window.tabsSelect){` +
 	`window.tabsSelect=function(id,value){` +
 	`var r=document.querySelector('[data-tabs="'+id+'"]');if(!r)return;` +
-	`r.querySelectorAll('[data-slot="tabs-trigger"]').forEach(function(t){var on=t.getAttribute('data-tabs-value')===value;t.setAttribute('aria-selected',on);t.setAttribute('tabindex',on?'0':'-1');});` +
-	`r.querySelectorAll('[data-slot="tabs-content"]').forEach(function(p){if(p.getAttribute('data-tabs-value')===value)p.removeAttribute('hidden');else p.setAttribute('hidden','');});` +
+	`r.querySelectorAll('[data-slot="tabs-trigger"]').forEach(function(t){if(t.closest("[data-tabs]")!==r)return;var on=t.getAttribute('data-tabs-value')===value;t.setAttribute('aria-selected',on);t.setAttribute('tabindex',on?'0':'-1');});` +
+	`r.querySelectorAll('[data-slot="tabs-content"]').forEach(function(p){if(p.closest("[data-tabs]")!==r)return;if(p.getAttribute('data-tabs-value')===value)p.removeAttribute('hidden');else p.setAttribute('hidden','');});` +
 	`};}` +
 	`if(!window.tabsSelect.key){` +
 	`window.tabsSelect.key=function(e){` +
@@ -200,7 +200,7 @@ const tabsSelectScript = /*js*/ `if(!window.tabsSelect){` +
 	`next.focus();` +
 	`if(document.activeElement!==next)return;` +
 	`all.forEach(function(t){t.setAttribute('tabindex',t===next?'0':'-1');});` +
-	`next.click();` +
+	`if(!l.hasAttribute('data-tabs-manual'))next.click();` +
 	`};}`
 
 // Tabs renders a shadcn/ui tabs container as a <div>. id is a stable identifier
@@ -373,6 +373,10 @@ func (t tabsListClassAttrib) AttribValue(ctx context.Context) (string, error) {
 	}
 	return Cn(tabsListBaseClasses, variantClasses, caller), nil
 }
+
+// TabsManualActivation makes arrow keys move focus without selecting a tab.
+// Pass it to TabsList. Enter or Space activates the focused button.
+const TabsManualActivation mx.ConstAttrib = "data-tabs-manual=true"
 
 // TabsList renders the row of triggers as a <div role="tablist">.
 //

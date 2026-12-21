@@ -17,10 +17,10 @@ func TestTooltipComposition(t *testing.T) {
 		`aria-describedby="tt1"`,
 		"anchor-name: --tt1", // trigger must declare the anchor the content positions against
 
-		`onmouseover="tooltipShow(this,'tt1')"`,
-		`onmouseout="tooltipHide(this,'tt1')"`,
-		`onfocusin="tooltipShow(this,'tt1')"`,
-		`onfocusout="tooltipHide(this,'tt1')"`,
+		`onmouseover="tooltipShow(this,'tt1',event)"`,
+		`onmouseout="tooltipHide(this,'tt1',event)"`,
+		`onfocusin="tooltipShow(this,'tt1',event)"`,
+		`onfocusout="tooltipHide(this,'tt1',event)"`,
 		`data-slot="tooltip-content"`,
 		`id="tt1"`,
 		`popover="auto"`,

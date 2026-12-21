@@ -1,24 +1,19 @@
 package shadcn
 
 import (
+	_ "embed"
 	"slices"
 
 	"unger.software/go-mx"
 	"unger.software/go-mx/html"
 )
 
-// menuScript is the once-emitted client function for menu keyboard nav and
-// open-focus. menuKeyNav is wired via onkeydown on each menu Content; menuOpen
-// via ontoggle. The script handles:
-//
-//   - ArrowDown / ArrowUp: roving focus through [role^=menuitem] items.
-//   - Home / End: jump to first / last item.
-//   - Letter / digit keys: typeahead (focus first item whose text starts).
-//   - Escape: close the containing popover.
-//   - ArrowRight on a submenu trigger: open its popover, focus first item.
-//   - ArrowLeft inside a submenu (data-submenu="true"): close, refocus parent.
-//   - On popover open: focus the first menuitem.
-const menuScript = /*js*/ `if(!window.menuKeyNav){window.menuKeyNav=function(ev){var menu=ev.currentTarget;var items=Array.prototype.slice.call(menu.querySelectorAll('[role^="menuitem"]:not([aria-disabled="true"])'));if(!items.length)return;var active=document.activeElement;var idx=items.indexOf(active);var key=ev.key;if(key==='ArrowDown'){ev.preventDefault();items[(idx+1)%items.length].focus();}else if(key==='ArrowUp'){ev.preventDefault();items[(idx-1+items.length)%items.length].focus();}else if(key==='Home'){ev.preventDefault();items[0].focus();}else if(key==='End'){ev.preventDefault();items[items.length-1].focus();}else if(key==='Escape'){ev.preventDefault();var p=menu.closest('[popover]');if(p)try{p.hidePopover();}catch(e){}}else if(key==='ArrowRight'&&active&&active.hasAttribute('popovertarget')){ev.preventDefault();var sub=document.getElementById(active.getAttribute('popovertarget'));if(sub){try{sub.showPopover();}catch(e){}setTimeout(function(){var f=sub.querySelector('[role^="menuitem"]:not([aria-disabled="true"])');if(f)f.focus();},0);}}else if(key==='ArrowLeft'){var pop=menu.closest('[popover]');if(pop&&pop.getAttribute('data-submenu')==='true'){ev.preventDefault();try{pop.hidePopover();}catch(e){}var t=document.querySelector('[popovertarget="'+pop.id+'"]');if(t)t.focus();}}else if(key.length===1&&/^[a-zA-Z0-9]$/.test(key)){var k=key.toLowerCase();var start=(idx+1)%items.length;for(var i=0;i<items.length;i++){var c=items[(start+i)%items.length];if((c.textContent||'').trim().toLowerCase().startsWith(k)){c.focus();break;}}}};window.menuOpen=function(ev){var p=ev.currentTarget;var open=ev.newState==='open';var trig=document.querySelector('[popovertarget="'+p.id+'"]');if(trig)trig.setAttribute('aria-expanded',open?'true':'false');if(open){var i=p.querySelector('[role^="menuitem"]:not([aria-disabled="true"])');if(i)i.focus();}};}`
+//go:embed js/menu.js
+var menuScript string
+
+// MenuLocalState opts a checkbox or radio menu item into browser-managed
+// checked state. Pass it to every item in a radio group.
+const MenuLocalState mx.ConstAttrib = "data-menu-local=true"
 
 // menuContentClasses is the shared shadcn menu content class set
 // (bases/base/ui/{dropdown-menu,context-menu,menubar}.tsx + style-vega.css).
@@ -152,7 +147,7 @@ func (f menuFamily) content(popoverID string, side PopoverSide, anchored, submen
 	if err := validateID(popoverID); err != nil {
 		return mx.NewErrElement(err)
 	}
-	e := html.Div(append(slices.Clip(attribsChildren), html.ScriptJS(menuScript))...)
+	e := html.Div(append(slices.Clip(attribsChildren), html.ScriptJSOnce(menuScript))...)
 	if e.AttribIndex("id") < 0 {
 		e.Attribs = append(e.Attribs, html.ID(popoverID))
 	}
@@ -170,6 +165,9 @@ func (f menuFamily) content(popoverID string, side PopoverSide, anchored, submen
 	}
 	if e.AttribIndex("ontoggle") < 0 {
 		e.Attribs = append(e.Attribs, html.OnToggle("menuOpen(event)"))
+	}
+	if e.AttribIndex("onclick") < 0 {
+		e.Attribs = append(e.Attribs, html.OnClick("mxMenuClick(event)"))
 	}
 	if submenu {
 		e.Attribs = append(e.Attribs, html.DataAttr("submenu", "true"))
@@ -200,6 +198,17 @@ func (f menuFamily) item(attribsChildren ...any) *mx.Element {
 	return StyleSlot(e, f.itemSlot, f.itemGroupClass+" "+menuItemClasses)
 }
 
+func prependMenuIndicator(e *mx.Element, classes string, checked bool, icon func() *mx.Element) {
+	indicator := html.SpanClass(classes)
+	if checked || e.AttribIndex("data-menu-local") >= 0 {
+		if !checked {
+			indicator.Attribs = append(indicator.Attribs, html.Hidden)
+		}
+		indicator.Children = mx.Components{icon()}
+	}
+	e.Children = append(mx.Components{indicator}, e.Children...)
+}
+
 // checkboxItem builds a checkbox-style menu item. checked drives aria-checked
 // and whether the iconCheck indicator is rendered.
 func (f menuFamily) checkboxItem(checked bool, attribsChildren ...any) *mx.Element {
@@ -213,17 +222,13 @@ func (f menuFamily) checkboxItem(checked bool, attribsChildren ...any) *mx.Eleme
 	if e.AttribIndex("tabindex") < 0 {
 		e.Attribs = append(e.Attribs, html.TabIndex(-1))
 	}
-	indicator := html.SpanClass(f.checkboxIndicatorClasses)
-	if checked {
-		indicator.Children = mx.Components{iconCheck()}
-	}
-	e.Children = append(mx.Components{indicator}, e.Children...)
+	prependMenuIndicator(e, f.checkboxIndicatorClasses, checked, iconCheck)
 	return StyleSlot(e, f.checkboxSlot, f.checkRadioItemClasses)
 }
 
 // radioItem builds a radio-style menu item. name + value identify the item
 // within a radio group; selected drives aria-checked and the iconCircle
-// indicator. The caller's onclick (or hx-*) handles the actual state change.
+// indicator. The caller handles changes unless the item has [MenuLocalState].
 func (f menuFamily) radioItem(name, value string, selected bool, attribsChildren ...any) *mx.Element {
 	if err := validateID(name); err != nil {
 		return mx.NewErrElement(err)
@@ -242,11 +247,7 @@ func (f menuFamily) radioItem(name, value string, selected bool, attribsChildren
 		html.DataAttr("radio-group", name),
 		html.DataAttr("value", value),
 	)
-	indicator := html.SpanClass(f.radioIndicatorClasses)
-	if selected {
-		indicator.Children = mx.Components{iconCircle()}
-	}
-	e.Children = append(mx.Components{indicator}, e.Children...)
+	prependMenuIndicator(e, f.radioIndicatorClasses, selected, iconCircle)
 	return StyleSlot(e, f.radioSlot, f.checkRadioItemClasses)
 }
 

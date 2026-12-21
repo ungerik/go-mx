@@ -151,6 +151,7 @@ func SheetContent(sheetID string, side SheetSide, attribsChildren ...any) *mx.El
 		e.Attribs = append(e.Attribs, html.OnClick("if(event.target===this)this.close()"))
 	}
 	e.Children = append(e.Children, nativeDialogCloseButton("sheet-close"))
+	linkDialogLabels(e, sheetID, "sheet")
 	return StyleSlot(e, "sheet-content", sheetContentBaseClasses+" "+sheetSideClasses(side))
 }
 

@@ -13,6 +13,27 @@ minor versions.
 
 ## [Unreleased]
 
+### Added
+
+- `html.ScriptJSOnce` emits a shared script once per document render and
+  keeps standalone fragments self-contained. The shadcn menu and hover
+  components use it for their shared handlers.
+
+- shadcn menus support keyboard activation, buffered typeahead, submenu
+  hover, touch context menus and opt-in `MenuLocalState` for checked items.
+  ToggleGroup supports roving focus. Use `TabsManualActivation` on TabsList
+  to activate a focused tab with Enter or Space.
+- NavigationMenu supports keyboard entry and sibling switching. Dialog,
+  AlertDialog, Sheet and Drawer link static titles and descriptions.
+
+### Fixed
+
+- Combobox hides its backing select again after a pick even when the browser
+  skips the blur event after validation.
+- Tooltip and HoverCard handle pointer travel and replaced content.
+- Two-thumb Slider forwards form attributes to both inputs and restores the
+  range fill on reset.
+
 ## [v0.2.1] - 2026-12-21
 
 ### Changed

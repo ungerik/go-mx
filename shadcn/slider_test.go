@@ -3,6 +3,8 @@ package shadcn
 import (
 	"strings"
 	"testing"
+
+	"unger.software/go-mx/html"
 )
 
 func TestSliderSingleThumb(t *testing.T) {
@@ -86,4 +88,25 @@ func TestSliderValidatesID(t *testing.T) {
 			_ = Slider(0, 10, 1, []float64{5}, bad)
 		}()
 	}
+}
+
+func TestSliderRangeFormInChrome(t *testing.T) {
+	body := html.FormID("f", Slider(0, 100, 1, []float64{20, 80}, "price", html.Name("price")), Slider(0, 100, 1, []float64{10, 90}, "off", html.Disabled, html.Name("off")))
+	got := runInChrome(t, body, interactionHelpers+`
+const f = by('f'),
+  fill = f.querySelector('[data-slot=slider-range]'),
+  low = f.elements.price[0];
+window.addEventListener('error',()=>out.threw=true);
+out.threw=false;
+low.dispatchEvent(new Event('reset',{bubbles:true}));
+await wait(10);
+low.value = 30;
+low.dispatchEvent(new Event('input'));
+out.moved = fill.style.left;
+out.data = new URLSearchParams(new FormData(f)).toString();
+f.reset();
+await wait(30);
+out.reset = fill.style.left + ' ' + fill.style.width;
+`, nil)
+	checkRecorded(t, got, map[string]any{"threw": false, "moved": "30%", "data": "price=30&price=80", "reset": "20% 60%"})
 }

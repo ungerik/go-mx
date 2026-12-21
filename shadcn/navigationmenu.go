@@ -1,6 +1,8 @@
 package shadcn
 
 import (
+	"slices"
+
 	"unger.software/go-mx"
 	"unger.software/go-mx/html"
 	"unger.software/go-mx/svg"
@@ -88,7 +90,7 @@ func NavigationMenuContent(navID string, side PopoverSide, attribsChildren ...an
 	if err := validateID(navID); err != nil {
 		return mx.NewErrElement(err)
 	}
-	e := html.Div(append(attribsChildren, html.ScriptJS(menuScript))...)
+	e := html.Div(append(slices.Clip(attribsChildren), html.ScriptJSOnce(menuScript))...)
 	if e.AttribIndex("id") < 0 {
 		e.Attribs = append(e.Attribs, html.ID(navID))
 	}
@@ -97,6 +99,9 @@ func NavigationMenuContent(navID string, side PopoverSide, attribsChildren ...an
 	}
 	if e.AttribIndex("role") < 0 {
 		e.Attribs = append(e.Attribs, html.Role("menu"))
+	}
+	if e.AttribIndex("onkeydown") < 0 {
+		e.Attribs = append(e.Attribs, html.OnKeyDown("menuKeyNav(event)"))
 	}
 	if e.AttribIndex("ontoggle") < 0 {
 		e.Attribs = append(e.Attribs, html.OnToggle("menuOpen(event)"))

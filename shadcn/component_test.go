@@ -254,3 +254,10 @@ func TestTypedOptionAttribErrors(t *testing.T) {
 		})
 	}
 }
+
+const interactionHelpers = /*js*/ `
+function key(k,t=document.activeElement){return t.dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true}));}
+const by=id=>document.getElementById(id), active=()=>document.activeElement.id,
+
+ opened=id=>by(id).matches(':popover-open'),
+ hover=(t,type='pointerover')=>t.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerType:'mouse'}));`

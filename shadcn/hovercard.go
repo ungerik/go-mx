@@ -1,17 +1,12 @@
 package shadcn
 
 import (
+	"slices"
 	"strconv"
 
 	"unger.software/go-mx"
 	"unger.software/go-mx/html"
 )
-
-// hoverCardScript opens / closes a popover on hover with configurable
-// delays. A single timer is kept per popover id so a quick mouse-out
-// followed by mouse-in cancels the pending hide. The shape mirrors
-// tooltipShow/Hide but adds setTimeout / clearTimeout for delays.
-const hoverCardScript = /*js*/ `if(!window.hoverCardShow){window.hoverCardTimers={};window.hoverCardShow=function(t,id,d){clearTimeout(window.hoverCardTimers[id]);window.hoverCardTimers[id]=setTimeout(function(){var p=document.getElementById(id);if(p)try{p.showPopover();}catch(e){}},d);};window.hoverCardHide=function(t,id,d){clearTimeout(window.hoverCardTimers[id]);window.hoverCardTimers[id]=setTimeout(function(){var p=document.getElementById(id);if(p)try{p.hidePopover();}catch(e){}},d);};}`
 
 // Default delays match shadcn/ui's HoverCard React defaults.
 const (
@@ -49,30 +44,11 @@ func HoverCardTrigger(hoverCardID string, openDelayMs, closeDelayMs int, attribs
 	if err := validateID(hoverCardID); err != nil {
 		return mx.NewErrElement(err)
 	}
-	if openDelayMs <= 0 {
-		openDelayMs = hoverCardDefaultOpenDelayMs
-	}
-	if closeDelayMs <= 0 {
-		closeDelayMs = hoverCardDefaultCloseDelayMs
-	}
-	openStr := strconv.Itoa(openDelayMs)
-	closeStr := strconv.Itoa(closeDelayMs)
 	e := html.Span(attribsChildren...)
 	if e.AttribIndex("aria-describedby") < 0 {
 		e.Attribs = append(e.Attribs, html.Attrib("aria-describedby", hoverCardID))
 	}
-	if e.AttribIndex("onmouseover") < 0 {
-		e.Attribs = append(e.Attribs, html.OnMouseOver("hoverCardShow(this,'"+hoverCardID+"',"+openStr+")"))
-	}
-	if e.AttribIndex("onmouseout") < 0 {
-		e.Attribs = append(e.Attribs, html.OnMouseOut("hoverCardHide(this,'"+hoverCardID+"',"+closeStr+")"))
-	}
-	if e.AttribIndex("onfocusin") < 0 {
-		e.Attribs = append(e.Attribs, html.Attrib("onfocusin", "hoverCardShow(this,'"+hoverCardID+"',"+openStr+")"))
-	}
-	if e.AttribIndex("onfocusout") < 0 {
-		e.Attribs = append(e.Attribs, html.Attrib("onfocusout", "hoverCardHide(this,'"+hoverCardID+"',"+closeStr+")"))
-	}
+	addHoverCardHandlers(e, hoverCardID, openDelayMs, closeDelayMs)
 	// Name the trigger as the CSS anchor for HoverCardContent's position-anchor;
 	// without it the content has no anchor and falls back to the viewport corner.
 	mergeStyle(e, popoverAnchorStyle(hoverCardID))
@@ -81,7 +57,7 @@ func HoverCardTrigger(hoverCardID string, openDelayMs, closeDelayMs int, attribs
 
 // HoverCardContent renders the hover-card body as a <div popover="auto"
 // id={hoverCardID}> with the shared anchor-position style and the
-// hoverCardScript appended once. side may be "" for the default (bottom).
+// hoverScript appended once. side may be "" for the default (bottom).
 //
 // Also wires onmouseover/onmouseout/onfocusin/onfocusout on the content
 // itself so the popover stays open while the cursor is over it (and closes
@@ -90,15 +66,7 @@ func HoverCardContent(hoverCardID string, side PopoverSide, openDelayMs, closeDe
 	if err := validateID(hoverCardID); err != nil {
 		return mx.NewErrElement(err)
 	}
-	if openDelayMs <= 0 {
-		openDelayMs = hoverCardDefaultOpenDelayMs
-	}
-	if closeDelayMs <= 0 {
-		closeDelayMs = hoverCardDefaultCloseDelayMs
-	}
-	openStr := strconv.Itoa(openDelayMs)
-	closeStr := strconv.Itoa(closeDelayMs)
-	e := html.Div(append(attribsChildren, html.ScriptJS(hoverCardScript))...)
+	e := html.Div(append(slices.Clip(attribsChildren), html.ScriptJSOnce(hoverScript))...)
 	if e.AttribIndex("id") < 0 {
 		e.Attribs = append(e.Attribs, html.ID(hoverCardID))
 	}
@@ -110,12 +78,19 @@ func HoverCardContent(hoverCardID string, side PopoverSide, openDelayMs, closeDe
 	}
 	// Re-fire the timers when the cursor enters the content so quick
 	// trigger-to-content travel doesn't close the card.
-	if e.AttribIndex("onmouseover") < 0 {
-		e.Attribs = append(e.Attribs, html.OnMouseOver("hoverCardShow(this,'"+hoverCardID+"',"+openStr+")"))
-	}
-	if e.AttribIndex("onmouseout") < 0 {
-		e.Attribs = append(e.Attribs, html.OnMouseOut("hoverCardHide(this,'"+hoverCardID+"',"+closeStr+")"))
-	}
+	addHoverCardHandlers(e, hoverCardID, openDelayMs, closeDelayMs)
 	mergeStyle(e, popoverContentStyle(hoverCardID, side))
 	return StyleSlot(e, "hover-card-content", hoverCardContentClasses)
+}
+
+func addHoverCardHandlers(e *mx.Element, id string, openDelayMs, closeDelayMs int) {
+	if openDelayMs <= 0 {
+		openDelayMs = hoverCardDefaultOpenDelayMs
+	}
+	if closeDelayMs <= 0 {
+		closeDelayMs = hoverCardDefaultCloseDelayMs
+	}
+	openStr := strconv.Itoa(openDelayMs)
+	closeStr := strconv.Itoa(closeDelayMs)
+	addHoverHandlers(e, "hoverCardShow(this,'"+id+"',"+openStr+",event)", "hoverCardHide(this,'"+id+"',"+closeStr+",event)", true)
 }

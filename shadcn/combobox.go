@@ -111,7 +111,9 @@ const comboboxScript = /*js*/ `if(!window.comboboxPick){(function(){` +
 	// validity.valid, unlike checkValidity(), fires no invalid event,
 	// whose listener would expose the select to assistive technology.
 	`if(r.mxInvalid&&s.validity.valid){t.removeAttribute('aria-invalid');r.mxInvalid=false;}` +
-	`if(c.matches(':popover-open'))c.hidePopover();t.focus();};` +
+	// A validation failure exposes the select. Restore its hidden state
+	// synchronously even if the browser skipped focus (and thus blur).
+	`if(c.matches(':popover-open'))c.hidePopover();t.focus();if(document.activeElement!==s)s.setAttribute('aria-hidden','true');};` +
 	// Init starts from the server-rendered option, so a re-inserted copy
 	// of picked markup shows what the select submits.
 	`window.comboboxPick.init=function(r){if(!r||r.mxCombobox)return;r.mxCombobox=true;` +

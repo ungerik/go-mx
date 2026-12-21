@@ -21,6 +21,7 @@ func DropdownMenuDemo() mx.Component {
 				shadcn.DropdownMenuItem("Settings", shadcn.DropdownMenuShortcut("⌘S")),
 			),
 			shadcn.DropdownMenuSeparator(),
+			shadcn.DropdownMenuCheckboxItem(false, shadcn.MenuLocalState, "Show notifications"),
 			shadcn.DropdownMenuItem("Log out", shadcn.DropdownMenuShortcut("⇧⌘Q")),
 		),
 	)

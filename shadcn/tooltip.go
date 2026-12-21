@@ -1,18 +1,15 @@
 package shadcn
 
 import (
+	_ "embed"
 	"slices"
 
 	"unger.software/go-mx"
 	"unger.software/go-mx/html"
 )
 
-// tooltipScript wires hover and focus triggering for tooltips. The HTML
-// Popover API has no declarative hover-to-open attribute (it's all
-// click/popovertarget); this script bridges that gap. try/catch wraps
-// showPopover/hidePopover, which throw when called on an already-open or
-// already-closed popover (e.g. quick re-entry of the trigger area).
-const tooltipScript = /*js*/ `if(!window.tooltipShow){window.tooltipShow=function(t,id){var p=document.getElementById(id);if(p)try{p.showPopover();}catch(e){}};window.tooltipHide=function(t,id){var p=document.getElementById(id);if(p)try{p.hidePopover();}catch(e){}};}`
+//go:embed js/hover.js
+var hoverScript string
 
 // tooltipContentClasses is shadcn/ui's TooltipContent class set
 // (bases/base/ui/tooltip.tsx + style-vega.css) with the positioning-library
@@ -54,18 +51,7 @@ func TooltipTrigger(tooltipID string, attribsChildren ...any) *mx.Element {
 	if e.AttribIndex("aria-describedby") < 0 {
 		e.Attribs = append(e.Attribs, html.Attrib("aria-describedby", tooltipID))
 	}
-	if e.AttribIndex("onmouseover") < 0 {
-		e.Attribs = append(e.Attribs, html.OnMouseOver("tooltipShow(this,'"+tooltipID+"')"))
-	}
-	if e.AttribIndex("onmouseout") < 0 {
-		e.Attribs = append(e.Attribs, html.OnMouseOut("tooltipHide(this,'"+tooltipID+"')"))
-	}
-	if e.AttribIndex("onfocusin") < 0 {
-		e.Attribs = append(e.Attribs, html.Attrib("onfocusin", "tooltipShow(this,'"+tooltipID+"')"))
-	}
-	if e.AttribIndex("onfocusout") < 0 {
-		e.Attribs = append(e.Attribs, html.Attrib("onfocusout", "tooltipHide(this,'"+tooltipID+"')"))
-	}
+	addHoverHandlers(e, "tooltipShow(this,'"+tooltipID+"',event)", "tooltipHide(this,'"+tooltipID+"',event)", true)
 	// Name the trigger as the CSS anchor for TooltipContent's position-anchor;
 	// without it the content has no anchor and falls back to the viewport corner.
 	mergeStyle(e, popoverAnchorStyle(tooltipID))
@@ -74,7 +60,7 @@ func TooltipTrigger(tooltipID string, attribsChildren ...any) *mx.Element {
 
 // TooltipContent renders the tooltip body as a <div popover="auto"
 // id={tooltipID}> with the shared anchor-position style and the shared
-// tooltipScript appended once. side may be "" for the default (top —
+// hoverScript appended once. side may be "" for the default (top —
 // matching shadcn's default tooltip placement).
 func TooltipContent(tooltipID string, side PopoverSide, attribsChildren ...any) *mx.Element {
 	if err := validateID(tooltipID); err != nil {
@@ -83,7 +69,7 @@ func TooltipContent(tooltipID string, side PopoverSide, attribsChildren ...any) 
 	if side == "" {
 		side = PopoverTop
 	}
-	e := html.Div(append(slices.Clip(attribsChildren), html.ScriptJS(tooltipScript))...)
+	e := html.Div(append(slices.Clip(attribsChildren), html.ScriptJSOnce(hoverScript))...)
 	if e.AttribIndex("id") < 0 {
 		e.Attribs = append(e.Attribs, html.ID(tooltipID))
 	}
@@ -93,6 +79,21 @@ func TooltipContent(tooltipID string, side PopoverSide, attribsChildren ...any) 
 	if e.AttribIndex("role") < 0 {
 		e.Attribs = append(e.Attribs, html.Role("tooltip"))
 	}
+	addHoverHandlers(e, "tooltipShow(this,'"+tooltipID+"',event)", "tooltipHide(this,'"+tooltipID+"',event)", false)
 	mergeStyle(e, popoverContentStyle(tooltipID, side))
 	return StyleSlot(e, "tooltip-content", tooltipContentClasses)
+}
+
+func addHoverHandlers(e *mx.Element, show, hide string, focus bool) {
+	add := func(name, handler string) {
+		if e.AttribIndex(name) < 0 {
+			e.Attribs = append(e.Attribs, html.Attrib(name, handler))
+		}
+	}
+	add("onmouseover", show)
+	add("onmouseout", hide)
+	if focus {
+		add("onfocusin", show)
+		add("onfocusout", hide)
+	}
 }
