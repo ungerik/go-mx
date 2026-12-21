@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"unger.software/go-mx"
+	"unger.software/go-mx/html"
 )
 
 // StyleSlot completes a shadcn component element. It merges the component's
@@ -85,7 +86,7 @@ func boolStr(b bool) string {
 // package alongside the other attribs.
 func hasHX(e *mx.Element) bool {
 	for _, a := range e.Attribs {
-		if strings.HasPrefix(a.AttribName(), "hx-") {
+		if !mx.IsNilAttrib(a) && strings.HasPrefix(a.AttribName(), "hx-") {
 			return true
 		}
 	}
@@ -107,6 +108,19 @@ func renderTag(e *mx.Element, fallback string) string {
 	return fallback
 }
 
+// buttonOrLink builds a <button> by default (defaulting type="button") or an
+// <a> when attribsChildren includes an href attribute — the Go equivalent of
+// upstream's button-with-render/asChild pattern used by [SidebarGroupAction],
+// [SidebarMenuButton], [SidebarMenuAction], and [ToastAction].
+func buttonOrLink(attribsChildren ...any) *mx.Element {
+	e := html.Button(attribsChildren...)
+	e.Name = renderTag(e, "button")
+	if e.Name == "button" && e.AttribIndex("type") < 0 {
+		e.Attribs = append(e.Attribs, html.Type("button"))
+	}
+	return e
+}
+
 // takeClassAttribs removes the class attributes from e and returns them, for a
 // component whose caller class belongs on another element than the rest of
 // its attributes, like NativeSelect's wrapper <div>.
@@ -114,7 +128,7 @@ func takeClassAttribs(e *mx.Element) []any {
 	var classes []any
 	kept := e.Attribs[:0]
 	for _, a := range e.Attribs {
-		if a.AttribName() == "class" {
+		if !mx.IsNilAttrib(a) && a.AttribName() == "class" {
 			classes = append(classes, a)
 		} else {
 			kept = append(kept, a)

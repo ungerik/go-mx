@@ -55,15 +55,17 @@ func TestCommandComposition(t *testing.T) {
 		`role="presentation"`,
 		`role="separator"`,
 		// The selected item's look is upstream's data-selected classes, not hover.
-		"data-[selected=true]:bg-accent",
+		"data-[selected=true]:bg-muted",
 		"window.commandFilter.init(document.currentScript",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in %s", want, out)
 		}
 	}
-	if strings.Contains(out, "hover:bg-accent") {
-		t.Errorf("an item is highlighted by its selection, not by hover: %s", out)
+	for _, bad := range []string{"hover:bg-accent", "hover:bg-muted", "data-selected:", "cn-"} {
+		if strings.Contains(out, bad) {
+			t.Errorf("unexpected class/token %q in %s", bad, out)
+		}
 	}
 }
 

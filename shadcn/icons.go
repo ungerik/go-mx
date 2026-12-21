@@ -95,6 +95,12 @@ func iconX() *mx.Element {
 	return icon("x", "", svg.Path(svg.D("M18 6 6 18")), svg.Path(svg.D("m6 6 12 12")))
 }
 
+// iconLoaderCircle is the lucide loader-circle icon, used by [Spinner] and
+// [ToastIcon] for [ToastLoading].
+func iconLoaderCircle(extraClass string) *mx.Element {
+	return icon("loader-circle", extraClass, svg.Path(svg.D("M21 12a9 9 0 1 1-6.219-8.56")))
+}
+
 // iconPanelLeft is the lucide panel-left icon, the default SidebarTrigger glyph.
 func iconPanelLeft() *mx.Element {
 	return icon("panel-left", "",

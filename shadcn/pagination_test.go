@@ -48,7 +48,7 @@ func TestPaginationLinkActive(t *testing.T) {
 	if strings.Contains(inactive, "aria-current") {
 		t.Errorf("inactive link should not set aria-current: %s", inactive)
 	}
-	for _, want := range []string{`data-active="false"`, "hover:bg-accent"} {
+	for _, want := range []string{`data-active="false"`, "hover:bg-muted"} {
 		if !strings.Contains(inactive, want) {
 			t.Errorf("inactive link missing %q: %s", want, inactive)
 		}

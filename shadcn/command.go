@@ -68,11 +68,12 @@ const commandScript = /*js*/ `if(!window.commandFilter){(function(){` +
 	`})();}` +
 	`window.commandFilter.init(document.currentScript&&document.currentScript.closest('[data-slot=command]'));`
 
-// Command is the filterable command palette container.
+// Command is the filterable command palette container. Class strings are
+// reconstructed from shadcn/ui's bases/base/ui/command.tsx + style-vega.css.
 func Command(attribsChildren ...any) *mx.Element {
-	e := html.Div(append(attribsChildren, html.ScriptJS(commandScript))...)
+	e := html.Div(append(slices.Clip(attribsChildren), html.ScriptJS(commandScript))...)
 	return StyleSlot(e, "command",
-		"bg-popover text-popover-foreground flex h-full w-full flex-col overflow-hidden rounded-md")
+		"bg-popover text-popover-foreground rounded-xl! p-1 flex size-full flex-col overflow-hidden")
 }
 
 // CommandInput renders the search box (with a leading search icon) that filters
@@ -93,17 +94,20 @@ func CommandInput(attribs ...mx.Attrib) *mx.Element {
 		html.OnInput("commandFilter(this)"),
 	}, attribs...)...)
 	input = StyleSlot(input, "command-input",
-		"placeholder:text-muted-foreground flex h-10 w-full rounded-md bg-transparent py-3 text-sm outline-hidden disabled:cursor-not-allowed disabled:opacity-50")
+		"placeholder:text-muted-foreground w-full bg-transparent text-sm outline-hidden disabled:cursor-not-allowed disabled:opacity-50")
+	// Upstream wraps an InputGroup inside command-input-wrapper; this port keeps
+	// the two-element wrapper + input markup and applies vega's muted search-box
+	// look directly to the wrapper.
 	return StyleSlot(html.Div(
 		icon("search", "size-4 shrink-0 opacity-50", svg.Circle(svg.CX(11), svg.CY(11), svg.R(8)), svg.Path(svg.D("m21 21-4.3-4.3"))),
 		input,
-	), "command-input-wrapper", "flex h-9 items-center gap-2 border-b px-3")
+	), "command-input-wrapper", "bg-input/30 border-input/30 m-1 mb-0 flex h-8 items-center gap-2 rounded-lg border px-2")
 }
 
 // CommandList is the scrollable results region, a listbox of the items.
 func CommandList(attribsChildren ...any) *mx.Element {
 	return StyleSlot(html.Div(append([]any{html.Role("listbox")}, attribsChildren...)...), "command-list",
-		"max-h-[300px] scroll-py-1 overflow-x-hidden overflow-y-auto")
+		"max-h-72 scroll-py-1 overflow-x-hidden overflow-y-auto outline-none")
 }
 
 // CommandEmpty is shown by the filter when nothing matches. It starts hidden.
@@ -145,16 +149,16 @@ func CommandGroup(heading string, attribsChildren ...any) *mx.Element {
 // keep it from being selected.
 func CommandItem(attribsChildren ...any) *mx.Element {
 	return StyleSlot(html.Div(append([]any{html.Role("option")}, attribsChildren...)...), "command-item",
-		"relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground")
+		"group/command-item data-[selected=true]:bg-muted data-[selected=true]:text-foreground data-[selected=true]:**:[svg]:text-foreground relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none in-data-[slot=dialog-content]:rounded-lg! data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4")
 }
 
 // CommandSeparator divides groups. It has role="separator", as cmdk's does.
 func CommandSeparator(attribsChildren ...any) *mx.Element {
-	return StyleSlot(html.Div(append([]any{html.Role("separator")}, attribsChildren...)...), "command-separator", "bg-border -mx-1 h-px")
+	return StyleSlot(html.Div(append([]any{html.Role("separator")}, attribsChildren...)...), "command-separator", "bg-border -mx-1 h-px w-auto")
 }
 
 // CommandShortcut renders a right-aligned keyboard hint inside a [CommandItem].
 func CommandShortcut(attribsChildren ...any) *mx.Element {
 	return StyleSlot(html.Span(attribsChildren...), "command-shortcut",
-		"text-muted-foreground ml-auto text-xs tracking-widest")
+		"text-muted-foreground group-data-[selected=true]/command-item:text-foreground ml-auto text-xs tracking-widest")
 }

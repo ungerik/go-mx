@@ -34,19 +34,19 @@ func TableFooter(attribsChildren ...any) *mx.Element {
 // TableRow renders a table's <tr>.
 func TableRow(attribsChildren ...any) *mx.Element {
 	return StyleSlot(html.TR(attribsChildren...), "table-row",
-		"hover:bg-muted/50 data-[state=selected]:bg-muted border-b transition-colors")
+		"hover:bg-muted/50 data-[state=selected]:bg-muted border-b transition-colors has-aria-expanded:bg-muted/50")
 }
 
 // TableHead renders a header cell <th>.
 func TableHead(attribsChildren ...any) *mx.Element {
 	return StyleSlot(html.TH(attribsChildren...), "table-head",
-		"text-foreground h-10 px-2 text-left align-middle font-medium whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]")
+		"text-foreground h-10 px-2 text-left align-middle font-medium whitespace-nowrap [&:has([role=checkbox])]:pr-0")
 }
 
 // TableCell renders a data cell <td>.
 func TableCell(attribsChildren ...any) *mx.Element {
 	return StyleSlot(html.TD(attribsChildren...), "table-cell",
-		"p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]")
+		"p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0")
 }
 
 // TableCaption renders a table's <caption>.

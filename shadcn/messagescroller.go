@@ -129,9 +129,9 @@ func MessageScrollerButton(variant ButtonVariant, size ButtonSize, attribsChildr
 // messageScrollerButtonClasses is upstream's button class string with its
 // data-[active=…] states rewritten to the viewport's data-stuck: active is
 // the base state, and the group-has-[…data-stuck…] variant hides the button
-// (upstream's data-[active=false]). border is added: upstream's
-// border-border relies on the border width of its Button base, which this
-// port's new-york-v4 Button does not have. visibility joins the transition
+// (upstream's data-[active=false]). border is kept explicit alongside
+// border-border so the floating button's outline does not depend on the base
+// Button's border utility. visibility joins the transition
 // and the hidden state, so a hidden button leaves the tab order once it has
 // faded out (upstream's stays focusable).
 const messageScrollerButtonClasses = "absolute inset-s-1/2 bottom-4 -translate-x-1/2 rtl:translate-x-1/2 border border-border bg-background text-foreground transition-[translate,scale,opacity,visibility] transition-discrete duration-200 hover:bg-muted hover:text-foreground visible translate-y-0 scale-100 opacity-100 ease-[cubic-bezier(0.23,1,0.32,1)] group-has-[>[data-slot=message-scroller-viewport][data-stuck]]/message-scroller:invisible group-has-[>[data-slot=message-scroller-viewport][data-stuck]]/message-scroller:pointer-events-none group-has-[>[data-slot=message-scroller-viewport][data-stuck]]/message-scroller:scale-95 group-has-[>[data-slot=message-scroller-viewport][data-stuck]]/message-scroller:opacity-0 group-has-[>[data-slot=message-scroller-viewport][data-stuck]]/message-scroller:duration-400 group-has-[>[data-slot=message-scroller-viewport][data-stuck]]/message-scroller:ease-[cubic-bezier(0.7,0,0.84,0)] group-has-[>[data-slot=message-scroller-viewport][data-stuck]]/message-scroller:translate-y-full"

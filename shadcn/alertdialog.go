@@ -60,7 +60,7 @@ func AlertDialogTrigger(dialogID string, attribsChildren ...any) *mx.Element {
 // <dialog> in the top layer. Tailwind v4 Preflight (required by this package)
 // resets every element's margin to 0, which otherwise defeats that centering
 // and pins the open dialog to the top-left.
-const alertDialogContentClasses = "group/alert-dialog-content open:grid m-auto w-full max-w-[calc(100%-2rem)] gap-4 rounded-lg border bg-background p-6 shadow-lg data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-lg " +
+const alertDialogContentClasses = "group/alert-dialog-content open:grid m-auto w-full gap-6 rounded-xl bg-popover text-popover-foreground p-6 ring-1 ring-foreground/10 outline-none data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-lg " +
 	dialogZoomClasses + " " + modalTransitionClasses
 
 // AlertDialogContent renders the modal <dialog id=dialogID>. Its children are
@@ -101,13 +101,13 @@ func AlertDialogFooter(attribsChildren ...any) *mx.Element {
 // AlertDialogTitle renders the dialog's title as an <h2>.
 func AlertDialogTitle(attribsChildren ...any) *mx.Element {
 	return StyleSlot(html.H2(attribsChildren...), "alert-dialog-title",
-		"text-lg font-semibold sm:group-data-[size=default]/alert-dialog-content:group-has-data-[slot=alert-dialog-media]/alert-dialog-content:col-start-2")
+		"text-lg font-medium sm:group-data-[size=default]/alert-dialog-content:group-has-data-[slot=alert-dialog-media]/alert-dialog-content:col-start-2")
 }
 
 // AlertDialogDescription renders the dialog's description as a <p>.
 func AlertDialogDescription(attribsChildren ...any) *mx.Element {
 	return StyleSlot(html.P(attribsChildren...), "alert-dialog-description",
-		"text-sm text-muted-foreground")
+		"text-muted-foreground *:[a]:hover:text-foreground text-sm text-balance md:text-pretty *:[a]:underline *:[a]:underline-offset-3")
 }
 
 // AlertDialogMedia renders an optional icon/media slot above the title.

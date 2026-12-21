@@ -51,7 +51,7 @@ func CarouselPrevious(attribsChildren ...any) *mx.Element {
 	}
 	e.Children = append(e.Children, iconChevronLeft())
 	return StyleSlot(e, "carousel-previous",
-		ButtonClasses(ButtonOutline, SizeIcon)+" absolute top-1/2 -left-12 size-8 -translate-y-1/2 rounded-full")
+		ButtonClasses(ButtonOutline, SizeIconSM)+" absolute touch-manipulation inset-y-0 -left-12 my-auto rounded-full")
 }
 
 // CarouselNext renders the round next-slide button (outside the track, right).
@@ -70,5 +70,5 @@ func CarouselNext(attribsChildren ...any) *mx.Element {
 	}
 	e.Children = append(e.Children, iconChevronRight())
 	return StyleSlot(e, "carousel-next",
-		ButtonClasses(ButtonOutline, SizeIcon)+" absolute top-1/2 -right-12 size-8 -translate-y-1/2 rounded-full")
+		ButtonClasses(ButtonOutline, SizeIconSM)+" absolute touch-manipulation inset-y-0 -right-12 my-auto rounded-full")
 }

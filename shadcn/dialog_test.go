@@ -30,7 +30,8 @@ func TestDialogComposition(t *testing.T) {
 		`id="d1"`,
 		"open:grid",
 		"m-auto",
-		"backdrop:bg-black/50",
+		"backdrop:bg-black/10",
+		"ring-foreground/10",
 		"if(event.target===this)this.close()", // light dismiss
 		`data-slot="dialog-header"`,
 		`data-slot="dialog-title"`,
@@ -47,8 +48,10 @@ func TestDialogComposition(t *testing.T) {
 			t.Errorf("missing %q in %s", want, out)
 		}
 	}
-	if strings.Contains(out, "data-[state=") {
-		t.Errorf("Radix data-[state= should have been dropped: %s", out)
+	for _, gone := range []string{"data-[state=", "data-open:", "data-closed:", "cn-"} {
+		if strings.Contains(out, gone) {
+			t.Errorf("library-only / cn token %q should have been dropped: %s", gone, out)
+		}
 	}
 }
 
@@ -82,10 +85,10 @@ func TestModalTransitions(t *testing.T) {
 		out      string
 		movement []string
 	}{
-		{"Dialog", render(t, DialogContent("d")), []string{"opacity-0 scale-95 open:opacity-100 open:scale-100 starting:open:opacity-0 starting:open:scale-95", "duration-200"}},
-		{"AlertDialog", render(t, AlertDialogContent("a", "")), []string{"opacity-0 scale-95 open:opacity-100 open:scale-100 starting:open:opacity-0 starting:open:scale-95", "duration-200"}},
-		{"Sheet", render(t, SheetContent("s", "")), []string{"translate-x-full open:translate-x-0 starting:open:translate-x-full", "duration-300 open:duration-500"}},
-		{"Drawer", render(t, DrawerContent("w")), []string{"translate-y-full open:translate-y-0 starting:open:translate-y-full", "duration-500"}},
+		{"Dialog", render(t, DialogContent("d")), []string{"opacity-0 scale-95 open:opacity-100 open:scale-100 starting:open:opacity-0 starting:open:scale-95", "duration-100"}},
+		{"AlertDialog", render(t, AlertDialogContent("a", "")), []string{"opacity-0 scale-95 open:opacity-100 open:scale-100 starting:open:opacity-0 starting:open:scale-95", "duration-100"}},
+		{"Sheet", render(t, SheetContent("s", "")), []string{"translate-x-full open:translate-x-0 starting:open:translate-x-full", "duration-200"}},
+		{"Drawer", render(t, DrawerContent("w")), []string{"translate-y-full open:translate-y-0 starting:open:translate-y-full", "duration-450"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			for _, want := range append(c.movement, modalTransitionClasses) {
@@ -93,8 +96,8 @@ func TestModalTransitions(t *testing.T) {
 					t.Errorf("missing %q in %s", want, c.out)
 				}
 			}
-			// Radix's data-state animations have no attribute to match here.
-			for _, gone := range []string{"data-[state=", "animate-in", "animate-out"} {
+			// Library-only data-state / Base UI animations have no attribute to match here.
+			for _, gone := range []string{"data-[state=", "data-open:", "data-closed:", "data-starting-style:", "data-ending-style:", "animate-in", "animate-out", "cn-"} {
 				if strings.Contains(c.out, gone) {
 					t.Errorf("unrewritten upstream animation %q in %s", gone, c.out)
 				}
@@ -119,7 +122,7 @@ func TestModalTransitionsCallerOverride(t *testing.T) {
 	// supports-[…]: copy would not conflict with the caller's unprefixed
 	// class and would bring the transition back where the prefix matches.
 	for _, c := range classes {
-		if strings.HasSuffix(c, "transition-[opacity,scale,translate,display,overlay]") || c == "backdrop:bg-black/50" {
+		if strings.HasSuffix(c, "transition-[opacity,scale,translate,display,overlay]") || c == "backdrop:bg-black/10" {
 			t.Errorf("the default %q should give way to the caller's class: %v", c, classes)
 		}
 	}

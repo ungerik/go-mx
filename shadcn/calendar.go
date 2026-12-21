@@ -631,12 +631,12 @@ func CalendarWith(opts CalendarOptions, month, selected time.Time, attribsChildr
 				// state of a button.
 				cls := "inline-flex size-8 items-center justify-center rounded-md text-sm font-normal data-[selected=true]:bg-primary data-[selected=true]:text-primary-foreground"
 				if selectable {
-					cls = "inline-flex size-8 items-center justify-center rounded-md text-sm font-normal outline-none hover:bg-accent hover:text-accent-foreground focus-visible:relative focus-visible:z-10 focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none data-[selected=true]:bg-primary data-[selected=true]:text-primary-foreground data-[selected=true]:hover:bg-primary"
+					cls = "inline-flex size-8 items-center justify-center rounded-md text-sm font-normal outline-none hover:bg-muted hover:text-foreground focus-visible:relative focus-visible:z-10 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none data-[selected=true]:bg-primary data-[selected=true]:text-primary-foreground data-[selected=true]:hover:bg-primary"
 				}
 				if mode == CalendarRange {
 					// The range classes of upstream's CalendarDayButton, with
 					// logical sides so the range also joins up right to left.
-					cls += " data-[range-middle=true]:rounded-none data-[range-middle=true]:bg-accent data-[range-middle=true]:text-accent-foreground data-[range-middle=true]:hover:bg-accent data-[range-start=true]:rounded-e-none data-[range-end=true]:rounded-s-none data-[range-start=true]:data-[range-end=true]:rounded-md"
+					cls += " data-[range-middle=true]:rounded-none data-[range-middle=true]:bg-muted data-[range-middle=true]:text-foreground data-[range-middle=true]:hover:bg-muted data-[range-start=true]:rounded-e-none data-[range-end=true]:rounded-s-none data-[range-start=true]:data-[range-end=true]:rounded-md"
 				}
 				// Days of the adjacent months are muted, as upstream's outside
 				// days; only a disabled day is faded too, so a pickable outside
@@ -650,7 +650,7 @@ func CalendarWith(opts CalendarOptions, month, selected time.Time, attribsChildr
 				isToday := !opts.Today.IsZero() && sameDay(day, opts.Today)
 				if isToday {
 					// StyleSlot merges the classes, so these replace a muted color.
-					cls += " bg-accent text-accent-foreground"
+					cls += " bg-muted text-foreground"
 				}
 				// A disabled day is never selectable, so it is never marked
 				// selected even when it equals selected.
@@ -682,9 +682,9 @@ func CalendarWith(opts CalendarOptions, month, selected time.Time, attribsChildr
 				}
 				cellCls := "p-0 text-center"
 				if mode == CalendarRange {
-					// Upstream's range_start/range_end cells: the accent band
+					// Upstream's range_start/range_end cells: the muted band
 					// behind the range, rounded at its ends.
-					cellCls += " data-[range-start=true]:rounded-s-md data-[range-start=true]:bg-accent data-[range-end=true]:rounded-e-md data-[range-end=true]:bg-accent data-[range-middle=true]:bg-accent"
+					cellCls += " data-[range-start=true]:rounded-s-md data-[range-start=true]:bg-muted data-[range-end=true]:rounded-e-md data-[range-end=true]:bg-muted data-[range-middle=true]:bg-muted"
 				}
 				cell := html.Element("td", html.Class(cellCls))
 				if selectable {
@@ -762,7 +762,7 @@ func CalendarWith(opts CalendarOptions, month, selected time.Time, attribsChildr
 	monthIndex := func(t time.Time) int { return t.Year()*12 + int(t.Month()) }
 	navigates := opts.MonthURL != nil
 	prev := html.ButtonButton(
-		html.Class(ButtonClasses(ButtonOutline, SizeIcon)+" size-7"),
+		html.Class(Cn(ButtonClasses(ButtonGhost, SizeIcon), "size-8 p-0 select-none aria-disabled:opacity-50")),
 		labelAriaLabel(func(l Labels) string { return l.CalendarPrevious }),
 		iconChevronLeft())
 	if !opts.StartMonth.IsZero() && monthIndex(first) <= monthIndex(opts.StartMonth) {
@@ -780,7 +780,7 @@ func CalendarWith(opts CalendarOptions, month, selected time.Time, attribsChildr
 			html.OnClick("calendarNav(this)"))
 	}
 	next := html.ButtonButton(
-		html.Class(ButtonClasses(ButtonOutline, SizeIcon)+" size-7"),
+		html.Class(Cn(ButtonClasses(ButtonGhost, SizeIcon), "size-8 p-0 select-none aria-disabled:opacity-50")),
 		labelAriaLabel(func(l Labels) string { return l.CalendarNext }),
 		iconChevronRight())
 	last := months[count-1].first
@@ -812,7 +812,7 @@ func CalendarWith(opts CalendarOptions, month, selected time.Time, attribsChildr
 		// captions, and only the first caption offers dropdowns.
 		row := html.DivClass("flex flex-col gap-4 sm:flex-row")
 		for mi, table := range tables {
-			before, after := mx.Component(html.DivClass("size-7")), mx.Component(html.DivClass("size-7"))
+			before, after := mx.Component(html.DivClass("size-8")), mx.Component(html.DivClass("size-8"))
 			if mi == 0 {
 				before = prevButton
 			}
@@ -854,7 +854,7 @@ func CalendarWith(opts CalendarOptions, month, selected time.Time, attribsChildr
 			labelAttrib{name: "data-selected-label", get: func(l Labels) string { return l.CalendarSelected }},
 		)
 	}
-	return StyleSlot(root, "calendar", "bg-background w-fit rounded-md border p-3")
+	return StyleSlot(root, "calendar", "group/calendar bg-background w-fit rounded-md border p-3 [--cell-radius:var(--radius-md)] [--cell-size:--spacing(8)] in-data-[slot=card-content]:bg-transparent in-data-[slot=popover-content]:bg-transparent")
 }
 
 // calendarInputs returns the hidden inputs of a calendar in select mode,
@@ -949,7 +949,7 @@ func calendarCaption(opts CalendarOptions, first time.Time, monthLabel func(time
 		// The select is transparent over its shown label, as
 		// react-day-picker draws its dropdowns, so the caption keeps the
 		// calendar's look and the platform still opens the native list.
-		return html.SpanClass("relative rounded-md border border-input shadow-xs has-focus:border-ring has-focus:ring-[3px] has-focus:ring-ring/50",
+		return html.SpanClass("relative rounded-md border border-input shadow-xs has-focus:border-ring has-focus:ring-3 has-focus:ring-ring/50",
 			StyleSlot(sel, slot, ""),
 			html.SpanClass("flex h-8 items-center gap-1 rounded-md ps-2 pe-1 text-sm font-medium [&>svg]:size-3.5 [&>svg]:text-muted-foreground",
 				html.Attrib("aria-hidden", "true"), shown, iconChevronDown()),

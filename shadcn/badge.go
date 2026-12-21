@@ -10,8 +10,8 @@ import (
 	"unger.software/go-mx/shadcn/cva"
 )
 
-// BadgeVariant selects a badge's visual style. Class strings are transcribed
-// verbatim from shadcn/ui's badge.tsx (new-york-v4, Tailwind v4).
+// BadgeVariant selects a badge's visual style. Class strings are
+// reconstructed from shadcn/ui's bases/base/ui/badge.tsx + style-vega.css.
 type BadgeVariant string //#enum
 
 const (
@@ -23,6 +23,10 @@ const (
 	BadgeDestructive BadgeVariant = "destructive"
 	// BadgeOutline styles the badge with a transparent background and visible border.
 	BadgeOutline BadgeVariant = "outline"
+	// BadgeGhost styles the badge with no background until hovered.
+	BadgeGhost BadgeVariant = "ghost"
+	// BadgeLink styles the badge to look like a text hyperlink.
+	BadgeLink BadgeVariant = "link"
 )
 
 // Valid indicates if b is any of the valid values for BadgeVariant
@@ -32,7 +36,9 @@ func (b BadgeVariant) Valid() bool {
 		BadgeDefault,
 		BadgeSecondary,
 		BadgeDestructive,
-		BadgeOutline:
+		BadgeOutline,
+		BadgeGhost,
+		BadgeLink:
 		return true
 	}
 	return false
@@ -61,6 +67,8 @@ func (BadgeVariant) Enums() []BadgeVariant {
 		BadgeSecondary,
 		BadgeDestructive,
 		BadgeOutline,
+		BadgeGhost,
+		BadgeLink,
 	}
 }
 
@@ -71,6 +79,8 @@ func (BadgeVariant) EnumStrings() []string {
 		"secondary",
 		"destructive",
 		"outline",
+		"ghost",
+		"link",
 	}
 }
 
@@ -82,13 +92,15 @@ func (b BadgeVariant) String() string {
 // badgeVariants resolves a badge's base + variant classes, declared the same
 // way shadcn/ui's badge.tsx declares them with cva.
 var badgeVariants = cva.New(cva.Config{
-	Base: "inline-flex items-center justify-center rounded-md border px-2 py-0.5 text-xs font-medium w-fit whitespace-nowrap shrink-0 [&>svg]:size-3 gap-1 [&>svg]:pointer-events-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive transition-[color,box-shadow] overflow-hidden",
+	Base: "h-5 gap-1 rounded-4xl border border-transparent px-2 py-0.5 text-xs font-medium transition-all has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&>svg]:size-3! group/badge inline-flex w-fit shrink-0 items-center justify-center overflow-hidden whitespace-nowrap focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none",
 	Variants: map[string]map[string]string{
 		"variant": {
-			"default":     "border-transparent bg-primary text-primary-foreground [a&]:hover:bg-primary/90",
-			"secondary":   "border-transparent bg-secondary text-secondary-foreground [a&]:hover:bg-secondary/90",
-			"destructive": "border-transparent bg-destructive text-white [a&]:hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60",
-			"outline":     "text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
+			"default":     "bg-primary text-primary-foreground [a]:hover:bg-primary/80",
+			"secondary":   "bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80",
+			"destructive": "bg-destructive/10 [a]:hover:bg-destructive/20 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 text-destructive dark:bg-destructive/20",
+			"outline":     "border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",
+			"ghost":       "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
+			"link":        "text-primary underline-offset-4 hover:underline",
 		},
 	},
 	DefaultVariants: map[string]string{"variant": "default"},
@@ -103,7 +115,7 @@ func BadgeClasses(variant BadgeVariant) string {
 }
 
 // Badge renders a shadcn/ui badge as a <span>. variant may be "" for the
-// default. To render a badge as a link, nest it in an <a> — the [a&]: variant
+// default. To render a badge as a link, nest it in an <a> — the [a]: variant
 // classes target exactly that case.
 func Badge(variant BadgeVariant, attribsChildren ...any) *mx.Element {
 	return StyleSlot(html.Span(attribsChildren...), "badge", BadgeClasses(variant))

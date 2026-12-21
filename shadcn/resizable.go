@@ -119,6 +119,8 @@ func ResizableHandle(attribsChildren ...any) *mx.Element {
 			),
 		}
 	}
+	// Upstream's vega handle uses a plain pill (h-6 w-1 rounded-lg); this port
+	// keeps the bordered grip-vertical icon to preserve existing markup.
 	return StyleSlot(e, "resizable-handle",
-		"bg-border relative flex w-px shrink-0 cursor-col-resize items-center justify-center group-data-[direction=vertical]/resizable:h-px group-data-[direction=vertical]/resizable:w-full group-data-[direction=vertical]/resizable:cursor-row-resize")
+		"bg-border ring-offset-background relative flex w-px shrink-0 cursor-col-resize items-center justify-center after:absolute after:inset-y-0 after:left-1/2 after:w-1 after:-translate-x-1/2 focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden group-data-[direction=vertical]/resizable:h-px group-data-[direction=vertical]/resizable:w-full group-data-[direction=vertical]/resizable:cursor-row-resize group-data-[direction=vertical]/resizable:after:left-0 group-data-[direction=vertical]/resizable:after:h-1 group-data-[direction=vertical]/resizable:after:w-full group-data-[direction=vertical]/resizable:after:translate-x-0 group-data-[direction=vertical]/resizable:after:-translate-y-1/2")
 }

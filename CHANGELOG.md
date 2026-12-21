@@ -13,6 +13,57 @@ minor versions.
 
 ## [Unreleased]
 
+## [v0.2.0] - 2026-12-21
+
+### Added
+
+- **New upstream `vega` / Base UI parts and variants in `shadcn`**:
+  - Structural & floating parts: `AlertAction`, `BadgeGhost`/`BadgeLink`,
+    `AvatarBadge`/`AvatarGroup`/`AvatarGroupCount`,
+    `PopoverHeader`/`PopoverTitle`/`PopoverDescription`,
+    `ProgressTrack`/`ProgressIndicator`/`ProgressLabel`/`ProgressValue`,
+    `SidebarRail`/`SidebarInput`/`SidebarGroupAction`/`SidebarMenuAction`/`SidebarMenuSkeleton`,
+    and declarative Base UI `Toast` components (`ToastViewport`, `Toast`,
+    `ToastContent`, `ToastIcon` + `ToastKind`, `ToastTitle`,
+    `ToastDescription`, `ToastAction`, `ToastClose`).
+  - Typed `mx.Attrib` option helpers (zero breaking signature changes):
+    `AvatarSize` (`AvatarSizeSM`/`AvatarSizeLG`), `CardSize` (`CardSizeSM`),
+    `SwitchSize` (`SwitchSizeSM`), `TabsOrientation` (`TabsVertical`),
+    `TabsListVariant` (`TabsListLine`), `ToggleGroupOrientation`
+    (`ToggleGroupVertical`), and `ToggleGroupSpacing(n)`.
+- **`shadcn` architecture explanation and `vega` guides**: added
+  `docs/shadcn/explanation.md` explaining the Base UI + `vega` reconstruction
+  and native HTML/CSS primitive choices, and updated `docs/shadcn/how-to.md`,
+  `docs/shadcn/tutorial.md`, and `shadcn/README.md` with recipes for the new
+  parts and typed option helpers.
+
+### Changed
+
+- **`shadcn` components now follow upstream's `vega` style** (reconstructed
+  from `shadcn-ui/ui`'s `bases/base/ui` + `style-vega.css` at `b37b8de`),
+  retiring the frozen `new-york-v4` pin so older and newer components share
+  one consistent look and one living upstream. No existing Go API or behavior
+  broke, but the updated utility classes are a visible change for downstream
+  apps:
+  - **Buttons & Badges**: `ButtonDestructive` and `BadgeDestructive` switch
+    from solid red (`bg-destructive text-white`) to tinted destructive
+    (`bg-destructive/10 text-destructive`); `Badge` is now pill-shaped
+    (`rounded-4xl`); buttons have tighter horizontal padding (`px-2.5`),
+    `hover:bg-muted` on outline/ghost, and subtle press feedback.
+  - **Cards, Dialogs, Popovers & Menus**: surfaces switch from `border` to
+    `ring-1 ring-foreground/10` (`bg-popover` on dialogs, sheets, drawers,
+    and toasts); modal overlays (`AlertDialog`, `Dialog`, `Sheet`, `Drawer`)
+    use a lighter frosted backdrop (`bg-black/10` with `backdrop-blur-xs`)
+    and ghost `icon-sm` corner close buttons; `Toaster` toasts use
+    `rounded-2xl`.
+  - **Form Controls & Indicators**: checked `RadioGroupItem` fills with
+    `bg-primary` and a `primary-foreground` dot; `Progress` uses a thinner
+    muted track (`bg-muted h-1.5`); `Toggle`, `Calendar` (today, range
+    middle, ghost nav buttons), `Command` selection, `Menubar`, and
+    `NavigationMenu` shift hover/active highlights from `accent` to `muted`;
+    `DropdownMenu` and `ContextMenu` move checkbox/radio indicators to the
+    right; `Tooltip` uses `bg-foreground text-background`.
+
 ### Fixed
 
 - **`shadcn.Tabs` keyboard navigation**: added WAI-ARIA APG keyboard navigation
@@ -27,6 +78,21 @@ minor versions.
   composition, keeping roving `tabindex` in sync, and automatically activating
   the focused tab via `.click()` so default, custom `onclick`, and `hx-*`
   triggers all work.
+- **Closed `Popover` and `Tooltip` visibility under Tailwind v4**: gated flex
+  display utilities on `[&:popover-open]` so closed `[popover]` panels stay
+  hidden instead of overriding the browser's `display: none` user-agent rule.
+- **Multi-provider `Sidebar` toggling and persistence**: `SidebarRail` and
+  `SidebarTrigger` now toggle their enclosing `SidebarProvider` and persist
+  collapsed state in per-provider cookies restored automatically for every
+  provider on load (including HTMX-swapped providers).
+- **`ToggleGroup`, `Progress`, `Tabs`, and `Toast` edge cases**: fixed
+  `ToggleGroup` single-mode clicks clearing nested groups, clamped `NaN` in
+  `Progress` and wrapped conditional bare `ProgressIndicator` children in a
+  `ProgressTrack` at render time, preserved explicit horizontal `TabsList`
+  layout/keyboard navigation and render-time context attributes across `Tabs`,
+  `ToggleGroup`, and `Popover`, allowed long unbroken `Toast` text to wrap so
+  dismiss buttons stay reachable, and clipped variadic slices so default
+  attributes never overwrite caller-owned arrays.
 
 ## [v0.1.1] - 2026-12-11
 

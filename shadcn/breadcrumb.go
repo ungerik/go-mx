@@ -19,7 +19,7 @@ func Breadcrumb(attribsChildren ...any) *mx.Element {
 // BreadcrumbList renders the breadcrumb's <ol> of items.
 func BreadcrumbList(attribsChildren ...any) *mx.Element {
 	return StyleSlot(html.OL(attribsChildren...), "breadcrumb-list",
-		"text-muted-foreground flex flex-wrap items-center gap-1.5 text-sm break-words sm:gap-2.5")
+		"text-muted-foreground gap-1.5 text-sm sm:gap-2.5 flex flex-wrap items-center wrap-break-word")
 }
 
 // BreadcrumbItem renders one <li> in a [BreadcrumbList].
@@ -83,5 +83,5 @@ func BreadcrumbEllipsis(attribsChildren ...any) *mx.Element {
 			html.SpanClass("sr-only", labelText(func(l Labels) string { return l.BreadcrumbEllipsis })),
 		}
 	}
-	return StyleSlot(e, "breadcrumb-ellipsis", "flex size-9 items-center justify-center")
+	return StyleSlot(e, "breadcrumb-ellipsis", "size-5 [&>svg]:size-4 flex items-center justify-center")
 }

@@ -1,6 +1,7 @@
 package shadcn
 
 import (
+	"context"
 	"strings"
 	"testing"
 
@@ -526,4 +527,194 @@ out.standaloneNoError=standaloneErrors===0;
 		"rtlRightWraps":           "three|three|three|three",
 		"standaloneNoError":       true,
 	})
+}
+
+func TestTabsOrientationAndLineVariant(t *testing.T) {
+	def := render(t, Tabs("t", TabsList(TabsTrigger("t", "a", true, "A"))))
+	for _, want := range []string{`data-orientation="horizontal"`, `data-variant="default"`, "bg-muted"} {
+		if !strings.Contains(def, want) {
+			t.Errorf("default tabs missing %q: %s", want, def)
+		}
+	}
+	lineVert := render(t, Tabs("v", TabsVertical,
+		TabsList(TabsListLine,
+			TabsTrigger("v", "a", true, "A"),
+		),
+	))
+	for _, want := range []string{
+		`data-orientation="vertical"`,
+		`data-variant="line"`,
+		"aria-[orientation=vertical]:flex-col",
+		"bg-transparent",
+		"rounded-none",
+		"group-data-[variant=line]/tabs-list:aria-selected:after:opacity-100",
+	} {
+		if !strings.Contains(lineVert, want) {
+			t.Errorf("vertical/line tabs missing %q: %s", want, lineVert)
+		}
+	}
+	if strings.Contains(lineVert, "bg-muted") {
+		t.Errorf("line TabsList should not emit bg-muted: %s", lineVert)
+	}
+	// Caller bg-* overrides bg-transparent cleanly on line TabsList.
+	customLine := render(t, TabsList(TabsListLine, html.Class("bg-card")))
+	if !strings.Contains(customLine, "bg-card") || strings.Contains(customLine, "bg-transparent") {
+		t.Errorf("caller bg-card should override bg-transparent on TabsListLine: %s", customLine)
+	}
+	// Duplicate variant: last wins.
+	reverted := render(t, TabsList(TabsListLine, TabsListDefault))
+	if !strings.Contains(reverted, `data-variant="default"`) || !strings.Contains(reverted, "bg-muted") {
+		t.Errorf("last TabsListDefault should win: %s", reverted)
+	}
+}
+
+// TestTabsVerticalAriaOrientation checks that a vertical Tabs announces its
+// tablist as vertical, while a horizontal one and a caller's own
+// aria-orientation are left alone.
+func TestTabsVerticalAriaOrientation(t *testing.T) {
+	vertical := render(t, Tabs("v", TabsVertical, TabsList(TabsTrigger("v", "a", true, "A"))))
+	if !strings.Contains(vertical, `aria-orientation="vertical"`) {
+		t.Errorf("vertical Tabs must mark its TabsList aria-orientation=vertical: %s", vertical)
+	}
+	horizontal := render(t, Tabs("h", TabsList(TabsTrigger("h", "a", true, "A"))))
+	// The attribute form only: the inline script reads aria-orientation too.
+	if strings.Contains(horizontal, `aria-orientation="`) {
+		t.Errorf("horizontal Tabs must not set aria-orientation: %s", horizontal)
+	}
+	own := render(t, Tabs("o", TabsVertical, TabsList(html.Attrib("aria-orientation", "horizontal"), TabsTrigger("o", "a", true, "A"))))
+	if strings.Count(own, `aria-orientation="`) != 1 || !strings.Contains(own, `aria-orientation="horizontal"`) {
+		t.Errorf("a caller's aria-orientation must be kept: %s", own)
+	}
+}
+
+// Value: protects=Tabs last-wins orientation deduplication for aria-orientation and immutability of caller-shared TabsList and mx.Components; fails_when=markVerticalTabsLists reads first data-orientation before StyleSlot or mutates caller-owned TabsList/slice in place; why_new=TestTabsVerticalAriaOrientation only passed single orientation and fresh TabsList; seam=none; no_claim=concurrent goroutine race detector outside single-threaded reuse check
+func TestTabsDuplicateOrientationAndSharedList(t *testing.T) {
+	// Last-wins: TabsVertical overridden by TabsHorizontal must NOT stamp aria-orientation="vertical".
+	h := render(t, Tabs("h", TabsVertical, TabsHorizontal, TabsList(TabsTrigger("h", "a", true, "A"))))
+	if !strings.Contains(h, `data-orientation="horizontal"`) || strings.Contains(h, `aria-orientation="vertical"`) {
+		t.Errorf("last TabsHorizontal should win without vertical aria-orientation: %s", h)
+	}
+	// Last-wins: TabsHorizontal overridden by TabsVertical MUST stamp aria-orientation="vertical".
+	v := render(t, Tabs("v", TabsHorizontal, TabsVertical, TabsList(TabsTrigger("v", "a", true, "A"))))
+	if !strings.Contains(v, `data-orientation="vertical"`) || !strings.Contains(v, `aria-orientation="vertical"`) {
+		t.Errorf("last TabsVertical should stamp vertical aria-orientation: %s", v)
+	}
+	// Shared TabsList must not be mutated when passed to vertical Tabs then reused in horizontal Tabs.
+	shared := TabsList(TabsTrigger("s", "a", true, "A"))
+	vert := render(t, Tabs("s", TabsVertical, shared))
+	horiz := render(t, Tabs("s", shared))
+	if !strings.Contains(vert, `aria-orientation="vertical"`) {
+		t.Errorf("vertical Tabs with shared TabsList missing aria-orientation: %s", vert)
+	}
+	if strings.Contains(horiz, `aria-orientation="`) {
+		t.Errorf("reusing shared TabsList in horizontal Tabs leaked vertical aria-orientation: %s", horiz)
+	}
+	// TabsList inside mx.Components gets marked without mutating the caller's slice.
+	wrapped := mx.Components{TabsList(TabsTrigger("w", "a", true, "A"))}
+	vertWrapped := render(t, Tabs("w", TabsVertical, wrapped))
+	horizWrapped := render(t, Tabs("w", wrapped))
+	if !strings.Contains(vertWrapped, `aria-orientation="vertical"`) {
+		t.Errorf("vertical Tabs with wrapped TabsList missing aria-orientation: %s", vertWrapped)
+	}
+	if strings.Contains(horizWrapped, `aria-orientation="`) {
+		t.Errorf("wrapped TabsList slice was mutated by vertical Tabs: %s", horizWrapped)
+	}
+}
+
+// Value: protects=vertical Tabs preserving explicit horizontal TabsList orientation, scoping past nested Tabs, handling mx.If/div wrappers, and evaluating context-dependent Tabs orientation and TabsList variant at render time; fails_when=vertical Tabs overwrites TabsList(TabsHorizontal) keyboard nav, bleeds into nested horizontal Tabs, misses mx.If/div-wrapped TabsList, or evaluates orientation/variant with context.Background(); why_new=existing tabs tests only used direct static TabsList children; seam=none; no_claim=screen-reader announcements beyond ARIA attributes
+func TestTabsExplicitListOrientationAndContextReuse(t *testing.T) {
+	// Explicit data-orientation="horizontal" on TabsList inside vertical Tabs must NOT get aria-orientation="vertical".
+	mixed := render(t, Tabs("m", TabsVertical,
+		TabsList(TabsHorizontal, TabsTrigger("m", "a", true, "A"), TabsTrigger("m", "b", false, "B")),
+	))
+	if strings.Contains(mixed, `aria-orientation="vertical"`) {
+		t.Errorf("explicit horizontal TabsList inside vertical Tabs must not receive aria-orientation=vertical: %s", mixed)
+	}
+
+	// Verify in Chrome that ArrowRight (not ArrowDown) drives TabsList(TabsHorizontal)
+	// inside vertical Tabs, AND that computed flex-direction stays row on both an
+	// explicit horizontal list and a nested horizontal Tabs inside a vertical Tabs.
+	body := mx.Components{
+		html.Element("style", html.Raw(`
+			.inline-flex { display: inline-flex; }
+			.flex-row { flex-direction: row; }
+			.aria-\[orientation\=vertical\]\:flex-col[aria-orientation="vertical"] { flex-direction: column; }
+			.data-\[orientation\=vertical\]\:flex-col[data-orientation="vertical"] { flex-direction: column; }
+		`)),
+		Tabs("mx-v", TabsVertical,
+			TabsList(html.ID("list-vert"), TabsTrigger("mx-v", "v1", true, "V1")),
+			TabsContent("mx-v", "v1", true,
+				Tabs("mx-inner",
+					TabsList(html.ID("list-inner-horiz"), TabsTrigger("mx-inner", "i1", true, "I1")),
+				),
+			),
+		),
+		Tabs("mx-h", TabsVertical,
+			TabsList(html.ID("list-override-horiz"), TabsHorizontal,
+				TabsTrigger("mx-h", "a", true, "A"),
+				TabsTrigger("mx-h", "b", false, "B"),
+			),
+			TabsContent("mx-h", "a", true, "Panel A"),
+			TabsContent("mx-h", "b", false, "Panel B"),
+		),
+	}
+	const script = /*js*/ `
+var a=document.getElementById('mx-h-tab-a');
+a.focus();
+var send=function(el,k){var e=new KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true});el.dispatchEvent(e);return e.defaultPrevented;};
+out.downIgnored=!send(document.activeElement,'ArrowDown')&&document.activeElement.id==='mx-h-tab-a';
+out.rightMoves=send(document.activeElement,'ArrowRight')&&document.activeElement.id==='mx-h-tab-b';
+out.vertDir=getComputedStyle(document.getElementById('list-vert')).flexDirection;
+out.overrideHorizDir=getComputedStyle(document.getElementById('list-override-horiz')).flexDirection;
+out.nestedHorizDir=getComputedStyle(document.getElementById('list-inner-horiz')).flexDirection;
+`
+	got := runInChrome(t, body, script, nil)
+	checkRecorded(t, got, map[string]any{
+		"downIgnored":      true,
+		"rightMoves":       true,
+		"vertDir":          "column",
+		"overrideHorizDir": "row",
+		"nestedHorizDir":   "row",
+	})
+
+	// mx.If and layout wrapper div propagate vertical aria-orientation; nested horizontal Tabs does not inherit it.
+	nested := render(t, Tabs("outer", TabsVertical,
+		mx.If(true, TabsList(TabsTrigger("outer", "one", true, "One"))),
+		TabsContent("outer", "one", true,
+			Tabs("inner",
+				TabsList(TabsTrigger("inner", "x", true, "X")),
+			),
+		),
+	))
+	if n := strings.Count(nested, `aria-orientation="vertical"`); n != 1 {
+		t.Errorf("expected exactly 1 vertical aria-orientation (outer list only, not nested horizontal Tabs), got %d: %s", n, nested)
+	}
+
+	// Context-dependent orientation on Tabs and variant on TabsList evaluated at render time.
+	type orientKey struct{}
+	type variantKey struct{}
+	dynTabs := Tabs("dyn",
+		ctxStringAttrib{name: "data-orientation", key: orientKey{}},
+		TabsList(
+			ctxStringAttrib{name: "data-variant", key: variantKey{}},
+			TabsTrigger("dyn", "a", true, "A"),
+		),
+	)
+	renderDyn := func(orient, variant string) string {
+		var b strings.Builder
+		ctx := context.WithValue(context.Background(), orientKey{}, orient)
+		ctx = context.WithValue(ctx, variantKey{}, variant)
+		if err := dynTabs.Render(ctx, mx.NewCheckedWriter(&b)); err != nil {
+			t.Fatalf("render failed: %v", err)
+		}
+		return b.String()
+	}
+	hDef := renderDyn("horizontal", "default")
+	vLine := renderDyn("vertical", "line")
+	if strings.Contains(hDef, `aria-orientation="vertical"`) || !strings.Contains(hDef, "bg-muted") {
+		t.Errorf("horizontal/default context rendered wrong state: %s", hDef)
+	}
+	if !strings.Contains(vLine, `aria-orientation="vertical"`) || !strings.Contains(vLine, "bg-transparent") || strings.Contains(vLine, "bg-muted") {
+		t.Errorf("vertical/line context rendered wrong state: %s", vLine)
+	}
 }

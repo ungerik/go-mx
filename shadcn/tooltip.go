@@ -1,6 +1,8 @@
 package shadcn
 
 import (
+	"slices"
+
 	"unger.software/go-mx"
 	"unger.software/go-mx/html"
 )
@@ -12,11 +14,14 @@ import (
 // already-closed popover (e.g. quick re-entry of the trigger area).
 const tooltipScript = /*js*/ `if(!window.tooltipShow){window.tooltipShow=function(t,id){var p=document.getElementById(id);if(p)try{p.showPopover();}catch(e){}};window.tooltipHide=function(t,id){var p=document.getElementById(id);if(p)try{p.hidePopover();}catch(e){}};}`
 
-// tooltipContentClasses is shadcn/ui's TooltipContent class set with the
-// Radix-only animation / slide / z-index / transform-origin classes removed.
+// tooltipContentClasses is shadcn/ui's TooltipContent class set
+// (bases/base/ui/tooltip.tsx + style-vega.css) with the positioning-library
+// animation / slide / z-index / transform-origin classes removed.
 // The native [popover] handles the open / close lifecycle and renders in the
-// top layer; CSS anchor positioning handles placement.
-const tooltipContentClasses = "bg-primary text-primary-foreground w-fit rounded-md px-3 py-1.5 text-xs text-balance"
+// top layer; CSS anchor positioning handles placement. Display is gated on
+// :popover-open ([&:popover-open]:inline-flex) so closed tooltips stay hidden
+// under the browser's UA [popover]:not(:popover-open) { display: none } rule.
+const tooltipContentClasses = "bg-foreground text-background [&:popover-open]:inline-flex items-center gap-1.5 w-fit max-w-xs rounded-md px-3 py-1.5 text-xs has-data-[slot=kbd]:pr-1.5 **:data-[slot=kbd]:relative **:data-[slot=kbd]:isolate **:data-[slot=kbd]:z-50 **:data-[slot=kbd]:rounded-sm"
 
 // Tooltip wraps a trigger and its tooltip popover. It is purely structural;
 // the trigger and content are linked by the tooltip id passed to
@@ -78,7 +83,7 @@ func TooltipContent(tooltipID string, side PopoverSide, attribsChildren ...any) 
 	if side == "" {
 		side = PopoverTop
 	}
-	e := html.Div(append(attribsChildren, html.ScriptJS(tooltipScript))...)
+	e := html.Div(append(slices.Clip(attribsChildren), html.ScriptJS(tooltipScript))...)
 	if e.AttribIndex("id") < 0 {
 		e.Attribs = append(e.Attribs, html.ID(tooltipID))
 	}

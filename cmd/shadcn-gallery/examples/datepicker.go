@@ -228,7 +228,7 @@ func DatePickerPresets() mx.Component {
 			html.Class(shadcn.ButtonClasses(shadcn.ButtonOutline, shadcn.SizeDefault)+" w-[280px] justify-start text-left font-normal"),
 			shadcn.CalendarText("presets", html.DataAttr("empty", "true"), "Pick a date"),
 		),
-		shadcn.PopoverContent("presets-date", "", html.Class("flex w-auto flex-col gap-2 p-2"),
+		shadcn.PopoverContent("presets-date", "", html.Class("w-auto gap-2 p-2"),
 			shadcn.NativeSelect("", presets...),
 			juneCalendar("presets", shadcn.CalendarOptions{Today: today, DayLabel: label}),
 		),

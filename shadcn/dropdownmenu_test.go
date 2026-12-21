@@ -71,6 +71,8 @@ func TestDropdownMenuComposition(t *testing.T) {
 		// Sub
 		`data-slot="dropdown-menu-sub"`,
 		`data-slot="dropdown-menu-sub-trigger"`,
+		"data-[disabled]:pointer-events-none",
+		"data-[disabled]:opacity-50",
 		`popovertarget="dm1-more"`,
 		"lucide-chevron-right",
 		`data-slot="dropdown-menu-sub-content"`,
@@ -83,8 +85,10 @@ func TestDropdownMenuComposition(t *testing.T) {
 			t.Errorf("missing %q in %s", want, out)
 		}
 	}
-	if strings.Contains(out, "data-[state=") {
-		t.Errorf("Radix data-[state= should have been dropped: %s", out)
+	for _, bad := range []string{"data-[state=", "data-open:", "data-closed:", "data-popup-open:", "cn-"} {
+		if strings.Contains(out, bad) {
+			t.Errorf("library-only / cn token %q should have been dropped: %s", bad, out)
+		}
 	}
 }
 

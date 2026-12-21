@@ -5,18 +5,19 @@ import (
 	"unger.software/go-mx/html"
 )
 
-// selectClasses is shadcn/ui's SelectTrigger class set adapted to a native
-// <select>. The native control gets [appearance:base-select] so Chromium
-// 130+ (and Safari Tech Preview) honor the full Tailwind look — including a
-// stylable picker. Browsers without base-select (Firefox as of mid-2026)
-// fall back to the native chrome — visually different but fully functional,
-// a real form control, full a11y.
+// selectClasses is shadcn/ui's SelectTrigger class set (bases/base/ui/
+// select.tsx + style-vega.css) adapted to a native <select>. The native
+// control gets [appearance:base-select] so Chromium 130+ (and Safari Tech
+// Preview) honor the full Tailwind look — including a stylable picker.
+// Browsers without base-select (Firefox as of mid-2026) fall back to the
+// native chrome — visually different but fully functional, a real form
+// control, full a11y.
 //
 // shadcn's SelectTrigger/SelectValue/SelectContent/SelectItem/SelectScroll*
-// abstractions are Radix wrappers; they collapse to nothing with a native
-// <select> + <option>, and are not ported. Same precedent as
+// abstractions are primitive-library wrappers; they collapse to nothing with a
+// native <select> + <option>, and are not ported. Same precedent as
 // AlertDialogOverlay and ScrollBar — see shadcn/README.md.
-const selectClasses = "[appearance:base-select] border-input flex h-9 w-fit items-center justify-between gap-2 rounded-md border bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive"
+const selectClasses = "[appearance:base-select] border-input dark:bg-input/30 dark:hover:bg-input/50 flex h-9 w-fit items-center justify-between gap-1.5 rounded-md border bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-3 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 aria-invalid:ring-3"
 
 // selectOptionClasses styles individual <option>s. These rules only apply
 // in browsers that honor appearance: base-select on the parent <select>;

@@ -17,6 +17,7 @@ func TestCard(t *testing.T) {
 	))
 	for _, want := range []string{
 		`data-slot="card"`,
+		`data-size="default"`,
 		`data-slot="card-header"`,
 		`data-slot="card-title"`,
 		`data-slot="card-description"`,
@@ -28,9 +29,16 @@ func TestCard(t *testing.T) {
 		">Footer<",
 		"bg-card",
 		"rounded-xl",
+		"ring-foreground/10",
+		"ring-1",
+		"has-[>[data-slot=questionnaire-choices]]:flex",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in %s", want, out)
 		}
+	}
+	sm := render(t, Card(CardSizeSM, CardContent("Compact")))
+	if !strings.Contains(sm, `data-size="sm"`) {
+		t.Errorf("CardSizeSM should emit data-size=sm: %s", sm)
 	}
 }

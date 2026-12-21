@@ -176,11 +176,11 @@ package is partially implemented.
 
 ## The shadcn port
 
-The [`shadcn`](shadcn/) package reproduces shadcn/ui's markup and Tailwind
-classes in Go and renders them server-side with no client framework. Behavior
-React delegates to Radix is re-expressed with web-platform primitives — native
-`<dialog>`, the Popover API, CSS Anchor Positioning, native form controls — so
-most components ship zero or near-zero JavaScript.
+The [`shadcn`](shadcn/) package reproduces shadcn/ui's `vega`-style markup and
+Tailwind classes in Go and renders them server-side with no client framework.
+Behavior React delegates to Base UI or Radix is re-expressed with web-platform
+primitives — native `<dialog>`, the Popover API, CSS Anchor Positioning, native
+form controls — so most components ship zero or near-zero JavaScript.
 [`shadcn/magicui`](shadcn/magicui/) builds on the same tokens to add 41
 CSS-animated Magic UI components and effects.
 
@@ -197,4 +197,4 @@ documentation for four reader needs:
 | **Learn** (tutorial) | [Build your first page](html/tutorial.html) · [first shadcn page](shadcn/tutorial.html) · [first Magic UI page](shadcn/magicui/tutorial.html) · [live feed with hx and SSE](hx/tutorial.html) |
 | **Do a task** (how-to) | [html how-to](html/how-to.html) · [shadcn how-to](shadcn/how-to.html) · [Magic UI how-to](shadcn/magicui/how-to.html) · [hx and streaming how-to](hx/how-to.html) · [public knowledge layer](web/knowledge-layer.html) |
 | **Look up** (reference) | [html reference](html/#reference) · [shadcn reference](shadcn/#reference) · [Magic UI reference](shadcn/magicui/#reference) · [hx and streaming reference](hx/#reference) · [pkg.go.dev](https://pkg.go.dev/unger.software/go-mx) |
-| **Understand** (explanation) | [Why go-mx](why-go-mx.html) · [html design notes](html/#explanation) · [shadcn design notes](shadcn/#explanation) · [Magic UI design notes](shadcn/magicui/explanation.html) · [streaming design notes](hx/#explanation) |
+| **Understand** (explanation) | [Why go-mx](why-go-mx.html) · [html design notes](html/#explanation) · [shadcn design notes](shadcn/explanation.html) · [Magic UI design notes](shadcn/magicui/explanation.html) · [streaming design notes](hx/#explanation) |

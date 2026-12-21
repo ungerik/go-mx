@@ -215,7 +215,7 @@ func TestCalendarStaticDaysAreText(t *testing.T) {
 	if b := dayButton(t, out, "2026-06-10"); !strings.Contains(b, `aria-current="date"`) || !strings.Contains(b, ">Today, 2026-06-10<") {
 		t.Errorf("today: %s", b)
 	}
-	if strings.Contains(out, "hover:bg-accent hover:text-accent-foreground focus-visible") {
+	if strings.Contains(out, "hover:bg-muted hover:text-foreground focus-visible") {
 		t.Errorf("text has no hover or focus look: %s", out)
 	}
 }
@@ -354,14 +354,15 @@ func TestCalendarToday(t *testing.T) {
 	if c := strings.Count(out, `aria-current="date"`); c != 1 {
 		t.Fatalf("want one day marked as today, got %d", c)
 	}
-	if b := dayButton(t, out, "2026-06-10"); !strings.Contains(b, `aria-current="date"`) || !strings.Contains(b, "bg-accent text-accent-foreground") {
-		t.Errorf("today lacks aria-current or the accent classes: %s", b)
+	if b := dayButton(t, out, "2026-06-10"); !strings.Contains(b, `aria-current="date"`) || !strings.Contains(b, "bg-muted text-foreground") {
+		t.Errorf("today lacks aria-current or the muted classes: %s", b)
 	}
 
 	outside := render(t, CalendarWith(CalendarOptions{Today: time.Date(2026, time.July, 2, 0, 0, 0, 0, time.UTC)}, month, time.Time{}))
 	b := dayButton(t, outside, "2026-07-02")
-	if strings.Contains(b, "text-muted-foreground") || !strings.Contains(b, "text-accent-foreground") {
-		t.Errorf("today outside the month must use the accent color, not the muted one: %s", b)
+	// A class token, not a substring: the base classes carry hover:text-foreground.
+	if strings.Contains(b, "text-muted-foreground") || !regexp.MustCompile(`[\s"]text-foreground[\s"]`).MatchString(b) {
+		t.Errorf("today outside the month must use the foreground color, not the muted one: %s", b)
 	}
 	if strings.Contains(render(t, Calendar(month, time.Time{})), "aria-current") {
 		t.Errorf("a zero Today must mark no day")
@@ -892,6 +893,22 @@ func BenchmarkCalendarWith(b *testing.B) {
 	opts := CalendarOptions{Name: "due", Today: june.AddDate(0, 0, 9), Disabled: func(d time.Time) bool { return d.Day() == 16 }}
 	for b.Loop() {
 		CalendarWith(opts, june, june.AddDate(0, 0, 13))
+	}
+}
+
+func TestCalendarNavButtonsMergeSize(t *testing.T) {
+	june := time.Date(2026, time.June, 1, 0, 0, 0, 0, time.UTC)
+	out := render(t, Calendar(june, time.Time{}))
+	for _, slot := range []string{`data-slot="calendar-prev"`, `data-slot="calendar-next"`} {
+		i := strings.Index(out, slot)
+		if i < 0 {
+			t.Fatalf("missing %s in %s", slot, out)
+		}
+		end := strings.Index(out[i:], ">")
+		tag := out[i : i+end]
+		if !strings.Contains(tag, "size-8") || strings.Contains(tag, "size-9") {
+			t.Errorf("%s should resolve to size-8 without conflicting size-9: %s", slot, tag)
+		}
 	}
 }
 

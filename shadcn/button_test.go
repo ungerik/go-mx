@@ -27,10 +27,10 @@ func TestButtonDefault(t *testing.T) {
 
 func TestButtonVariantsAndSizes(t *testing.T) {
 	variants := map[ButtonVariant]string{
-		ButtonDestructive: "bg-destructive",
-		ButtonOutline:     "border",
+		ButtonDestructive: "bg-destructive/10",
+		ButtonOutline:     "border-border",
 		ButtonSecondary:   "bg-secondary",
-		ButtonGhost:       "hover:bg-accent",
+		ButtonGhost:       "hover:bg-muted",
 		ButtonLink:        "underline-offset-4",
 	}
 	for v, cls := range variants {

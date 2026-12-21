@@ -5,6 +5,7 @@ package shadcn
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"unger.software/go-mx"
 	"unger.software/go-mx/html"
@@ -109,11 +110,17 @@ func popoverContentStyle(name string, side PopoverSide) string {
 	}
 }
 
-// popoverContentClasses is shadcn/ui's PopoverContent class set with the
-// Radix-only z-index, animation and slide-from-side classes dropped — a
-// native [popover] renders in the top layer (no z-index needed) and CSS
-// anchor positioning handles side placement (no slide-from-* transforms).
-const popoverContentClasses = "bg-popover text-popover-foreground w-72 rounded-md border p-4 shadow-md outline-hidden"
+// popoverContentClasses is shadcn/ui's PopoverContent class set
+// (bases/base/ui/popover.tsx + style-vega.css) with the positioning-library
+// z-index, origin and animation classes dropped — a native [popover] renders
+// in the top layer and CSS anchor positioning handles side placement.
+//
+// Like modal <dialog> elements (see alertDialogContentClasses), display is
+// gated on :popover-open ([&:popover-open]:flex) instead of an unconditional
+// flex utility: any author-origin display rule overrides the user-agent
+// [popover]:not(:popover-open) { display: none } rule and would render closed
+// popovers permanently visible on page load.
+const popoverContentClasses = "bg-popover text-popover-foreground ring-foreground/10 [&:popover-open]:flex flex-col gap-4 w-72 rounded-md p-4 text-sm shadow-md ring-1 outline-hidden"
 
 // Popover wraps a trigger and its popover content. It is purely structural;
 // the trigger and content are linked by the popover id passed to
@@ -194,21 +201,102 @@ func PopoverContent(popoverID string, side PopoverSide, attribsChildren ...any) 
 	return StyleSlot(e, "popover-content", popoverContentClasses)
 }
 
+// PopoverHeader groups a [PopoverTitle] and [PopoverDescription] at the top
+// of a [PopoverContent].
+func PopoverHeader(attribsChildren ...any) *mx.Element {
+	return StyleSlot(html.Div(attribsChildren...), "popover-header",
+		"flex flex-col gap-1 text-sm")
+}
+
+// PopoverTitle renders a popover's heading as an <h2>.
+func PopoverTitle(attribsChildren ...any) *mx.Element {
+	return StyleSlot(html.H2(attribsChildren...), "popover-title", "font-medium")
+}
+
+// PopoverDescription renders a popover's supporting description as a <p>.
+func PopoverDescription(attribsChildren ...any) *mx.Element {
+	return StyleSlot(html.P(attribsChildren...), "popover-description",
+		"text-muted-foreground")
+}
+
+// mergedStyleAttrib lazily combines one or more caller style attributes with a
+// component style fragment at render time, preserving the render context and
+// propagating any attribute error.
+type mergedStyleAttrib struct {
+	existing     []mx.Attrib
+	fragment     string
+	fragmentFunc func(context.Context) (string, error)
+}
+
+func (mergedStyleAttrib) AttribName() string { return "style" }
+
+func (m mergedStyleAttrib) AttribValue(ctx context.Context) (string, error) {
+	parts := make([]string, 0, len(m.existing)+1)
+	for _, a := range m.existing {
+		v, err := a.AttribValue(ctx)
+		if err != nil {
+			return "", err
+		}
+		if v = strings.TrimRight(strings.TrimSpace(v), "; "); v != "" {
+			parts = append(parts, v)
+		}
+	}
+	frag := m.fragment
+	if m.fragmentFunc != nil {
+		var err error
+		frag, err = m.fragmentFunc(ctx)
+		if err != nil {
+			return "", err
+		}
+		frag = strings.TrimRight(strings.TrimSpace(frag), "; ")
+	}
+	if frag != "" {
+		parts = append(parts, frag)
+	}
+	return strings.Join(parts, "; "), nil
+}
+
 // mergeStyle appends fragment to the element's style attribute. If no style
-// is present a new one is created; otherwise fragment is concatenated to the
-// existing value with a "; " separator. Mirrors how the other components
-// treat default attributes — caller-supplied content stays, the component's
-// additions are appended.
+// is present a new one is created; otherwise all existing style attributes
+// are combined lazily in order with fragment using "; " separators into a
+// single style attribute evaluated with the render context (so multiple caller
+// html.Style attributes never cause StyleSlot's last-wins deduplication to
+// drop the component's fragment, and context-dependent styles keep their ctx).
 func mergeStyle(e *mx.Element, fragment string) {
 	if fragment == "" {
 		return
 	}
-	if i := e.AttribIndex("style"); i >= 0 {
-		// Concatenate; StyleSlot() will not dedupe style because it's a single
-		// attribute name from the caller's perspective. We rewrite it here.
-		existing, _ := e.Attribs[i].AttribValue(context.Background())
-		e.Attribs[i] = html.Style(existing + "; " + fragment)
+	var existing []mx.Attrib
+	kept := make([]mx.Attrib, 0, len(e.Attribs)+1)
+	for _, a := range e.Attribs {
+		if !mx.IsNilAttrib(a) && a.AttribName() == "style" {
+			existing = append(existing, a)
+			continue
+		}
+		kept = append(kept, a)
+	}
+	if len(existing) == 0 {
+		e.Attribs = append(kept, html.Style(fragment))
 		return
 	}
-	e.Attribs = append(e.Attribs, html.Style(fragment))
+	e.Attribs = append(kept, mergedStyleAttrib{existing: existing, fragment: fragment})
+}
+
+// mergeStyleFunc appends a render-time style fragment computed with ctx to
+// the element's style attribute, preserving any existing caller style
+// attributes lazily.
+func mergeStyleFunc(e *mx.Element, fn func(context.Context) (string, error)) {
+	if fn == nil {
+		return
+	}
+	var existing []mx.Attrib
+	kept := make([]mx.Attrib, 0, len(e.Attribs)+1)
+	for _, a := range e.Attribs {
+		if !mx.IsNilAttrib(a) && a.AttribName() == "style" {
+			existing = append(existing, a)
+			continue
+		}
+		kept = append(kept, a)
+	}
+	e.Attribs = append(kept, mergedStyleAttrib{existing: existing, fragmentFunc: fn})
 }

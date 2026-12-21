@@ -91,8 +91,11 @@ declare their variants this way.
 | children / `...props`        | the rest of the variadic `...any`        |
 
 Every component function takes go-mx's variadic `...any` of mixed attributes
-and children, with any typed variant as a leading parameter. A caller supplies
-extra classes the normal go-mx way, by passing `html.Class("...")`.
+and children, with primary typed variants as leading parameters and optional
+axes (such as `CardSizeSM`, `AvatarSizeLG`, `SwitchSizeSM`, `TabsVertical`,
+`TabsListLine`, `ToggleGroupVertical`, `ToggleGroupSpacing(n)`) passed as
+typed `mx.Attrib` values in the variadic args. A caller supplies extra classes
+the normal go-mx way, by passing `html.Class("...")`.
 
 **Why `StyleSlot` exists.** go-mx's `CheckedWriter` rejects two attributes with
 the same name on one element. A component carries base classes *and* may
@@ -106,6 +109,27 @@ components the same way.
 
 Conditional classes: go-mx attributes have no `clsx`-style object form. Compute
 them with `Cn(...)` yourself and pass the result as `html.Class(...)`.
+
+### Typed option attributes (`mx.Attrib`)
+
+Optional layout and size axes added alongside existing constructors are typed
+`mx.Attrib` values passed directly in `attribsChildren ...any`, so existing
+call sites keep their signatures unchanged:
+
+| Option | Target component | HTML attribute | Values | Default |
+|---|---|---|---|---|
+| `AvatarSize` | `Avatar` | `data-size` | `AvatarSizeDefault` (`"default"`), `AvatarSizeSM` (`"sm"`), `AvatarSizeLG` (`"lg"`) | `AvatarSizeDefault` |
+| `CardSize` | `Card` | `data-size` | `CardSizeDefault` (`"default"`), `CardSizeSM` (`"sm"`) | `CardSizeDefault` |
+| `SwitchSize` | `Switch` | `data-size` | `SwitchSizeDefault` (`"default"`), `SwitchSizeSM` (`"sm"`) | `SwitchSizeDefault` |
+| `TabsOrientation` | `Tabs` | `data-orientation` | `TabsHorizontal` (`"horizontal"`), `TabsVertical` (`"vertical"`) | `TabsHorizontal` |
+| `TabsListVariant` | `TabsList` | `data-variant` | `TabsListDefault` (`"default"`), `TabsListLine` (`"line"`) | `TabsListDefault` |
+| `ToggleGroupOrientation` | `ToggleGroup` | `data-orientation` | `ToggleGroupHorizontal` (`"horizontal"`), `ToggleGroupVertical` (`"vertical"`) | `ToggleGroupHorizontal` |
+| `ToggleGroupSpacing(n int)` | `ToggleGroup` | `data-spacing` | Any `n >= 0` (positive values also merge `--gap: n` into `style`) | `0` (`[--gap:0]`) |
+
+All six enum option types validate in `AttribValue` and return a render-time
+error for an invalid value (such as `CardSize("xl")`); `ToggleGroupSpacing`
+defers a render error via `mx.ErrAttribf` when `n < 0`. Repeated option
+attributes follow `StyleSlot`'s last-wins deduplication.
 
 ### Binding labels to controls
 
@@ -184,12 +208,13 @@ not every browser ships yet and degrade where it is missing.
 
 ### Styles and tooling
 
-- **One look.** Components carry the classic `new-york-v4` classes, frozen
-  upstream since July 2026, and components added after that are reconstructed
-  from the `vega` style. The other named styles (`nova`, `maia`, `lyra`,
-  `mira`, `luma`, `rhea`, `sera`) are not offered: each would be another full
-  set of class strings per component. Caller classes still override anything
-  through `Cn`.
+- **One look.** Every component follows upstream's `vega` style,
+  reconstructed as self-contained Tailwind v4 utility strings from
+  `bases/base/ui` + `style-vega.css` (superseding the earlier `new-york-v4`
+  pin so pre- and post-July-2026 components share one look and one living
+  upstream). The other named styles (`nova`, `maia`, `lyra`, `mira`, `luma`,
+  `rhea`, `sera`) are not offered: each would be another full set of class
+  strings per component. Caller classes still override anything through `Cn`.
 - **No primitive library.** Upstream's Radix, Base UI and React Aria bases
   are irrelevant here: the behavior is native HTML plus the inline scripts.
 - **No CLI or registry.** `shadcn add`, `components.json` and `eject` have no
@@ -259,7 +284,7 @@ package variable read by every render, like `mx.AsComponent`.
 | `CalendarToday` / `CalendarSelected`            | day names, %s = the day's `DayLabel`   |
 | `CarouselPrevious` / `CarouselNext`             | carousel button `aria-label`s          |
 | `CodeBlockCopy` / `CodeBlockCopied`             | `CodeBlockCopyButton` label, announced |
-| `DialogClose`                                   | `DialogContent` / `SheetContent` close |
+| `DialogClose`                                   | `DialogContent`, `SheetContent` & `ToastClose` |
 | `MessageScrollerButton`                         | `MessageScrollerButton` sr-only text   |
 | `MessageScrollerStartButton`                    | the scroll-to-start button's text      |
 | `NavigationMenuNav`                             | `NavigationMenu` `aria-label`          |
@@ -267,7 +292,7 @@ package variable read by every render, like `mx.AsComponent`.
 | `PaginationPrevious` / `PaginationNext`         | pagination link captions               |
 | `PaginationPreviousPage` / `PaginationNextPage` | pagination link `aria-label`s          |
 | `PaginationEllipsis`                            | `PaginationEllipsis` sr-only text      |
-| `SidebarTrigger`                                | `SidebarTrigger` `aria-label`          |
+| `SidebarTrigger`                                | `SidebarTrigger` & `SidebarRail` label |
 | `Spinner`                                       | `Spinner` `aria-label`                 |
 | `FormClear`                                     | reflected-form clear checkbox caption  |
 | `FormPickDate`                                  | empty `widget=datepicker` placeholder  |
@@ -335,9 +360,12 @@ look to a non-button element such as an `AlertDialogTrigger`.
 
 ## Alert
 
-`Alert(variant AlertVariant, attribsChildren ...any)` with `AlertTitle` and
-`AlertDescription`. Variants: `AlertDefault`, `AlertDestructive`. `Alert` adds
-`role="alert"` unless the caller supplies a role.
+`Alert(variant AlertVariant, attribsChildren ...any)` with `AlertTitle`,
+`AlertDescription`, and `AlertAction`. Variants: `AlertDefault`,
+`AlertDestructive`. `Alert` adds `role="alert"` unless the caller supplies a
+role. Placing an `AlertAction` inside an `Alert` pins it to the top-right
+corner and automatically reserves right padding (`pr-18`) so the title and
+description do not overlap it.
 
 ```go
 shadcn.Alert(shadcn.AlertDefault,
@@ -358,9 +386,9 @@ What this means concretely:
 
 - **`AlertDialogPortal` and `AlertDialogOverlay` are not ported.** A modal
   `<dialog>` already renders in the browser's top layer, and its backdrop is
-  the `::backdrop` pseudo-element. The overlay's `bg-black/50` is reproduced
-  with the Tailwind v4 `backdrop:` variant (`backdrop:bg-black/50`) on the
-  `<dialog>`.
+  the `::backdrop` pseudo-element. The overlay's frosted backdrop
+  (`bg-black/10 supports-backdrop-filter:backdrop-blur-xs` in `vega`) is
+  reproduced with Tailwind v4 `backdrop:` variants on the `<dialog>`.
 - **Opening.** `AlertDialogTrigger(dialogID, ...)` renders a button whose
   `onclick` calls `document.getElementById(dialogID).showModal()`.
 - **Closing.** `AlertDialogContent` wraps its children in a
@@ -368,13 +396,15 @@ What this means concretely:
   `AlertDialogAction` and `AlertDialogCancel` are such buttons; they also set
   `dialog.returnValue` (default `"confirm"` / `"cancel"`) so the caller can
   tell which was used.
-- **Dropped classes.** shadcn's content `class` includes Radix-only pieces:
-  `fixed top-[50%] left-[50%] translate-x/y` (replaced by `m-auto` — see
-  below), `z-50` (the top layer is above everything), and
-  `data-[state=open|closed]:animate-*` (a native `<dialog>` has no
-  `data-state`). These are dropped; the box, sizing and layout classes are
-  kept, the backdrop keeps its `backdrop:bg-black/50` color and fades through
-  its opacity, and the animations become CSS transitions (see below).
+- **Dropped classes.** shadcn's content `class` includes library-only pieces:
+  `fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2` (replaced by
+  `m-auto` — see below), `z-50` (the top layer is above everything), and
+  `data-open:`/`data-closed:` animation hooks (originally Radix
+  `data-[state=open|closed]:animate-*`; a native `<dialog>` has no such
+  attribute). These are dropped; the box, sizing and layout classes are
+  kept, the backdrop keeps its `backdrop:bg-black/10` color (with backdrop
+  blur where supported) and fades through its opacity, and the animations
+  become CSS transitions (see below).
 - **Centering (`m-auto`).** A native modal `<dialog>` is centered in the top
   layer by the user agent's `margin: auto`. Tailwind v4 Preflight (which this
   package requires) resets every element's margin to `0`, defeating that and
@@ -425,13 +455,14 @@ instead). Pass a constant, developer-chosen id — never user input.
 
 ### Open and close animations
 
-Upstream animates its overlays with keyframes on Radix's
-`data-state="open"`/`"closed"`. A native `<dialog>` has no such attribute, so
+Upstream animates its overlays with keyframes or transitions on library
+state attributes (Base UI `data-open:`/`data-closed:`, originally Radix
+`data-state="open"`/`"closed"`). A native `<dialog>` has no such attribute, so
 `AlertDialog`, `Dialog`, `Sheet` and `Drawer` animate with CSS transitions
 between the dialog's closed and `[open]` styles instead, with the same
-movements and durations as upstream: the centered dialogs fade and zoom
-(200ms), a `Sheet` slides in from its edge (500ms in, 300ms out), a `Drawer`
-slides up with Vaul's curve (500ms), and the backdrop fades.
+movements and durations as upstream's `vega` style: the centered dialogs fade
+and zoom (100ms), a `Sheet` slides in from its edge (200ms), a `Drawer`
+slides up with Base UI's curve (450ms), and the backdrop fades.
 
 - **Opening** transitions from the `starting:open:` classes (CSS
   `@starting-style`), which every current browser supports.
@@ -446,8 +477,9 @@ slides up with Vaul's curve (500ms), and the backdrop fades.
   `transition-[opacity,scale,translate,display,overlay]` class, so a caller's
   `transition-none` or `transition-[…]` replaces it in every browser (and
   `backdrop:transition-none` the backdrop's). The backdrop color is
-  `backdrop:bg-black/50` in every state, so a caller's `backdrop:bg-*` class
-  replaces it; the fade runs on the backdrop's opacity.
+  `backdrop:bg-black/10` (plus `backdrop-blur-xs` where supported) in every
+  state, so a caller's `backdrop:bg-*` class replaces it; the fade runs on
+  the backdrop's opacity.
 - A `Drawer` drag moves the drawer with an inline `translate` and turns the
   transitions off; on release both are cleared, so the classes slide the
   drawer back into place or, past the threshold, out as it closes.
@@ -465,7 +497,8 @@ slides up with Vaul's curve (500ms), and the backdrop fades.
 A set of structural and styled-markup components that port ~1:1 from
 shadcn/ui. Each follows the model above — a leading typed variant where one
 exists, then `attribsChildren ...any`, returning a single `data-slot`-tagged
-element — and transcribes the new-york-v4 Tailwind classes verbatim.
+element — with class strings reconstructed from upstream's `vega` style
+(`bases/base/ui` + `style-vega.css`, originally transcribed from `new-york-v4`).
 
 - **Separator** — `Separator(orientation, …)`. A `<div role="separator">`; a
   `data-orientation` drives the sizing, a vertical separator also gets
@@ -480,11 +513,13 @@ element — and transcribes the new-york-v4 Tailwind classes verbatim.
   `aspect-ratio` — the native replacement for Radix's padding-bottom hack.
   `ratio` is width/height (e.g. `16.0/9.0`); `0` selects a square.
 - **Badge** — `Badge(variant, …)`. A `<span>` plus variants
-  (`BadgeDefault`, `BadgeSecondary`, `BadgeDestructive`, `BadgeOutline`).
+  (`BadgeDefault`, `BadgeSecondary`, `BadgeDestructive`, `BadgeOutline`,
+  `BadgeGhost`, `BadgeLink`).
   `BadgeClasses(variant)` returns just the class string, mirroring
   `ButtonClasses`.
 - **Card** — `Card` / `CardHeader` / `CardTitle` / `CardDescription` /
-  `CardAction` / `CardContent` / `CardFooter`, all `<div>`s.
+  `CardAction` / `CardContent` / `CardFooter`, all `<div>`s (pass
+  `CardSizeSM` to `Card` for compact spacing).
 - **Table** — `Table` / `TableHeader` / `TableBody` / `TableFooter` /
   `TableRow` / `TableHead` / `TableCell` / `TableCaption`. `Table` renders a
   `<table>` inside an overflow-scrolling `data-slot="table-container"` `<div>`;
@@ -493,8 +528,12 @@ element — and transcribes the new-york-v4 Tailwind classes verbatim.
   `BreadcrumbLink` / `BreadcrumbPage` / `BreadcrumbSeparator` /
   `BreadcrumbEllipsis`. The separator and ellipsis default to inline lucide
   SVG icons; pass children to override them.
-- **Avatar** — `Avatar` / `AvatarImage` / `AvatarFallback`. See the note
-  below.
+- **Avatar** — `Avatar` / `AvatarImage` / `AvatarFallback` / `AvatarBadge` /
+  `AvatarGroup` / `AvatarGroupCount` (pass `AvatarSizeSM` or `AvatarSizeLG`
+  for small/large avatars). `AvatarBadge` pins a status dot or small icon to
+  the bottom-right corner scaled to the parent's `data-size`; `AvatarGroup`
+  overlaps a row of avatars with background ring cutouts; `AvatarGroupCount`
+  renders a `+N` overflow pill sized to match the group. See the note below.
 - **Pagination** — `Pagination` / `PaginationContent` / `PaginationItem` /
   `PaginationLink(active, size, …)` / `PaginationPrevious` /
   `PaginationNext` / `PaginationEllipsis`. Links are styled with
@@ -526,23 +565,34 @@ shadcn.Avatar(
 Tier 2 covers interactive components whose behavior is carried by native form
 controls and disclosure elements. Each follows the same model as Tier 1 — one
 leading typed parameter where there is one, then `attribsChildren ...any`,
-returning a single `data-slot`-tagged element — and transcribes the shadcn/ui
-new-york-v4 Tailwind classes verbatim, with Radix's `data-[state=*]` selectors
-rewritten to native equivalents:
+returning a single `data-slot`-tagged element — with `vega` Tailwind classes
+reconstructed from upstream (`bases/base/ui` + `style-vega.css`), and
+upstream's library state selectors (Base UI `data-*`, originally Radix
+`data-[state=*]`) rewritten to native equivalents:
 
-| Radix selector                  | Native rewrite                         |
-|---------------------------------|----------------------------------------|
-| `data-[state=checked]:` (input) | `checked:`                             |
-| `data-[state=on]:` (button)     | `aria-pressed:`                        |
-| `data-[state=active]:` (button) | `aria-selected:`                       |
-| `data-[state=open]:` (details)  | `group-open:` (with `group` on parent) |
+| Upstream selector (Base UI / Radix)                | Native rewrite                         |
+|----------------------------------------------------|----------------------------------------|
+| `data-checked:` / `data-[state=checked]:` (input)  | `checked:`                             |
+| `data-[state=on]:` / `aria-pressed:` (button)      | `aria-pressed:`                        |
+| `data-active:` / `data-[state=active]:` (button)   | `aria-selected:`                       |
+| `data-open:` / `data-[state=open]:` (details)      | `group-open:` (with `group` on parent) |
 
-- **Progress** — `Progress(value, …)`. Track + indicator with an inline
-  `transform: translateX(-N%)`; the value is known server-side. Clamped to
-  `[0, 100]`; sets `role="progressbar"` and `aria-valuemin/max/now`.
+- **Progress** — `Progress(value, …)` plus `ProgressTrack` /
+  `ProgressIndicator(value, …)` / `ProgressLabel` / `ProgressValue`. Track +
+  indicator with an inline `transform: translateX(-N%)`; the value is known
+  server-side. Clamped to `[0, 100]` (`math.NaN()` clamps to `0`); sets
+  `role="progressbar"` and `aria-valuemin/max/now` (all overridable). With no
+  children (or a single direct `ProgressIndicator` child), `Progress` renders a
+  compact single-element track. Passing other children such as `ProgressLabel`
+  and `ProgressValue` switches to upstream's labeled flex-wrap layout and
+  appends a `ProgressTrack(ProgressIndicator(value))` automatically — unless
+  the rendered children already emit a `ProgressTrack` or `ProgressIndicator`
+  (a bare `ProgressIndicator` alongside labels is wrapped in a `ProgressTrack`
+  at render time).
 - **Switch** — `Switch(…)`. A single styled void `<input type="checkbox"
-  role="switch">`; the thumb is drawn with a `before:` pseudo-element on the
-  `appearance-none` input (the native equivalent of Radix's child `Thumb`).
+  role="switch">` (pass `SwitchSizeSM` for the compact 24×14px switch); the
+  thumb is drawn with a `before:` pseudo-element on the `appearance-none`
+  input (the native equivalent of Radix's child `Thumb`).
 - **Toggle** — `Toggle(variant, size, …)` plus `ToggleClasses(variant, size)`
   (the `toggleVariants` equivalent). Variants `ToggleDefault`, `ToggleOutline`;
   sizes `ToggleSizeDefault`, `ToggleSizeSM`, `ToggleSizeLG`. A `<button
@@ -566,7 +616,10 @@ rewritten to native equivalents:
   mode** passes `""` (independent items). `AccordionTrigger` appends a default
   chevron-down icon that rotates `group-open:rotate-180`.
 - **Tabs** — `Tabs(id, …)` / `TabsList(…)` / `TabsTrigger(tabsID, value,
-  active, …)` / `TabsContent(tabsID, value, active, …)`. Faithful
+  active, …)` / `TabsContent(tabsID, value, active, …)` (pass `TabsVertical`
+  on `Tabs` for vertical layout — which also emits `aria-orientation="vertical"`
+  on its direct `TabsList` at render time unless overridden — and `TabsListLine`
+  on `TabsList` for the underline/sideline tab bar). Faithful
   `role="tablist"`/`role="tab"`/`role="tabpanel"` markup; one short inline
   script emitted once per `Tabs` instance (guarded with
   `if(!window.tabsSelect)`) defines `tabsSelect` (click-driven tab switching)
@@ -583,8 +636,10 @@ rewritten to native equivalents:
   kept in sync, and moving focus clicks the trigger so both the default
   `tabsSelect` and caller `onclick` or `hx-*` handlers run.
 - **ToggleGroup** — `ToggleGroup(groupType, variant, size, id, …)` +
-  `ToggleGroupItem(groupID, value, variant, size, …)`. `groupType` is
-  `ToggleGroupSingle` or `ToggleGroupMultiple`. Items are styled with
+  `ToggleGroupItem(groupID, value, variant, size, …)` (pass
+  `ToggleGroupVertical` for vertical stacking and `ToggleGroupSpacing(n)` to
+  separate items with a gap). `groupType` is `ToggleGroupSingle` or
+  `ToggleGroupMultiple`. Items are styled with
   `ToggleClasses` plus join classes; one `toggleGroupClick` script reads the
   parent's `data-type` at click time to handle both modes.
 - **ScrollArea** — `ScrollArea(…)`. A single overflow `<div>` with CSS-styled
@@ -639,9 +694,10 @@ expression (no `<script>` element); same for `TabsTrigger` and
 
 ### HTMX integration (Tier 2)
 
-Toggle, TabsTrigger and ToggleGroupItem all check whether the caller passed
-any `hx-*` attribute (the `hasHX` helper in `component.go`). When one is
-present, the component **skips** its default `onclick` — htmx is in charge.
+`Toggle`, `TabsTrigger`, `ToggleGroupItem`, and `ToastClose` all check whether
+the caller passed any `hx-*` attribute (the `hasHX` helper in `component.go`).
+When one is present, the component **skips** its default `onclick` — htmx is
+in charge.
 The signature is unchanged; opt in by passing `hx.Post(…)` / `hx.Get(…)` /
 `hx.Swap(…)` / `hx.Target(…)` from `unger.software/go-mx/hx` alongside the
 other attribs:
@@ -691,21 +747,29 @@ replaces all of that with the HTML **Popover API** (`popover` attribute +
 | Native primitive               | What it replaces                        |
 |--------------------------------|-----------------------------------------|
 | `popover="auto"` + `popovertarget` | Radix Root / Portal / Trigger lifecycle |
-| `:popover-open` pseudo-class   | Radix `data-[state=open]:`              |
-| `position-anchor` + `position-area` | Radix Popper / Floating UI positioning |
+| `:popover-open` pseudo-class   | Base UI `data-open:` (originally Radix `data-[state=open]:`) |
+| `position-anchor` + `position-area` | Popper / Floating UI positioning |
 
-Radix `data-[state=*]` selectors are rewritten:
+Upstream state selectors are rewritten:
 
-| Native element           | Radix selector             | Native rewrite             |
-|--------------------------|----------------------------|----------------------------|
-| `[popover]`              | `data-[state=open]:`       | `[&:popover-open]:` or `:popover-open:` (Tailwind v4 variant) |
-| popover trigger button   | `data-[state=open]:`       | `aria-expanded:` (`PopoverContent`'s `ontoggle`, or the `menuOpen` script, flips it on toggle) |
+| Native element           | Upstream selector (Base UI / Radix) | Native rewrite             |
+|--------------------------|-------------------------------------|----------------------------|
+| `[popover]`              | `data-open:` / `data-[state=open]:` | `[&:popover-open]:` or `:popover-open:` (Tailwind v4 variant) |
+| popover trigger button   | `data-open:` / `data-popup-open:` / `data-[state=open]:` | `aria-expanded:` (`PopoverContent`'s `ontoggle`, or the `menuOpen` script, flips it on toggle) |
 
-- **Popover** — `Popover` / `PopoverTrigger(id, …)` / `PopoverContent(id, side, …)`.
+- **Popover** — `Popover` / `PopoverTrigger(id, …)` /
+  `PopoverContent(id, side, …)` / `PopoverHeader` / `PopoverTitle` (`<h2>`) /
+  `PopoverDescription` (`<p>`).
   The shared building block; everything else in Tier 3 reuses its anchor /
-  position style helpers. Sides: `PopoverTop`, `PopoverRight`, `PopoverBottom`
-  (default), `PopoverLeft`. Empty `""` selects the default. The content's
-  default `ontoggle` keeps the trigger's `aria-expanded` in step.
+  position style helpers (`mergeStyle` combines multiple caller `html.Style`
+  attributes in order and defers any attribute error). Sides: `PopoverTop`,
+  `PopoverRight`, `PopoverBottom` (default), `PopoverLeft`. Empty `""` selects
+  the default. The content's default `ontoggle` keeps the trigger's
+  `aria-expanded` in step. Like `<dialog>` modals (`open:grid` / `open:flex`),
+  `PopoverContent` and `TooltipContent` gate their flex display on
+  `:popover-open` (`[&:popover-open]:flex` / `[&:popover-open]:inline-flex`)
+  so Tailwind's author-origin display utilities never override the browser's
+  `[popover]:not(:popover-open) { display: none }` user-agent rule.
 - **Tooltip** — `Tooltip` / `TooltipTrigger(id, …)` / `TooltipContent(id, side, …)`.
   Default side is `PopoverTop`. The trigger is a `<span>` so any element can
   sit inside without nesting buttons; a shared `tooltipShow` / `tooltipHide`
@@ -962,32 +1026,74 @@ generate a month grid server-side with Go's `time` package. The zero-value
   `ResizableHandle`. Flex panels; one shared `resizeStart` pointer-drag
   script adjusts the adjacent panels' `flex-basis`. `direction` is
   `ResizeHorizontal` or `ResizeVertical`.
-- **Toast (Sonner)** — `Toaster(…)`, rendered once per page: a fixed
-  bottom-right region plus one script defining a global
+- **Toast (Sonner & Base UI)** — `Toaster(…)`, rendered once per page: a
+  fixed bottom-right region plus one script defining a global
   `toast(msg, {description, duration})` to call from any `onclick`. Toasts
-  auto-dismiss (default 4000ms). For server-pushed toasts, an HTMX
-  out-of-band swap into the Toaster region is the alternative. Sonner's
-  swipe-to-dismiss and stacking offsets are not reproduced.
+  auto-dismiss (default 4000ms). For declarative or server-pushed toasts
+  (such as an HTMX out-of-band swap), compose:
+  - `ToastViewport(…)` — fixed bottom-right flex column container.
+  - `Toast(…)` — one toast card (`role="status"`, overridable).
+  - `ToastContent(…)` — horizontal flex layout inside a `Toast`.
+  - `ToastIcon(kind ToastKind, …)` — status icon for `ToastSuccess`,
+    `ToastInfo`, `ToastWarning`, `ToastError`, or `ToastLoading` (unknown or
+    empty kind renders an empty `<span>`; pass custom children to override).
+  - `ToastTitle(…)` / `ToastDescription(…)` — heading and supporting text.
+  - `ToastAction(…)` — outline small button (`<button type="button">`, or an
+    `<a>` when `html.HRef` is passed).
+  - `ToastClose(…)` — ghost icon-sm dismiss button; its `aria-label` comes
+    from `Labels.DialogClose`, and its default
+    `onclick="this.closest('[data-slot=toast]')?.remove()"` is skipped if you
+    pass a custom `html.OnClick` or any `hx-*` attribute.
+
+  ```go
+  shadcn.ToastViewport(html.ID("toasts"),
+      shadcn.Toast(
+          shadcn.ToastContent(
+              shadcn.ToastIcon(shadcn.ToastSuccess),
+              html.Div(html.Class("flex-1"),
+                  shadcn.ToastTitle("Saved"),
+                  shadcn.ToastDescription("Your changes are live."),
+              ),
+              shadcn.ToastAction(html.HRef("/history"), "View"),
+              shadcn.ToastClose(),
+          ),
+      ),
+  )
+  ```
+
+  Sonner's swipe-to-dismiss and stacking offsets are not reproduced.
 - **Sidebar** — `SidebarProvider` / `Sidebar` / `SidebarTrigger` /
-  `SidebarInset` / `SidebarHeader` / `SidebarContent` / `SidebarFooter` /
-  `SidebarGroup*` / `SidebarMenu*` / `SidebarSeparator` (~18 parts). The
-  expand ↔ icon-collapse state lives in a `data-state` on the wrapper; one
-  shared `sidebarToggle` script persists it to the `sidebar_state` cookie,
-  restores it on load and binds Cmd/Ctrl+B. `SidebarMenuButton` given an
-  `href` is an `<a>`, the navigation link upstream renders with `asChild`.
-  The floating/inset variants and the mobile-becomes-Sheet behavior are not
-  reproduced.
+  `SidebarRail` / `SidebarInput` / `SidebarInset` / `SidebarHeader` /
+  `SidebarContent` / `SidebarFooter` / `SidebarGroup*` (including
+  `SidebarGroupAction`) / `SidebarMenu*` (including `SidebarMenuAction` and
+  `SidebarMenuSkeleton`) / `SidebarSeparator` (~23 parts). The
+  expand ↔ icon-collapse state lives in a `data-state` on the wrapper;
+  `SidebarTrigger` and `SidebarRail` toggle their enclosing `SidebarProvider`,
+  and one shared `sidebarToggle` script persists each provider's state to its
+  own cookie (`sidebar_state_<id>` when the provider has an `id`,
+  `sidebar_state` for the first unnamed provider, or `sidebar_state_<idx>` for
+  extra unnamed providers), restores every provider on load via
+  `window.sidebarRestore` (including additional or HTMX-swapped providers), and
+  binds Cmd/Ctrl+B. `SidebarRail` adds an interactive
+  edge rail along the sidebar border (localizable via `Labels.SidebarTrigger`);
+  `SidebarInput` renders a compact search `<input>`; `SidebarMenuButton`,
+  `SidebarGroupAction`, and `SidebarMenuAction(showOnHover, …)` render as
+  `<button type="button">` by default or `<a>` when given `html.HRef` (the
+  Go equivalent of upstream's `asChild`/`render` prop); `SidebarMenuSkeleton(showIcon, …)`
+  renders a deterministic `[--skeleton-width:70%]` placeholder row without
+  inline `style` (override with `html.Class("[--skeleton-width:60%]")` to stay
+  CSP-safe). The floating/inset variants and the mobile-becomes-Sheet behavior
+  are not reproduced.
 
 ## Post-restructure components (July 2026)
 
 In July 2026 shadcn/ui moved most utility classes out of its component
-sources into named style sheets (`cn-*` classes); the registry this package
-transcribed its class strings from is frozen upstream. Components ported
-since then reconstruct the full class string per part from the new registry
-(component skeleton + the `style-vega.css` rules — see "Upstream restructure
-(July 2026)" in `TODOS.md` for the porting guide, and "Upstream sync" there
-for the upstream refs each port was last compared against). Same conventions, same
-self-contained result; these are the first components sourced that way:
+sources into named style sheets (`cn-*` classes) and froze `new-york-v4`.
+The components below were originally the first sourced by reconstructing
+their full class strings per part from `bases/base/ui` + `style-vega.css`;
+all earlier components were later re-ported to the same `vega` source so
+every component in the package shares one look (see "Upstream restructure
+(July 2026)" and "Upstream sync" in `TODOS.md`):
 
 - **Field** — the form-field layout system that replaced the Form parts
   upstream: `Field(orientation, …)` / `FieldGroup` / `FieldSet` /

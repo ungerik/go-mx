@@ -56,4 +56,9 @@ func TestAlertTitleAndDescription(t *testing.T) {
 		!strings.Contains(desc, "text-muted-foreground") || !strings.Contains(desc, ">Body<") {
 		t.Errorf("unexpected AlertDescription output: %s", desc)
 	}
+	action := render(t, AlertAction("Undo"))
+	if !strings.Contains(action, `data-slot="alert-action"`) ||
+		!strings.Contains(action, "absolute top-2.5 right-3") || !strings.Contains(action, ">Undo<") {
+		t.Errorf("unexpected AlertAction output: %s", action)
+	}
 }

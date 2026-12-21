@@ -46,3 +46,26 @@ func TestAvatarImageCallerOnErrorOverride(t *testing.T) {
 		t.Errorf("caller onerror should override the default: %s", out)
 	}
 }
+
+func TestAvatarBadgeAndGroup(t *testing.T) {
+	out := render(t, AvatarGroup(
+		Avatar(AvatarFallback("A"), AvatarBadge()),
+		Avatar(AvatarSizeLG, AvatarFallback("B")),
+		Avatar(AvatarSizeSM, AvatarFallback("C")),
+		AvatarGroupCount("+3"),
+	))
+	for _, want := range []string{
+		`data-slot="avatar-group"`,
+		`data-slot="avatar-badge"`,
+		`data-slot="avatar-group-count"`,
+		`data-size="default"`,
+		`data-size="lg"`,
+		`data-size="sm"`,
+		">+3<",
+		"group/avatar-group",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in %s", want, out)
+		}
+	}
+}

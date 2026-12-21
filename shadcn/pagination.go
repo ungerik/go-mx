@@ -24,7 +24,7 @@ func Pagination(attribsChildren ...any) *mx.Element {
 
 // PaginationContent renders the <ul> holding the pagination items.
 func PaginationContent(attribsChildren ...any) *mx.Element {
-	return StyleSlot(html.UL(attribsChildren...), "pagination-content", "flex flex-row items-center gap-1")
+	return StyleSlot(html.UL(attribsChildren...), "pagination-content", "gap-1 flex items-center")
 }
 
 // PaginationItem renders one <li> in a [PaginationContent].
@@ -61,7 +61,7 @@ func PaginationPrevious(attribsChildren ...any) *mx.Element {
 	args := make([]any, 0, len(attribsChildren)+4)
 	args = append(args,
 		labelAriaLabel(func(l Labels) string { return l.PaginationPreviousPage }),
-		html.Class("gap-1 px-2.5 sm:pl-2.5"),
+		html.Class("pl-2!"),
 		iconChevronLeft(),
 		html.SpanClass("hidden sm:block", labelText(func(l Labels) string { return l.PaginationPrevious })),
 	)
@@ -76,7 +76,7 @@ func PaginationNext(attribsChildren ...any) *mx.Element {
 	args := make([]any, 0, len(attribsChildren)+4)
 	args = append(args,
 		labelAriaLabel(func(l Labels) string { return l.PaginationNextPage }),
-		html.Class("gap-1 px-2.5 sm:pr-2.5"),
+		html.Class("pr-2!"),
 		html.SpanClass("hidden sm:block", labelText(func(l Labels) string { return l.PaginationNext })),
 		iconChevronRight(),
 	)
@@ -97,5 +97,5 @@ func PaginationEllipsis(attribsChildren ...any) *mx.Element {
 			html.SpanClass("sr-only", labelText(func(l Labels) string { return l.PaginationEllipsis })),
 		}
 	}
-	return StyleSlot(e, "pagination-ellipsis", "flex size-9 items-center justify-center")
+	return StyleSlot(e, "pagination-ellipsis", "size-9 flex items-center justify-center [&_svg:not([class*='size-'])]:size-4")
 }

@@ -21,7 +21,7 @@ const inputOTPScript = /*js*/ `if(!window.otpAdvance){window.otpAdvance=function
 // hidden input; this port uses N real inputs (simpler styling per slot, real
 // per-slot caret) and synthesizes one hidden field for form submission — a
 // documented divergence.
-const inputOTPSlotClasses = "size-9 rounded-md border border-input bg-transparent text-center text-sm shadow-xs outline-none transition-all focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] focus-visible:z-10 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive"
+const inputOTPSlotClasses = "dark:bg-input/30 size-9 rounded-md border border-input bg-transparent text-center text-sm shadow-xs outline-none transition-all focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-3 focus-visible:z-10 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive aria-invalid:ring-3"
 
 // InputOTP renders a shadcn/ui segmented one-time-code input as N real
 // <input maxlength="1"> slots plus one hidden field that collects the
@@ -84,7 +84,7 @@ func InputOTP(id, name string, length int, attribsChildren ...any) *mx.Element {
 	e.Children = append(e.Children, slots...)
 	e.Children = append(e.Children, hidden, html.ScriptJS(inputOTPScript))
 
-	return StyleSlot(e, "input-otp", "flex items-center gap-2")
+	return StyleSlot(e, "input-otp", "flex items-center gap-2 has-disabled:opacity-50")
 }
 
 // InputOTPSeparator renders a separator between [InputOTP] slot groups as a
@@ -97,5 +97,5 @@ func InputOTPSeparator(attribsChildren ...any) *mx.Element {
 	if len(e.Children) == 0 {
 		e.Children = mx.Components{iconMinus()}
 	}
-	return StyleSlot(e, "input-otp-separator", "flex items-center text-muted-foreground")
+	return StyleSlot(e, "input-otp-separator", "flex items-center [&_svg:not([class*='size-'])]:size-4")
 }

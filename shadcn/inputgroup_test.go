@@ -14,8 +14,12 @@ func TestInputGroup(t *testing.T) {
 	))
 	for _, want := range []string{
 		`data-slot="input-group"`, `role="group"`,
-		// The group carries border + focus ring, keyed off the control slot.
-		"has-[[data-slot=input-group-control]:focus-visible]:border-ring",
+		// The group carries border + focus ring, keyed off the control slot
+		// (excluding controls inside nested popovers; & is HTML-escaped) and
+		// direct-child aria-invalid (so nested popover invalid controls neither
+		// leak into a valid group nor suppress an invalid outer control).
+		"has-[[data-slot=input-group-control]:focus-visible]:[&amp;:not(:has([popover]_[data-slot=input-group-control]:focus-visible))]:border-ring",
+		"has-[>[data-slot][aria-invalid=true]]:border-destructive",
 		`data-slot="input-group-addon"`, `data-align="inline-start"`,
 		`data-slot="input-group-control"`,
 	} {
@@ -32,7 +36,7 @@ func TestInputGroupInputBorderless(t *testing.T) {
 	out := render(t, InputGroupInput())
 	// The control must lose Input's own border/ring — the wrapper draws them;
 	// a double border is the visible failure.
-	for _, borderful := range []string{"rounded-md", "shadow-xs", "focus-visible:ring-[3px]"} {
+	for _, borderful := range []string{"rounded-md", "shadow-xs", "focus-visible:ring-3", "aria-invalid:ring-3"} {
 		if strings.Contains(out, borderful) {
 			t.Errorf("Input class %q should have been overridden: %s", borderful, out)
 		}
@@ -101,9 +105,9 @@ func TestInputGroupButton(t *testing.T) {
 		t.Errorf("default button height should have been overridden: %s", out)
 	}
 	// The xs button carries Button's xs size, not the default size, so the
-	// default py-2/px-4 padding must not leak into an h-6 button (it would
-	// crush the content vertically inside the fixed height).
-	for _, leaked := range []string{"py-2", "px-4"} {
+	// default px-2.5 and inline-icon pr-2/pl-2 padding must not leak into an
+	// h-6 button.
+	for _, leaked := range []string{"px-2.5", "has-data-[icon=inline-end]:pr-2", "has-data-[icon=inline-start]:pl-2"} {
 		if strings.Contains(out, leaked) {
 			t.Errorf("default size padding %q leaked into xs button: %s", leaked, out)
 		}
@@ -123,14 +127,23 @@ func TestInputGroupButtonSizesAndVariant(t *testing.T) {
 	if !strings.Contains(iconXS, `data-size="icon-xs"`) || !strings.Contains(iconXS, "size-6") {
 		t.Errorf("icon-xs size classes missing: %s", iconXS)
 	}
+	for name, rendered := range map[string]string{"icon-sm": iconSM, "icon-xs": iconXS} {
+		for _, leaked := range []string{"has-data-[icon=inline-end]:pr-2", "has-data-[icon=inline-start]:pl-2"} {
+			if strings.Contains(rendered, leaked) {
+				t.Errorf("%s leaked default inline-icon padding %q: %s", name, leaked, rendered)
+			}
+		}
+	}
 	// A non-ghost variant flows through to the button unchanged (unlike size,
 	// only variant "" is defaulted). The sm size carries Button's sm size
-	// (h-8), so it must not fall back to the full default h-9/py-2.
+	// (h-8), so it must not fall back to the default h-9 or pr-2/pl-2 padding.
 	outline := render(t, InputGroupButton(ButtonOutline, InputGroupButtonSM, "Go"))
 	if !strings.Contains(outline, `data-variant="outline"`) || !strings.Contains(outline, `data-size="sm"`) {
 		t.Errorf("outline/sm should pass through: %s", outline)
 	}
-	if !strings.Contains(outline, "h-8") || strings.Contains(outline, "h-9") || strings.Contains(outline, "py-2") {
+	if !strings.Contains(outline, "h-8") || strings.Contains(outline, "h-9") ||
+		strings.Contains(outline, "has-data-[icon=inline-end]:pr-2") ||
+		strings.Contains(outline, "has-data-[icon=inline-start]:pl-2") {
 		t.Errorf("sm button should be h-8 with no leaked default size: %s", outline)
 	}
 }
