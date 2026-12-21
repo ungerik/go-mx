@@ -22,7 +22,7 @@ func TestTabsComposition(t *testing.T) {
 		`data-slot="tabs"`,
 		`data-tabs="settings"`,
 		`role="tablist"`,
-		`onkeydown="tabsSelect.key(event)"`,
+		`onkeydown="if(window.tabsSelect&amp;&amp;tabsSelect.key)tabsSelect.key(event)"`,
 		`data-slot="tabs-trigger"`,
 		`role="tab"`,
 		`type="button"`,
@@ -94,7 +94,7 @@ func TestTabsListOnKeyDown(t *testing.T) {
 				TabsTrigger("s", "billing", false, hx.Get("/b"), "Billing"),
 			),
 		))
-		if !strings.Contains(out, `onkeydown="tabsSelect.key(event)"`) {
+		if !strings.Contains(out, `onkeydown="if(window.tabsSelect&amp;&amp;tabsSelect.key)tabsSelect.key(event)"`) {
 			t.Errorf("tabsSelect.key onkeydown should stay when hx-* is present: %s", out)
 		}
 		if strings.Contains(out, "onclick=") {
@@ -318,5 +318,188 @@ out.hxClicksRecorded=window.hxClicks.join(',');
 		"hxFocusThird":             true,
 		"hxRovingAfterThird":       "-1,-1,0",
 		"hxClicksRecorded":         "custom-second,hx:/tabs/third",
+	})
+}
+
+// TestTabsKeyboardEdgeCasesInChrome covers the remaining branches of
+// tabsSelect.key in headless Chrome: non-trigger controls inside TabsList are
+// ignored (!cur guard), keydowns on a child node inside a trigger resolve via
+// closest(), vertical orientation via data-orientation="vertical" on TabsList
+// and aria-orientation overriding a vertical Tabs root, and a TabsList whose
+// triggers are all disabled (!next guard).
+//
+// Value: protects=non-tab controls in TabsList keeping their keys, trigger
+// child targets navigating, TabsList data-orientation="vertical" and
+// aria-orientation precedence, and all-disabled tablists not throwing or
+// wiping tabindex; fails_when=!cur or closest() or l.getAttribute('data-orientation')
+// or aria-orientation precedence or !next is broken; why_new=TestTabsKeyboardInChrome
+// only sends keys directly on enabled triggers and never tests TabsList
+// data-orientation="vertical" or an all-disabled list; seam=none;
+// no_claim=synthetic keydown on a trigger child simulates inner-element
+// bubbling rather than native focus on a non-focusable span.
+func TestTabsKeyboardEdgeCasesInChrome(t *testing.T) {
+	body := mx.Components{
+		// TabsList with a non-trigger input and a trigger containing a child span.
+		Tabs("mixed",
+			TabsList(
+				TabsTrigger("mixed", "x", true, html.Span(html.ID("mixed-x-label"), "X")),
+				TabsTrigger("mixed", "y", false, "Y"),
+				html.Input(html.ID("mixed-input"), html.Type("text")),
+			),
+			TabsContent("mixed", "x", true, "Panel X"),
+			TabsContent("mixed", "y", false, "Panel Y"),
+		),
+		// Vertical tabs signalled by data-orientation="vertical" on TabsList.
+		Tabs("vlist",
+			TabsList(html.DataAttr("orientation", "vertical"),
+				TabsTrigger("vlist", "p", true, "P"),
+				TabsTrigger("vlist", "q", false, "Q"),
+			),
+			TabsContent("vlist", "p", true, "Panel P"),
+			TabsContent("vlist", "q", false, "Panel Q"),
+		),
+		// TabsList aria-orientation="horizontal" overrides Tabs data-orientation="vertical".
+		Tabs("hoverride", html.DataAttr("orientation", "vertical"),
+			TabsList(html.Attrib("aria-orientation", "horizontal"),
+				TabsTrigger("hoverride", "m", true, "M"),
+				TabsTrigger("hoverride", "n", false, "N"),
+			),
+			TabsContent("hoverride", "m", true, "Panel M"),
+			TabsContent("hoverride", "n", false, "Panel N"),
+		),
+		// All triggers disabled: aria-disabled="true" (focusable) + native disabled.
+		Tabs("alldis",
+			TabsList(
+				TabsTrigger("alldis", "d1", true, html.Attrib("aria-disabled", "true"), html.OnClick("window.allDisClicks++"), "D1"),
+				TabsTrigger("alldis", "d2", false, html.Disabled, html.OnClick("window.allDisClicks++"), "D2"),
+			),
+		),
+		// Hidden, CSS-hidden, inert, and fieldset-disabled triggers are skipped.
+		Tabs("skip",
+			TabsList(
+				TabsTrigger("skip", "first", true, "First"),
+				TabsTrigger("skip", "attr-hidden", false, html.Hidden, "AttrHidden"),
+				TabsTrigger("skip", "css-hidden", false, html.Style("display:none"), "CSSHidden"),
+				html.Element("fieldset", html.Disabled, TabsTrigger("skip", "fs-dis", false, "FSDisabled")),
+				html.Div(html.Attrib("inert", ""), TabsTrigger("skip", "inrt", false, "Inert")),
+				TabsTrigger("skip", "last", false, "Last"),
+			),
+			TabsContent("skip", "first", true, "First panel"),
+			TabsContent("skip", "last", false, "Last panel"),
+		),
+		// Horizontal RTL tabs reverse ArrowLeft / ArrowRight to match visual order.
+		Tabs("rtl", html.Dir("rtl"),
+			TabsList(
+				TabsTrigger("rtl", "one", true, "One"),
+				TabsTrigger("rtl", "two", false, "Two"),
+				TabsTrigger("rtl", "three", false, "Three"),
+			),
+			TabsContent("rtl", "one", true, "Panel one"),
+			TabsContent("rtl", "two", false, "Panel two"),
+			TabsContent("rtl", "three", false, "Panel three"),
+		),
+	}
+	const script = /*js*/ `
+var send=function(el,k){
+  var e=new KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true});
+  el.dispatchEvent(e);
+  return e.defaultPrevented;
+};
+var vals=function(els,pred){
+  return Array.prototype.filter.call(els,pred).map(function(el){return el.getAttribute('data-tabs-value');}).join(',');
+};
+var state=function(id){
+  var r=document.querySelector('[data-tabs="'+id+'"]');
+  var triggers=r.querySelectorAll('[data-slot="tabs-trigger"]');
+  var sel=vals(triggers,function(t){return t.getAttribute('aria-selected')==='true';});
+  var vis=vals(r.querySelectorAll('[data-slot="tabs-content"]'),function(p){return !p.hidden;});
+  var tab0=vals(triggers,function(t){return t.getAttribute('tabindex')==='0';});
+  var foc=document.activeElement?document.activeElement.getAttribute('data-tabs-value'):'';
+  return foc+'|'+sel+'|'+vis+'|'+tab0;
+};
+
+// Non-trigger control inside TabsList is ignored (!cur guard).
+var inp=document.getElementById('mixed-input');
+inp.focus();
+out.nonTriggerIgnored=!send(inp,'ArrowRight')&&!send(inp,'ArrowLeft')&&!send(inp,'Home')&&!send(inp,'End')&&document.activeElement===inp;
+out.nonTriggerSelected=vals(document.querySelectorAll('[data-tabs="mixed"] [data-slot="tabs-trigger"]'),function(t){return t.getAttribute('aria-selected')==='true';});
+
+// Keydown originating on a child element inside a TabsTrigger resolves via closest().
+document.getElementById('mixed-tab-x').focus();
+out.childTargetPrevents=send(document.getElementById('mixed-x-label'),'ArrowRight');
+out.childTargetNavigates=state('mixed');
+
+// Vertical orientation via data-orientation="vertical" directly on TabsList.
+document.getElementById('vlist-tab-p').focus();
+out.vlistHorizIgnored=!send(document.activeElement,'ArrowRight')&&!send(document.activeElement,'ArrowLeft')&&document.activeElement.id==='vlist-tab-p';
+out.vlistDownPrevents=send(document.activeElement,'ArrowDown');
+out.vlistDown=state('vlist');
+send(document.activeElement,'ArrowUp');
+out.vlistUp=state('vlist');
+
+// TabsList aria-orientation="horizontal" takes precedence over Tabs data-orientation="vertical".
+document.getElementById('hoverride-tab-m').focus();
+out.hoverrideDownIgnored=!send(document.activeElement,'ArrowDown')&&document.activeElement.id==='hoverride-tab-m';
+send(document.activeElement,'ArrowRight');
+out.hoverrideRight=state('hoverride');
+
+// All triggers disabled: !next returns cleanly without preventDefault, click, or tabindex clobber.
+window.allDisClicks=0;
+var d1=document.getElementById('alldis-tab-d1');
+d1.focus();
+out.allDisNotPrevented=!send(d1,'ArrowRight')&&!send(d1,'ArrowLeft')&&!send(d1,'Home')&&!send(d1,'End');
+out.allDisFocusKept=document.activeElement===d1;
+out.allDisNoClick=window.allDisClicks;
+out.allDisTabIndexUntouched=d1.getAttribute('tabindex')===null;
+
+// Hidden, display:none, fieldset-disabled, and inert triggers are skipped cleanly.
+document.getElementById('skip-tab-first').focus();
+send(document.activeElement,'ArrowRight');
+out.skipToLast=state('skip');
+send(document.activeElement,'ArrowLeft');
+out.skipBackToFirst=state('skip');
+
+// RTL horizontal tabs: ArrowLeft moves forward (visually left), ArrowRight moves back (visually right).
+document.getElementById('rtl-tab-one').focus();
+send(document.activeElement,'ArrowLeft');
+out.rtlLeftForward=state('rtl');
+send(document.activeElement,'ArrowRight');
+out.rtlRightBack=state('rtl');
+send(document.activeElement,'ArrowRight');
+out.rtlRightWraps=state('rtl');
+
+// Standalone TabsList without window.tabsSelect does not throw on keydown.
+var savedTabsSelect=window.tabsSelect;
+delete window.tabsSelect;
+var standaloneErrors=0;
+var onErr=function(){standaloneErrors++;};
+window.addEventListener('error',onErr);
+send(document.getElementById('skip-tab-first'),'ArrowRight');
+window.removeEventListener('error',onErr);
+window.tabsSelect=savedTabsSelect;
+out.standaloneNoError=standaloneErrors===0;
+`
+	got := runInChrome(t, body, script, nil)
+	checkRecorded(t, got, map[string]any{
+		"nonTriggerIgnored":       true,
+		"nonTriggerSelected":      "x",
+		"childTargetPrevents":     true,
+		"childTargetNavigates":    "y|y|y|y",
+		"vlistHorizIgnored":       true,
+		"vlistDownPrevents":       true,
+		"vlistDown":               "q|q|q|q",
+		"vlistUp":                 "p|p|p|p",
+		"hoverrideDownIgnored":    true,
+		"hoverrideRight":          "n|n|n|n",
+		"allDisNotPrevented":      true,
+		"allDisFocusKept":         true,
+		"allDisNoClick":           float64(0),
+		"allDisTabIndexUntouched": true,
+		"skipToLast":              "last|last|last|last",
+		"skipBackToFirst":         "first|first|first|first",
+		"rtlLeftForward":          "two|two|two|two",
+		"rtlRightBack":            "one|one|one|one",
+		"rtlRightWraps":           "three|three|three|three",
+		"standaloneNoError":       true,
 	})
 }

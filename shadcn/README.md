@@ -572,14 +572,16 @@ rewritten to native equivalents:
   `if(!window.tabsSelect)`) defines `tabsSelect` (click-driven tab switching)
   and `tabsSelect.key` (wired via `onkeydown` on `TabsList`, overridable with
   a caller `onkeydown`). Keyboard navigation follows the WAI-ARIA APG tabs
-  pattern with automatic activation: `ArrowRight`/`ArrowLeft` (or
-  `ArrowDown`/`ArrowUp` when `TabsList` carries `aria-orientation="vertical"`
-  or `TabsList`/`Tabs` carries `data-orientation="vertical"`) move focus
-  across enabled triggers with wrapping, `Home`/`End` jump to the first/last
-  enabled trigger, `disabled` and `aria-disabled="true"` triggers are skipped,
-  modified keys (`Ctrl`/`Alt`/`Meta`) and IME composition are ignored, roving
-  `tabindex` is kept in sync, and moving focus clicks the trigger so both the
-  default `tabsSelect` and caller `onclick` or `hx-*` handlers run.
+  pattern with automatic activation: `ArrowRight`/`ArrowLeft` (reversed in
+  RTL, or `ArrowDown`/`ArrowUp` when `TabsList` carries
+  `aria-orientation="vertical"` or `TabsList`/`Tabs` carries
+  `data-orientation="vertical"`) move focus across enabled visible triggers
+  with wrapping, `Home`/`End` jump to the first/last enabled visible trigger,
+  `disabled` (including `<fieldset disabled>`), `aria-disabled="true"`,
+  `hidden`, and `inert` triggers are skipped, modified keys
+  (`Ctrl`/`Alt`/`Meta`) and IME composition are ignored, roving `tabindex` is
+  kept in sync, and moving focus clicks the trigger so both the default
+  `tabsSelect` and caller `onclick` or `hx-*` handlers run.
 - **ToggleGroup** — `ToggleGroup(groupType, variant, size, id, …)` +
   `ToggleGroupItem(groupID, value, variant, size, …)`. `groupType` is
   `ToggleGroupSingle` or `ToggleGroupMultiple`. Items are styled with
