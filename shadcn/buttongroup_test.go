@@ -83,6 +83,9 @@ func TestButtonGroupSeparator(t *testing.T) {
 	if !strings.Contains(out, "data-[orientation=vertical]:h-auto") {
 		t.Errorf("missing h-auto rewrite: %s", out)
 	}
+	if strings.Contains(out, "data-[orientation=vertical]:min-h-full") {
+		t.Errorf("min-h-0 should have replaced Separator's min-h-full: %s", out)
+	}
 }
 
 func TestButtonGroupSeparatorHorizontal(t *testing.T) {

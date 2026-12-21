@@ -127,14 +127,14 @@ func ButtonGroupText(attribsChildren ...any) *mx.Element {
 // top of the shared separator classes, with Base UI's bare data-horizontal:/
 // data-vertical: selectors rewritten to the data-[orientation=…]: attribute
 // this port's separators emit.
-const buttonGroupSeparatorClasses = "relative self-stretch data-[orientation=horizontal]:mx-px data-[orientation=horizontal]:w-auto data-[orientation=vertical]:my-px data-[orientation=vertical]:h-auto bg-input"
+const buttonGroupSeparatorClasses = "relative self-stretch data-[orientation=horizontal]:mx-px data-[orientation=horizontal]:w-auto data-[orientation=vertical]:my-px data-[orientation=vertical]:h-auto data-[orientation=vertical]:min-h-0 bg-input"
 
 // ButtonGroupSeparator renders a separator line between buttons in a
 // [ButtonGroup]. orientation may be "" for the default, which is vertical —
 // the opposite of [Separator]'s default, matching upstream (a horizontal
 // group needs a vertical rule). It is a [Separator] re-tagged with its own
 // data-slot; the override classes ride in as a leading caller class so they
-// win the merge (bg-input over bg-border, h-auto over h-full) while any
+// win the merge (bg-input over bg-border, min-h-0 over min-h-full) while any
 // caller class still wins over them.
 func ButtonGroupSeparator(orientation SeparatorOrientation, attribsChildren ...any) *mx.Element {
 	return StyleSlot(

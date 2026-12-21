@@ -188,9 +188,12 @@ func TestSidebarVegaActionAndSkeletonBranches(t *testing.T) {
 	}
 }
 
-// Value: protects=independent SidebarRail and SidebarTrigger toggling across multiple SidebarProviders on one page; fails_when=sidebarToggle ignores the clicked element and always queries document.querySelector('[data-slot=sidebar-wrapper]'); why_new=existing sidebar tests only verified rendered HTML for a single provider; seam=none; no_claim=cookie persistence across full page reloads
+// Value: protects=independent SidebarRail and SidebarTrigger toggling, per-provider cookie restore during real HTML parse (without manual sidebarRestore), and zero window.k global leak; fails_when=sidebarToggle targets only the first provider, sidebarRestore runs only inside the one-time guard before later providers parse, or var k leaks onto window; why_new=previous test called sidebarRestore() manually after both providers existed and did not assert typeof window.k; seam=none; no_claim=HTTP cookie flags across origins
 func TestSidebarMultipleProvidersInChrome(t *testing.T) {
 	body := mx.Components{
+		// Pre-seed sp-2's collapsed cookie before either SidebarProvider is parsed
+		// to verify automatic per-instance restoration during initial page load.
+		html.ScriptJS(`document.cookie='sidebar_state_sp-1=;path=/;max-age=0';document.cookie='sidebar_state_sp-2=false;path=/';`),
 		SidebarProvider(html.ID("sp-1"),
 			Sidebar(
 				SidebarHeader(SidebarTrigger(html.ID("trig-1"))),
@@ -206,28 +209,23 @@ func TestSidebarMultipleProvidersInChrome(t *testing.T) {
 	}
 	const script = /*js*/ `
 var s1=document.getElementById('sp-1'), s2=document.getElementById('sp-2');
+out.noGlobalK=typeof window.k==='undefined';
+out.onInitialLoad=s1.dataset.state+','+s2.dataset.state;
 document.getElementById('rail-2').click();
-out.afterRail2=s1.dataset.state+','+s2.dataset.state;
-// Simulate page reload: reset DOM state to initial expanded and run sidebarRestore().
-s1.dataset.state='expanded';
-s2.dataset.state='expanded';
-window.sidebarRestore();
-out.afterReloadRail2=s1.dataset.state+','+s2.dataset.state;
+out.afterRail2Expand=s1.dataset.state+','+s2.dataset.state;
 document.getElementById('trig-1').click();
-out.afterTrig1=s1.dataset.state+','+s2.dataset.state;
-document.getElementById('rail-2').click();
-out.afterRail2Again=s1.dataset.state+','+s2.dataset.state;
+out.afterTrig1Collapse=s1.dataset.state+','+s2.dataset.state;
 s1.dataset.state='expanded';
 s2.dataset.state='expanded';
 window.sidebarRestore();
-out.afterReloadBoth=s1.dataset.state+','+s2.dataset.state;
+out.afterRestoreAll=s1.dataset.state+','+s2.dataset.state;
 `
 	got := runInChrome(t, body, script, nil)
 	checkRecorded(t, got, map[string]any{
-		"afterRail2":       "expanded,collapsed",
-		"afterReloadRail2": "expanded,collapsed",
-		"afterTrig1":       "collapsed,collapsed",
-		"afterRail2Again":  "collapsed,expanded",
-		"afterReloadBoth":  "collapsed,expanded",
+		"noGlobalK":          true,
+		"onInitialLoad":      "expanded,collapsed",
+		"afterRail2Expand":   "expanded,expanded",
+		"afterTrig1Collapse": "collapsed,expanded",
+		"afterRestoreAll":    "collapsed,expanded",
 	})
 }
