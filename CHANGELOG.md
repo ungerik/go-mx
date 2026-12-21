@@ -13,6 +13,33 @@ minor versions.
 
 ## [Unreleased]
 
+### Changed
+
+- **`shadcn` components now follow upstream's `vega` style** (reconstructed
+  from `shadcn-ui/ui`'s `bases/base/ui` + `style-vega.css` at `b37b8de`),
+  retiring the frozen `new-york-v4` pin so older and newer components share
+  one consistent look and one living upstream. No Go API, markup structure,
+  or behavior changed, but the updated utility classes are a visible change
+  for downstream apps:
+  - **Buttons & Badges**: `ButtonDestructive` and `BadgeDestructive` switch
+    from solid red (`bg-destructive text-white`) to tinted destructive
+    (`bg-destructive/10 text-destructive`); `Badge` is now pill-shaped
+    (`rounded-4xl`); buttons have tighter horizontal padding (`px-2.5`),
+    `hover:bg-muted` on outline/ghost, and subtle press feedback.
+  - **Cards, Dialogs, Popovers & Menus**: surfaces switch from `border` to
+    `ring-1 ring-foreground/10` (`bg-popover` on dialogs, sheets, drawers,
+    and toasts); modal overlays (`AlertDialog`, `Dialog`, `Sheet`, `Drawer`)
+    use a lighter frosted backdrop (`bg-black/10` with `backdrop-blur-xs`)
+    and ghost `icon-sm` corner close buttons; `Toaster` toasts use
+    `rounded-2xl`.
+  - **Form Controls & Indicators**: checked `RadioGroupItem` fills with
+    `bg-primary` and a `primary-foreground` dot; `Progress` uses a thinner
+    muted track (`bg-muted h-1.5`); `Toggle`, `Calendar` (today, range
+    middle, ghost nav buttons), `Command` selection, `Menubar`, and
+    `NavigationMenu` shift hover/active highlights from `accent` to `muted`;
+    `DropdownMenu` and `ContextMenu` move checkbox/radio indicators to the
+    right; `Tooltip` uses `bg-foreground text-background`.
+
 ### Fixed
 
 - **`shadcn.Tabs` keyboard navigation**: added WAI-ARIA APG keyboard navigation

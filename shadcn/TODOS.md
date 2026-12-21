@@ -22,11 +22,13 @@ HTMX (`hx/`) for anything needing a server round-trip.
   nesting, not one struct (see `AlertDialog*`).
 - A `cva`-style variant component also exports a `…Classes(variant)` helper
   (the `buttonVariants` equivalent — see `ButtonClasses`).
-- Class strings are transcribed verbatim from shadcn/ui new-york-v4 (TW v4),
-  minus Radix-only positioning/animation classes. **new-york-v4 is frozen
-  upstream since July 2026** — for new ports see
+- Class strings are reconstructed from shadcn/ui's Base UI registry
+  (`apps/v4/registry/bases/base/ui/*.tsx`) plus the `vega` style sheet
+  (`apps/v4/registry/styles/style-vega.css`), minus library-only
+  positioning/animation classes and with Base UI `data-*` selectors
+  rewritten to native ones. See
   [Upstream restructure (July 2026)](#upstream-restructure-july-2026--findings--porting-guide)
-  below for where class strings now live and how to extract them.
+  below for the reconstruction steps.
 
 ## Status legend
 
@@ -49,6 +51,37 @@ Priorities: **P0** blocking · **P1** critical, this cycle · **P2** important �
 None: Chart landed in Phase 8 and Questionnaire in Phase 9, so every
 component of the shadcn/ui registry is ported. New upstream components are
 triaged here as they appear (see "Upstream sync").
+
+### Upstream vega / Base UI parts and variants not yet ported
+
+**What:** New parts, variants, and size/orientation props present in
+`apps/v4/registry/bases/base/ui/*.tsx` at `b37b8de` (2026-12-18) that have
+no Go counterpart yet (recorded during the 2026-12-21 `new-york-v4` → `vega`
+re-port, which kept the Go API unchanged):
+
+- `AlertAction` (`alert.tsx`)
+- `AvatarBadge`, `AvatarGroup`, `AvatarGroupCount`, and `Avatar` `size`
+  (`sm`/`default`/`lg`) (`avatar.tsx`; `data-[size=sm|lg]` classes are
+  already emitted on `Avatar` and `AvatarFallback`)
+- `Badge` `ghost` and `link` variants (`badge.tsx`)
+- `Card` `size="sm"` parameter (`card.tsx`; `data-[size=sm]` classes are
+  already emitted on `Card` and `CardTitle` and work via `html.DataAttr`)
+- `Switch` `size="sm"` parameter (`switch.tsx`)
+- `ProgressLabel`, `ProgressValue`, `ProgressTrack` (`progress.tsx`)
+- `ToggleGroup` `spacing` and `orientation` parameters (`toggle-group.tsx`)
+- `Tabs` `orientation="vertical"` and `TabsList` `line` variant (`tabs.tsx`)
+- `PopoverHeader`, `PopoverTitle`, `PopoverDescription` (`popover.tsx`)
+- `SidebarRail`, `SidebarInput`, `SidebarGroupAction`, `SidebarMenuAction`,
+  `SidebarMenuSkeleton` (`sidebar.tsx`)
+- Base UI `Toast` primitive (`toast.tsx`), distinct from `Toaster`
+  (`sonner.tsx`)
+
+**Why:** completeness with the current upstream Base UI registry.
+**Context:** several of these (like `Card`/`Switch`/`Avatar` sizes or
+`Tabs`/`ToggleGroup` orientations) touch component signatures, so they
+interact with the root `TODOS.md` decision on how `shadcn` components take
+variants and state.
+**Effort:** M · **Priority:** P3 · **Depends on:** nothing.
 
 ---
 
@@ -264,25 +297,23 @@ row.
 | `twmerge/` | [dcastil/tailwind-merge](https://github.com/dcastil/tailwind-merge) | tailwind-merge@3.7.0 (`511d68a`) plus the unreleased fix #721 (merged 2026-10-11); no `src` change on main through `7b5d20c`, checked 2026-11-14 | `git diff tailwind-merge@3.7.0 <new> -- packages/tailwind-merge/src/lib packages/tailwind-merge/tests` |
 | `cva/` `New` | [joe-bell/cva](https://github.com/joe-bell/cva) class-variance-authority | v0.7.1 (`45462dd`) | npm `class-variance-authority`; v0.7.1 is still the latest (2026-11-14) |
 | `cva/` `Config.Composes` | joe-bell/cva `cva` beta | v1.0.0-beta.12 (`1d93698`), still the latest on 2026-11-14 | `packages/cva/src/config.ts` and the "cva — composes" tests in `index.test.ts` |
-| components from `new-york-v4` | shadcn-ui/ui `apps/v4/registry/new-york-v4/ui` | frozen; checked at `e62c943` (2026-11-13) | `gh api "repos/shadcn-ui/ui/commits?path=apps/v4/registry/new-york-v4/ui&since=<date>"` |
-| components reconstructed from `style-vega.css` (Field, Kbd, Spinner, Empty, Item, ButtonGroup, InputGroup, NativeSelect, Marker, Message, Bubble, Attachment, Trace, CodeBlock, MessageScroller) | shadcn-ui/ui `apps/v4/registry/styles/style-vega.css` + `bases/base/ui` | `c0d63c3` (2026-10-31); unchanged through `e62c943` (2026-11-13) | fetch the CSS at the old and new ref and `diff`; check the `.cn-<component>` rules of the ported components |
+| all shadcn components (`bases/base/ui` + `style-vega.css`) | shadcn-ui/ui `apps/v4/registry/bases/base/ui` + `apps/v4/registry/styles/style-vega.css` | `b37b8de` (2026-12-18) | `gh api "repos/shadcn-ui/ui/compare/<old>...<new>"` on `apps/v4/registry/bases/base/ui/` and `apps/v4/registry/styles/style-vega.css` |
 
 Policy for a sync:
 
-- A changed `style-vega.css` rule of a component pinned to `new-york-v4`
-  (Checkbox, RadioGroup, Switch, …) is **not** ported: those stay on their
-  frozen class strings. The exception is a rule that only takes effect
-  inside a reconstructed component, like the
-  `group-has-[:focus-visible]/field-label:` classes the 2026-11-01 sync
-  added to Checkbox, RadioGroupItem and Switch so a `FieldLabel` choice
-  card draws its focus ring once.
+- Every component in `shadcn/` follows the living `bases/base/ui` +
+  `style-vega.css` registry (the earlier `new-york-v4` pin was retired on
+  2026-12-21; see the decision below). Reconstruct any changed component's
+  class strings with Steps 1–3 below, preserving the port's native DOM
+  adaptations (void-input indicators, `<dialog>`/`[popover]`, `base-select`,
+  etc.) and documented bug fixes.
 - **Known upstream bugs the port fixes.** These classes diverge from
-  `style-vega.css` at `c0d63c3` because upstream's do not work (details on
+  `style-vega.css` at `b37b8de` because upstream's do not work (details on
   `fieldLabelClasses` in `field.go`). On each sync, check whether upstream
   fixed them and return to its classes if it did:
   - the controls' `group-has-[:focus-visible]/field-label:` overrides, which
     the port writes `group-has-[>[data-slot=field]_:focus-visible]/field-label:`
-    (upstream's never beat `focus-visible:ring-[3px]` and also match an
+    (upstream's never beat `focus-visible:ring-3` and also match an
     inline `FieldLabel`);
   - the `FieldLabel` card hover, where the port adds `not-has-checked:`
     (upstream's hover tint hides a checked card's `has-checked:` tint).
@@ -291,9 +322,12 @@ Policy for a sync:
   `4aaea19` (shadcn-ui/ui#11465, draining the tail spacer of an anchored
   stream) is not: `MessageScrollerViewport` follows the stream with
   `StickToBottom` and has no anchored turns or tail spacer.
-- The `*-aria` rules belong to upstream's third primitive base, React Aria
-  (shadcn-ui/ui#11208, July 2026). This port uses no primitive library, so
-  they are ignored.
+- The `*-aria` (React Aria) and `*-ui-sdk` rules belong to upstream's other
+  primitive bases. This port uses no primitive library, so they are ignored.
+  Upstream CLI allowlist markers (`cn-menu-target`, `cn-menu-translucent`,
+  `cn-logical-sides`, `cn-rtl-flip`, `cn-font-heading` in
+  `packages/shadcn/src/styles/transform-style-map.ts`) are opt-in CLI
+  transforms not expanded in default `vega` (solid menus, body font).
 - **`cn` is not adopted.** Since 2026-09-04 (shadcn-ui/ui#11758) upstream
   imports `cn` from its own [`cn`](https://github.com/shadcn-ui/cn) package,
   a new merge engine that replaces clsx + tailwind-merge with the same API.
@@ -344,14 +378,16 @@ without re-analyzing upstream.
 
 ### Impact on this port
 
-**Nothing breaks and no existing component needs changes.** This port never
-used Radix or Base UI JS — behavior is native web platform, and Radix-only
-selectors were already rewritten. The impact is entirely on *future* work:
+**Nothing broke structurally.** This port never used Radix or Base UI JS —
+behavior is native web platform, and library-only selectors are rewritten.
 
-- Existing components stay pinned to the frozen `new-york-v4` class strings
-  (self-contained, no external CSS artifact). This is a deliberate pin.
-- New components must be sourced from the new registry (some exist only
-  there), which requires the class-string reconstruction below.
+- Originally (July 2026) pre-restructure components stayed pinned to frozen
+  `new-york-v4` while post-restructure components used `style-vega.css`.
+- On **2026-12-21**, the `new-york-v4` pin was superseded: all components
+  were re-ported to `bases/base/ui` + `style-vega.css` so the whole package
+  shares one consistent look (`vega`) and one living upstream to sync
+  against. The inlined-utility-strings decision (no external CSS asset, no
+  `cn-*` tokens emitted) stays unchanged.
 - Upstream `Form` exists only in the Radix registry; Base UI replaces it
   with `Field`.
 
@@ -855,7 +891,7 @@ attribute a `<button>` (`renderTag` in `component.go`).
   `invisible` to their hidden state and transition `visibility`
   (`transition-discrete`), so they fade out before leaving the tab order.
 
-### Decided — stay on inlined utility strings (2026-07-07)
+### Decided — stay on inlined utility strings (2026-07-07); move source registry to `vega` (2026-12-21)
 
 - [x] **Decided 2026-07-07: status quo — inlined utility strings**, not
   upstream's `cn-*` classes + shipped CSS file. Rationale: the zero-asset
@@ -865,12 +901,17 @@ attribute a `<button>` (`renderTag` in `component.go`).
   caller-class-wins contract of `StyleSlot`; and `shadcn eject` proves the
   inlined form remains first-class upstream. New ports reconstruct the
   full class string per part (guide Step 2) — the equivalent of what
-  `eject` produces. Cost accepted: pinned to one look (frozen new-york-v4
-  ≈ vega-ish), no swappable nova/maia/… style variants. Revisit only if
-  upstream stops publishing the style CSS in a reconstructable form.
+  `eject` produces. Cost accepted: pinned to one look (no swappable
+  nova/maia/… style variants). Revisit only if upstream stops publishing
+  the style CSS in a reconstructable form.
   Consequence for tests: emitted class strings must never contain a
-  `cn-` token — resolve/expand any `cn-*` utility (e.g. `cn-font-heading`)
-  during reconstruction.
+  `cn-` token — resolve/expand any `cn-*` utility during reconstruction.
+- [x] **Decided 2026-12-21: supersede the frozen `new-york-v4` pin —
+  re-port all components to `bases/base/ui` + `style-vega.css`**. Keeping
+  inlined utility strings is unchanged; only the source registry changes so
+  older and newer components share one consistent `vega` look and one
+  living upstream ref (`b37b8de`) instead of splitting between frozen
+  `new-york-v4` and `vega`.
 
 ### Follow-ups from the Field port (2026-07-07)
 

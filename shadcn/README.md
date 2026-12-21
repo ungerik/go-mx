@@ -184,12 +184,13 @@ not every browser ships yet and degrade where it is missing.
 
 ### Styles and tooling
 
-- **One look.** Components carry the classic `new-york-v4` classes, frozen
-  upstream since July 2026, and components added after that are reconstructed
-  from the `vega` style. The other named styles (`nova`, `maia`, `lyra`,
-  `mira`, `luma`, `rhea`, `sera`) are not offered: each would be another full
-  set of class strings per component. Caller classes still override anything
-  through `Cn`.
+- **One look.** Every component follows upstream's `vega` style,
+  reconstructed as self-contained Tailwind v4 utility strings from
+  `bases/base/ui` + `style-vega.css` (superseding the earlier `new-york-v4`
+  pin so pre- and post-July-2026 components share one look and one living
+  upstream). The other named styles (`nova`, `maia`, `lyra`, `mira`, `luma`,
+  `rhea`, `sera`) are not offered: each would be another full set of class
+  strings per component. Caller classes still override anything through `Cn`.
 - **No primitive library.** Upstream's Radix, Base UI and React Aria bases
   are irrelevant here: the behavior is native HTML plus the inline scripts.
 - **No CLI or registry.** `shadcn add`, `components.json` and `eject` have no
@@ -358,9 +359,9 @@ What this means concretely:
 
 - **`AlertDialogPortal` and `AlertDialogOverlay` are not ported.** A modal
   `<dialog>` already renders in the browser's top layer, and its backdrop is
-  the `::backdrop` pseudo-element. The overlay's `bg-black/50` is reproduced
-  with the Tailwind v4 `backdrop:` variant (`backdrop:bg-black/50`) on the
-  `<dialog>`.
+  the `::backdrop` pseudo-element. The overlay's frosted backdrop
+  (`bg-black/10 supports-backdrop-filter:backdrop-blur-xs` in `vega`) is
+  reproduced with Tailwind v4 `backdrop:` variants on the `<dialog>`.
 - **Opening.** `AlertDialogTrigger(dialogID, ...)` renders a button whose
   `onclick` calls `document.getElementById(dialogID).showModal()`.
 - **Closing.** `AlertDialogContent` wraps its children in a
@@ -368,13 +369,15 @@ What this means concretely:
   `AlertDialogAction` and `AlertDialogCancel` are such buttons; they also set
   `dialog.returnValue` (default `"confirm"` / `"cancel"`) so the caller can
   tell which was used.
-- **Dropped classes.** shadcn's content `class` includes Radix-only pieces:
-  `fixed top-[50%] left-[50%] translate-x/y` (replaced by `m-auto` — see
-  below), `z-50` (the top layer is above everything), and
-  `data-[state=open|closed]:animate-*` (a native `<dialog>` has no
-  `data-state`). These are dropped; the box, sizing and layout classes are
-  kept, the backdrop keeps its `backdrop:bg-black/50` color and fades through
-  its opacity, and the animations become CSS transitions (see below).
+- **Dropped classes.** shadcn's content `class` includes library-only pieces:
+  `fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2` (replaced by
+  `m-auto` — see below), `z-50` (the top layer is above everything), and
+  `data-open:`/`data-closed:` animation hooks (originally Radix
+  `data-[state=open|closed]:animate-*`; a native `<dialog>` has no such
+  attribute). These are dropped; the box, sizing and layout classes are
+  kept, the backdrop keeps its `backdrop:bg-black/10` color (with backdrop
+  blur where supported) and fades through its opacity, and the animations
+  become CSS transitions (see below).
 - **Centering (`m-auto`).** A native modal `<dialog>` is centered in the top
   layer by the user agent's `margin: auto`. Tailwind v4 Preflight (which this
   package requires) resets every element's margin to `0`, defeating that and
@@ -425,13 +428,14 @@ instead). Pass a constant, developer-chosen id — never user input.
 
 ### Open and close animations
 
-Upstream animates its overlays with keyframes on Radix's
-`data-state="open"`/`"closed"`. A native `<dialog>` has no such attribute, so
+Upstream animates its overlays with keyframes or transitions on library
+state attributes (Base UI `data-open:`/`data-closed:`, originally Radix
+`data-state="open"`/`"closed"`). A native `<dialog>` has no such attribute, so
 `AlertDialog`, `Dialog`, `Sheet` and `Drawer` animate with CSS transitions
 between the dialog's closed and `[open]` styles instead, with the same
-movements and durations as upstream: the centered dialogs fade and zoom
-(200ms), a `Sheet` slides in from its edge (500ms in, 300ms out), a `Drawer`
-slides up with Vaul's curve (500ms), and the backdrop fades.
+movements and durations as upstream's `vega` style: the centered dialogs fade
+and zoom (100ms), a `Sheet` slides in from its edge (200ms), a `Drawer`
+slides up with Base UI's curve (450ms), and the backdrop fades.
 
 - **Opening** transitions from the `starting:open:` classes (CSS
   `@starting-style`), which every current browser supports.
@@ -446,8 +450,9 @@ slides up with Vaul's curve (500ms), and the backdrop fades.
   `transition-[opacity,scale,translate,display,overlay]` class, so a caller's
   `transition-none` or `transition-[…]` replaces it in every browser (and
   `backdrop:transition-none` the backdrop's). The backdrop color is
-  `backdrop:bg-black/50` in every state, so a caller's `backdrop:bg-*` class
-  replaces it; the fade runs on the backdrop's opacity.
+  `backdrop:bg-black/10` (plus `backdrop-blur-xs` where supported) in every
+  state, so a caller's `backdrop:bg-*` class replaces it; the fade runs on
+  the backdrop's opacity.
 - A `Drawer` drag moves the drawer with an inline `translate` and turns the
   transitions off; on release both are cleared, so the classes slide the
   drawer back into place or, past the threshold, out as it closes.
@@ -465,7 +470,8 @@ slides up with Vaul's curve (500ms), and the backdrop fades.
 A set of structural and styled-markup components that port ~1:1 from
 shadcn/ui. Each follows the model above — a leading typed variant where one
 exists, then `attribsChildren ...any`, returning a single `data-slot`-tagged
-element — and transcribes the new-york-v4 Tailwind classes verbatim.
+element — with class strings reconstructed from upstream's `vega` style
+(`bases/base/ui` + `style-vega.css`, originally transcribed from `new-york-v4`).
 
 - **Separator** — `Separator(orientation, …)`. A `<div role="separator">`; a
   `data-orientation` drives the sizing, a vertical separator also gets
@@ -526,16 +532,17 @@ shadcn.Avatar(
 Tier 2 covers interactive components whose behavior is carried by native form
 controls and disclosure elements. Each follows the same model as Tier 1 — one
 leading typed parameter where there is one, then `attribsChildren ...any`,
-returning a single `data-slot`-tagged element — and transcribes the shadcn/ui
-new-york-v4 Tailwind classes verbatim, with Radix's `data-[state=*]` selectors
-rewritten to native equivalents:
+returning a single `data-slot`-tagged element — with `vega` Tailwind classes
+reconstructed from upstream (`bases/base/ui` + `style-vega.css`), and
+upstream's library state selectors (Base UI `data-*`, originally Radix
+`data-[state=*]`) rewritten to native equivalents:
 
-| Radix selector                  | Native rewrite                         |
-|---------------------------------|----------------------------------------|
-| `data-[state=checked]:` (input) | `checked:`                             |
-| `data-[state=on]:` (button)     | `aria-pressed:`                        |
-| `data-[state=active]:` (button) | `aria-selected:`                       |
-| `data-[state=open]:` (details)  | `group-open:` (with `group` on parent) |
+| Upstream selector (Base UI / Radix)                | Native rewrite                         |
+|----------------------------------------------------|----------------------------------------|
+| `data-checked:` / `data-[state=checked]:` (input)  | `checked:`                             |
+| `data-[state=on]:` / `aria-pressed:` (button)      | `aria-pressed:`                        |
+| `data-active:` / `data-[state=active]:` (button)   | `aria-selected:`                       |
+| `data-open:` / `data-[state=open]:` (details)      | `group-open:` (with `group` on parent) |
 
 - **Progress** — `Progress(value, …)`. Track + indicator with an inline
   `transform: translateX(-N%)`; the value is known server-side. Clamped to
@@ -691,15 +698,15 @@ replaces all of that with the HTML **Popover API** (`popover` attribute +
 | Native primitive               | What it replaces                        |
 |--------------------------------|-----------------------------------------|
 | `popover="auto"` + `popovertarget` | Radix Root / Portal / Trigger lifecycle |
-| `:popover-open` pseudo-class   | Radix `data-[state=open]:`              |
-| `position-anchor` + `position-area` | Radix Popper / Floating UI positioning |
+| `:popover-open` pseudo-class   | Base UI `data-open:` (originally Radix `data-[state=open]:`) |
+| `position-anchor` + `position-area` | Popper / Floating UI positioning |
 
-Radix `data-[state=*]` selectors are rewritten:
+Upstream state selectors are rewritten:
 
-| Native element           | Radix selector             | Native rewrite             |
-|--------------------------|----------------------------|----------------------------|
-| `[popover]`              | `data-[state=open]:`       | `[&:popover-open]:` or `:popover-open:` (Tailwind v4 variant) |
-| popover trigger button   | `data-[state=open]:`       | `aria-expanded:` (`PopoverContent`'s `ontoggle`, or the `menuOpen` script, flips it on toggle) |
+| Native element           | Upstream selector (Base UI / Radix) | Native rewrite             |
+|--------------------------|-------------------------------------|----------------------------|
+| `[popover]`              | `data-open:` / `data-[state=open]:` | `[&:popover-open]:` or `:popover-open:` (Tailwind v4 variant) |
+| popover trigger button   | `data-open:` / `data-popup-open:` / `data-[state=open]:` | `aria-expanded:` (`PopoverContent`'s `ontoggle`, or the `menuOpen` script, flips it on toggle) |
 
 - **Popover** — `Popover` / `PopoverTrigger(id, …)` / `PopoverContent(id, side, …)`.
   The shared building block; everything else in Tier 3 reuses its anchor /
@@ -981,13 +988,12 @@ generate a month grid server-side with Go's `time` package. The zero-value
 ## Post-restructure components (July 2026)
 
 In July 2026 shadcn/ui moved most utility classes out of its component
-sources into named style sheets (`cn-*` classes); the registry this package
-transcribed its class strings from is frozen upstream. Components ported
-since then reconstruct the full class string per part from the new registry
-(component skeleton + the `style-vega.css` rules — see "Upstream restructure
-(July 2026)" in `TODOS.md` for the porting guide, and "Upstream sync" there
-for the upstream refs each port was last compared against). Same conventions, same
-self-contained result; these are the first components sourced that way:
+sources into named style sheets (`cn-*` classes) and froze `new-york-v4`.
+The components below were originally the first sourced by reconstructing
+their full class strings per part from `bases/base/ui` + `style-vega.css`;
+all earlier components were later re-ported to the same `vega` source so
+every component in the package shares one look (see "Upstream restructure
+(July 2026)" and "Upstream sync" in `TODOS.md`):
 
 - **Field** — the form-field layout system that replaced the Form parts
   upstream: `Field(orientation, …)` / `FieldGroup` / `FieldSet` /
