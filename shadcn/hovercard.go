@@ -19,10 +19,11 @@ const (
 	hoverCardDefaultCloseDelayMs = 300
 )
 
-// hoverCardContentClasses is shadcn/ui's HoverCardContent class set with the
-// Radix-only animation / slide / z-index / origin classes dropped (same
-// pattern as Popover and Tooltip).
-const hoverCardContentClasses = "bg-popover text-popover-foreground w-64 rounded-md border p-4 shadow-md outline-hidden"
+// hoverCardContentClasses is shadcn/ui's HoverCardContent class set
+// (bases/base/ui/hover-card.tsx + style-vega.css) with the positioning-library
+// animation / slide / z-index / origin classes dropped (same pattern as
+// Popover and Tooltip).
+const hoverCardContentClasses = "bg-popover text-popover-foreground ring-foreground/10 w-64 rounded-lg p-4 text-sm shadow-md ring-1 outline-hidden"
 
 // HoverCard wraps a trigger and its hover-card popover. It is purely
 // structural; the trigger and content are linked by the id passed to

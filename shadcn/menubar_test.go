@@ -41,7 +41,7 @@ func TestMenubarComposition(t *testing.T) {
 		`onmouseenter="menubarHover(this)"`,
 		"anchor-name: --file",
 		"anchor-name: --edit",
-		"aria-expanded:bg-accent", // rewritten from data-[state=open]
+		"aria-expanded:bg-muted",
 		`data-slot="menubar-content"`,
 		`id="file"`,
 		`id="edit"`,

@@ -7,19 +7,20 @@ import (
 )
 
 // navigationMenuTriggerClasses is shadcn/ui's NavigationMenuTrigger class set
-// with the Radix data-[state=open]:* rewritten to aria-expanded:* (the
-// menuOpen script flips aria-expanded when the popover toggles).
-const navigationMenuTriggerClasses = "group inline-flex h-9 w-max items-center justify-center rounded-md bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground aria-expanded:bg-accent/50 disabled:pointer-events-none disabled:opacity-50 outline-none"
+// (bases/base/ui/navigation-menu.tsx + style-vega.css) with Base UI's
+// data-open:* / data-popup-open:* rewritten to aria-expanded:* (flipped by
+// menuOpen when the popover toggles).
+const navigationMenuTriggerClasses = "hover:bg-muted focus:bg-muted aria-expanded:hover:bg-muted aria-expanded:focus:bg-muted aria-expanded:bg-muted/50 focus-visible:ring-ring/50 rounded-md px-4 py-2 text-sm font-medium transition-all focus-visible:ring-3 focus-visible:outline-1 disabled:opacity-50 group/navigation-menu-trigger group inline-flex h-9 w-max items-center justify-center outline-none disabled:pointer-events-none"
 
 // navigationMenuContentClasses is the popover content panel — wider than a
 // regular menu since NavigationMenu content tends to be rich (grids of links,
 // previews).
-const navigationMenuContentClasses = "bg-popover text-popover-foreground w-auto min-w-[15rem] rounded-md border p-2 shadow-md outline-hidden"
+const navigationMenuContentClasses = "bg-popover text-popover-foreground ring-foreground/10 w-auto min-w-[15rem] rounded-lg p-2 pr-2.5 shadow ring-1 outline-hidden **:data-[slot=navigation-menu-link]:focus:ring-0 **:data-[slot=navigation-menu-link]:focus:outline-none"
 
 // navigationMenuLinkClasses is shadcn/ui's NavigationMenuLink class set
-// (matching the Trigger's hover / focus look). data-active drives the
+// (bases/base/ui/navigation-menu.tsx + style-vega.css). data-active drives the
 // "current page" look — controlled by the active bool on [NavigationMenuLink].
-const navigationMenuLinkClasses = "block select-none space-y-1 rounded-md p-3 leading-none no-underline outline-hidden transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground data-[active=true]:bg-accent/50"
+const navigationMenuLinkClasses = "data-[active=true]:focus:bg-muted data-[active=true]:hover:bg-muted data-[active=true]:bg-muted/50 focus-visible:ring-ring/50 hover:bg-muted focus:bg-muted flex items-center gap-1.5 rounded-md p-2 text-sm transition-all outline-none focus-visible:ring-3 focus-visible:outline-1 [&_svg:not([class*='size-'])]:size-4 in-data-[slot=navigation-menu-content]:rounded-sm"
 
 // NavigationMenu renders a site-navigation landmark as a <nav>. Place a
 // [NavigationMenuList] inside it. shadcn/ui's NavigationMenuViewport (a
@@ -32,20 +33,20 @@ func NavigationMenu(attribsChildren ...any) *mx.Element {
 	if e.AttribIndex("aria-label") < 0 {
 		e.Attribs = append(e.Attribs, labelAriaLabel(func(l Labels) string { return l.NavigationMenuNav }))
 	}
-	return StyleSlot(e, "navigation-menu", "relative flex max-w-max flex-1 items-center justify-center")
+	return StyleSlot(e, "navigation-menu", "group/navigation-menu relative flex max-w-max flex-1 items-center justify-center")
 }
 
 // NavigationMenuList renders the horizontal list of nav items as a <ul>.
 func NavigationMenuList(attribsChildren ...any) *mx.Element {
 	return StyleSlot(html.UL(attribsChildren...), "navigation-menu-list",
-		"group flex flex-1 list-none items-center justify-center gap-1")
+		"group flex flex-1 list-none items-center justify-center gap-0")
 }
 
 // NavigationMenuItem renders one nav item as an <li>. Inside it goes either a
 // direct [NavigationMenuLink] or a [NavigationMenuTrigger] +
 // [NavigationMenuContent] pair for items with a dropdown.
 func NavigationMenuItem(attribsChildren ...any) *mx.Element {
-	return StyleSlot(html.LI(attribsChildren...), "navigation-menu-item", "")
+	return StyleSlot(html.LI(attribsChildren...), "navigation-menu-item", "relative")
 }
 
 // NavigationMenuTrigger renders the button that opens an item's content

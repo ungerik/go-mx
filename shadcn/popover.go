@@ -109,11 +109,11 @@ func popoverContentStyle(name string, side PopoverSide) string {
 	}
 }
 
-// popoverContentClasses is shadcn/ui's PopoverContent class set with the
-// Radix-only z-index, animation and slide-from-side classes dropped — a
-// native [popover] renders in the top layer (no z-index needed) and CSS
-// anchor positioning handles side placement (no slide-from-* transforms).
-const popoverContentClasses = "bg-popover text-popover-foreground w-72 rounded-md border p-4 shadow-md outline-hidden"
+// popoverContentClasses is shadcn/ui's PopoverContent class set
+// (bases/base/ui/popover.tsx + style-vega.css) with the positioning-library
+// z-index, origin and animation classes dropped — a native [popover] renders
+// in the top layer and CSS anchor positioning handles side placement.
+const popoverContentClasses = "bg-popover text-popover-foreground ring-foreground/10 flex flex-col gap-4 w-72 rounded-md p-4 text-sm shadow-md ring-1 outline-hidden"
 
 // Popover wraps a trigger and its popover content. It is purely structural;
 // the trigger and content are linked by the popover id passed to

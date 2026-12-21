@@ -38,7 +38,7 @@ func ContextMenuTrigger(menuID string, attribsChildren ...any) *mx.Element {
 	if e.AttribIndex("oncontextmenu") < 0 {
 		e.Attribs = append(e.Attribs, html.OnContextMenu("contextMenuOpen(event,'"+menuID+"')"))
 	}
-	return StyleSlot(e, "context-menu-trigger", "")
+	return StyleSlot(e, "context-menu-trigger", "select-none")
 }
 
 // ContextMenuContent renders the popover menu body. Unlike

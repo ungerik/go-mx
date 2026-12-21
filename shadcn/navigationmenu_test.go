@@ -59,8 +59,10 @@ func TestNavigationMenuComposition(t *testing.T) {
 			t.Errorf("missing %q in %s", want, out)
 		}
 	}
-	if strings.Contains(out, "data-[state=open]") {
-		t.Errorf("Radix data-[state=open] should have been rewritten: %s", out)
+	for _, bad := range []string{"data-[state=open]", "data-open:", "data-closed:", "data-popup-open:", "cn-"} {
+		if strings.Contains(out, bad) {
+			t.Errorf("library-only / cn token %q should have been rewritten: %s", bad, out)
+		}
 	}
 }
 
