@@ -374,18 +374,33 @@ func TestTabsKeyboardEdgeCasesInChrome(t *testing.T) {
 				TabsTrigger("alldis", "d2", false, html.Disabled, html.OnClick("window.allDisClicks++"), "D2"),
 			),
 		),
-		// Hidden, CSS-hidden, inert, and fieldset-disabled triggers are skipped.
+		// Hidden, CSS-hidden (direct and ancestor), inert, and fieldset-disabled triggers are skipped.
 		Tabs("skip",
 			TabsList(
 				TabsTrigger("skip", "first", true, "First"),
 				TabsTrigger("skip", "attr-hidden", false, html.Hidden, "AttrHidden"),
 				TabsTrigger("skip", "css-hidden", false, html.Style("display:none"), "CSSHidden"),
+				html.Div(html.Style("display:none"), TabsTrigger("skip", "anc-hidden", false, "AncHidden")),
+				html.Div(html.Style("visibility:hidden"), TabsTrigger("skip", "vis-hidden", false, "VisHidden")),
 				html.Element("fieldset", html.Disabled, TabsTrigger("skip", "fs-dis", false, "FSDisabled")),
 				html.Div(html.Attrib("inert", ""), TabsTrigger("skip", "inrt", false, "Inert")),
 				TabsTrigger("skip", "last", false, "Last"),
 			),
 			TabsContent("skip", "first", true, "First panel"),
 			TabsContent("skip", "last", false, "Last panel"),
+		),
+		// Tabs inside an active modal <dialog> whose ancestor is inert still navigate.
+		html.Div(html.Attrib("inert", ""),
+			html.Element("dialog", html.ID("modal-tabs-dlg"),
+				Tabs("modal",
+					TabsList(
+						TabsTrigger("modal", "m1", true, "M1"),
+						TabsTrigger("modal", "m2", false, "M2"),
+					),
+					TabsContent("modal", "m1", true, "Modal panel 1"),
+					TabsContent("modal", "m2", false, "Modal panel 2"),
+				),
+			),
 		),
 		// Horizontal RTL tabs reverse ArrowLeft / ArrowRight to match visual order.
 		Tabs("rtl", html.Dir("rtl"),
@@ -452,12 +467,20 @@ out.allDisFocusKept=document.activeElement===d1;
 out.allDisNoClick=window.allDisClicks;
 out.allDisTabIndexUntouched=d1.getAttribute('tabindex')===null;
 
-// Hidden, display:none, fieldset-disabled, and inert triggers are skipped cleanly.
+// Hidden, display:none (direct and ancestor), visibility:hidden, fieldset-disabled, and inert triggers are skipped cleanly.
 document.getElementById('skip-tab-first').focus();
 send(document.activeElement,'ArrowRight');
 out.skipToLast=state('skip');
 send(document.activeElement,'ArrowLeft');
 out.skipBackToFirst=state('skip');
+
+// Active modal <dialog> (showModal) escapes an inert ancestor; tabs inside it navigate.
+var dlg=document.getElementById('modal-tabs-dlg');
+dlg.showModal();
+document.getElementById('modal-tab-m1').focus();
+send(document.activeElement,'ArrowRight');
+out.modalInertNav=state('modal');
+dlg.close();
 
 // RTL horizontal tabs: ArrowLeft moves forward (visually left), ArrowRight moves back (visually right).
 document.getElementById('rtl-tab-one').focus();
@@ -497,6 +520,7 @@ out.standaloneNoError=standaloneErrors===0;
 		"allDisTabIndexUntouched": true,
 		"skipToLast":              "last|last|last|last",
 		"skipBackToFirst":         "first|first|first|first",
+		"modalInertNav":           "m2|m2|m2|m2",
 		"rtlLeftForward":          "two|two|two|two",
 		"rtlRightBack":            "one|one|one|one",
 		"rtlRightWraps":           "three|three|three|three",

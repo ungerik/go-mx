@@ -40,16 +40,19 @@ const tabsSelectScript = /*js*/ `if(!window.tabsSelect){` +
 	`var v=o==='vertical',k=e.key,d=0,home=k==='Home',end=k==='End';` +
 	`if(k===(v?'ArrowDown':'ArrowRight'))d=1;else if(k===(v?'ArrowUp':'ArrowLeft'))d=-1;else if(!home&&!end)return;` +
 	`if(!v&&window.getComputedStyle&&getComputedStyle(l).direction==='rtl')d=-d;` +
-	`var dis=function(t){return t.disabled||t.hidden||t.getAttribute('aria-disabled')==='true'||(t.matches&&t.matches(':disabled'))||(t.closest&&t.closest('[hidden],[inert]'))||(window.getComputedStyle&&(getComputedStyle(t).display==='none'||getComputedStyle(t).visibility==='hidden'));};` +
+	`var inrt=function(t){for(var p=t;p;p=p.parentElement){if(p.inert||p.hasAttribute('inert'))return true;if(p.tagName==='DIALOG'&&p.open&&p.matches&&p.matches(':modal'))return false;}return false;};` +
+	`var dis=function(t){return t.disabled||t.hidden||t.getAttribute('aria-disabled')==='true'||(t.matches&&t.matches(':disabled'))||inrt(t)||(t.getClientRects&&!t.getClientRects().length)||(window.getComputedStyle&&getComputedStyle(t).visibility==='hidden');};` +
 	`var next=null,n=all.length;` +
 	`if(home){for(var j=0;j<n;j++)if(!dis(all[j])){next=all[j];break;}}` +
 	`else if(end){for(var j=n-1;j>=0;j--)if(!dis(all[j])){next=all[j];break;}}` +
 	`else{for(var s=1;s<=n;s++){var c=all[(i+d*s+n)%n];if(!dis(c)){next=c;break;}}}` +
 	`if(!next)return;` +
 	`e.preventDefault();` +
+	`if(next===cur){all.forEach(function(t){t.setAttribute('tabindex',t===next?'0':'-1');});return;}` +
+	`next.focus();` +
+	`if(document.activeElement!==next)return;` +
 	`all.forEach(function(t){t.setAttribute('tabindex',t===next?'0':'-1');});` +
-	`if(next===cur)return;` +
-	`next.focus();next.click();` +
+	`next.click();` +
 	`};}`
 
 // Tabs renders a shadcn/ui tabs container as a <div>. id is a stable identifier
