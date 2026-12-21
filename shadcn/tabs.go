@@ -1,9 +1,156 @@
+//go:generate go -C ../tools tool go-enum ../shadcn/$GOFILE
+
 package shadcn
 
 import (
+	"context"
+	"fmt"
+
 	"unger.software/go-mx"
 	"unger.software/go-mx/html"
 )
+
+// TabsOrientation selects a [Tabs] container's layout and arrow-key axis. It
+// implements [mx.Attrib], rendering as data-orientation="…" — pass it directly
+// in [Tabs]'s arguments.
+type TabsOrientation string //#enum
+
+const (
+	// TabsHorizontal lays triggers out in a row above the panel (the default).
+	TabsHorizontal TabsOrientation = "horizontal"
+	// TabsVertical stacks triggers in a column beside the panel.
+	TabsVertical TabsOrientation = "vertical"
+)
+
+// Valid indicates if o is any of the valid values for TabsOrientation
+func (o TabsOrientation) Valid() bool {
+	switch o {
+	case
+		TabsHorizontal,
+		TabsVertical:
+		return true
+	}
+	return false
+}
+
+// Validate returns an error if o is none of the valid values for TabsOrientation
+func (o TabsOrientation) Validate() error {
+	if !o.Valid() {
+		return fmt.Errorf("invalid value %#v for type shadcn.TabsOrientation", o)
+	}
+	return nil
+}
+
+// ValidOr returns o if it is any of the valid values for TabsOrientation, else defaultVal
+func (o TabsOrientation) ValidOr(defaultVal TabsOrientation) TabsOrientation {
+	if o.Valid() {
+		return o
+	}
+	return defaultVal
+}
+
+// Enums returns all valid values for TabsOrientation
+func (TabsOrientation) Enums() []TabsOrientation {
+	return []TabsOrientation{
+		TabsHorizontal,
+		TabsVertical,
+	}
+}
+
+// EnumStrings returns all valid values for TabsOrientation as strings
+func (TabsOrientation) EnumStrings() []string {
+	return []string{
+		"horizontal",
+		"vertical",
+	}
+}
+
+// String implements the fmt.Stringer interface for TabsOrientation
+func (o TabsOrientation) String() string {
+	return string(o)
+}
+
+// AttribName implements [mx.Attrib].
+func (TabsOrientation) AttribName() string { return "data-orientation" }
+
+// AttribValue implements [mx.Attrib].
+func (o TabsOrientation) AttribValue(context.Context) (string, error) {
+	if err := o.Validate(); err != nil {
+		return "", err
+	}
+	return string(o), nil
+}
+
+// TabsListVariant selects a [TabsList]'s visual style. It implements
+// [mx.Attrib], rendering as data-variant="…" — pass it directly in
+// [TabsList]'s arguments.
+type TabsListVariant string //#enum
+
+const (
+	// TabsListDefault renders the muted pill container (the default).
+	TabsListDefault TabsListVariant = "default"
+	// TabsListLine renders a transparent bar with an active underline/sideline.
+	TabsListLine TabsListVariant = "line"
+)
+
+// Valid indicates if v is any of the valid values for TabsListVariant
+func (v TabsListVariant) Valid() bool {
+	switch v {
+	case
+		TabsListDefault,
+		TabsListLine:
+		return true
+	}
+	return false
+}
+
+// Validate returns an error if v is none of the valid values for TabsListVariant
+func (v TabsListVariant) Validate() error {
+	if !v.Valid() {
+		return fmt.Errorf("invalid value %#v for type shadcn.TabsListVariant", v)
+	}
+	return nil
+}
+
+// ValidOr returns v if it is any of the valid values for TabsListVariant, else defaultVal
+func (v TabsListVariant) ValidOr(defaultVal TabsListVariant) TabsListVariant {
+	if v.Valid() {
+		return v
+	}
+	return defaultVal
+}
+
+// Enums returns all valid values for TabsListVariant
+func (TabsListVariant) Enums() []TabsListVariant {
+	return []TabsListVariant{
+		TabsListDefault,
+		TabsListLine,
+	}
+}
+
+// EnumStrings returns all valid values for TabsListVariant as strings
+func (TabsListVariant) EnumStrings() []string {
+	return []string{
+		"default",
+		"line",
+	}
+}
+
+// String implements the fmt.Stringer interface for TabsListVariant
+func (v TabsListVariant) String() string {
+	return string(v)
+}
+
+// AttribName implements [mx.Attrib].
+func (TabsListVariant) AttribName() string { return "data-variant" }
+
+// AttribValue implements [mx.Attrib].
+func (v TabsListVariant) AttribValue(context.Context) (string, error) {
+	if err := v.Validate(); err != nil {
+		return "", err
+	}
+	return string(v), nil
+}
 
 // tabsSelectScript is the once-emitted client script that drives tab
 // switching and keyboard navigation.
@@ -83,12 +230,11 @@ func Tabs(id string, attribsChildren ...any) *mx.Element {
 // TabsList renders the row of triggers as a <div role="tablist">.
 //
 // Defaults (overridable): role="tablist", data-variant="default" (pass
-// html.DataAttr("variant", "line") for upstream's underline tab bar), and a
-// guarded onkeydown calling tabsSelect.key(event) (wired to the keyboard
-// navigation handler emitted by [Tabs], no-op if TabsList is rendered
-// standalone without Tabs). Pass html.Attrib("aria-orientation", "vertical")
-// on TabsList (or html.DataAttr("orientation", "vertical") on TabsList / Tabs)
-// for vertical layout and arrow-key navigation.
+// [TabsListLine] for upstream's underline tab bar), and a guarded onkeydown
+// calling tabsSelect.key(event) (wired to the keyboard navigation handler
+// emitted by [Tabs], no-op if TabsList is rendered standalone without Tabs).
+// Pass [TabsVertical] on [Tabs] (or html.Attrib("aria-orientation", "vertical")
+// on TabsList) for vertical layout and arrow-key navigation.
 func TabsList(attribsChildren ...any) *mx.Element {
 	e := html.Div(attribsChildren...)
 	if e.AttribIndex("role") < 0 {

@@ -50,7 +50,8 @@ func TestAvatarImageCallerOnErrorOverride(t *testing.T) {
 func TestAvatarBadgeAndGroup(t *testing.T) {
 	out := render(t, AvatarGroup(
 		Avatar(AvatarFallback("A"), AvatarBadge()),
-		Avatar(html.DataAttr("size", "lg"), AvatarFallback("B")),
+		Avatar(AvatarSizeLG, AvatarFallback("B")),
+		Avatar(AvatarSizeSM, AvatarFallback("C")),
 		AvatarGroupCount("+3"),
 	))
 	for _, want := range []string{
@@ -59,6 +60,7 @@ func TestAvatarBadgeAndGroup(t *testing.T) {
 		`data-slot="avatar-group-count"`,
 		`data-size="default"`,
 		`data-size="lg"`,
+		`data-size="sm"`,
 		">+3<",
 		"group/avatar-group",
 	} {

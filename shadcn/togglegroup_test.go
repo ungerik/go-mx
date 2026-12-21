@@ -48,6 +48,23 @@ func TestToggleGroupMultiple(t *testing.T) {
 	}
 }
 
+func TestToggleGroupOrientationAndSpacing(t *testing.T) {
+	out := render(t, ToggleGroup(ToggleGroupSingle, ToggleOutline, ToggleSizeDefault, "dir",
+		ToggleGroupVertical, ToggleGroupSpacing(2),
+		ToggleGroupItem("dir", "top", ToggleOutline, ToggleSizeDefault, "Top"),
+	))
+	for _, want := range []string{
+		`data-orientation="vertical"`,
+		`data-spacing="2"`,
+		`--gap: 2`,
+		"data-[orientation=vertical]:flex-col",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in %s", want, out)
+		}
+	}
+}
+
 func TestToggleGroupItemHXOptOut(t *testing.T) {
 	out := render(t, ToggleGroupItem("g", "x", "", "", hx.Post("/x"), "X"))
 	if !strings.Contains(out, `hx-post="/x"`) {

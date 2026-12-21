@@ -53,7 +53,7 @@ func TestSwitchSizeAttr(t *testing.T) {
 	if !strings.Contains(def, `data-size="default"`) {
 		t.Errorf("default switch should emit data-size=default: %s", def)
 	}
-	sm := render(t, Switch(html.DataAttr("size", "sm")))
+	sm := render(t, Switch(SwitchSizeSM))
 	if !strings.Contains(sm, `data-size="sm"`) || !strings.Contains(sm, "data-[size=sm]:h-[14px]") {
 		t.Errorf("small switch should carry data-size=sm and sm classes: %s", sm)
 	}

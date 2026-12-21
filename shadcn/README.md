@@ -492,7 +492,8 @@ element — with class strings reconstructed from upstream's `vega` style
   `BadgeClasses(variant)` returns just the class string, mirroring
   `ButtonClasses`.
 - **Card** — `Card` / `CardHeader` / `CardTitle` / `CardDescription` /
-  `CardAction` / `CardContent` / `CardFooter`, all `<div>`s.
+  `CardAction` / `CardContent` / `CardFooter`, all `<div>`s (pass
+  `CardSizeSM` to `Card` for compact spacing).
 - **Table** — `Table` / `TableHeader` / `TableBody` / `TableFooter` /
   `TableRow` / `TableHead` / `TableCell` / `TableCaption`. `Table` renders a
   `<table>` inside an overflow-scrolling `data-slot="table-container"` `<div>`;
@@ -502,7 +503,7 @@ element — with class strings reconstructed from upstream's `vega` style
   `BreadcrumbEllipsis`. The separator and ellipsis default to inline lucide
   SVG icons; pass children to override them.
 - **Avatar** — `Avatar` / `AvatarImage` / `AvatarFallback` / `AvatarBadge` /
-  `AvatarGroup` / `AvatarGroupCount` (pass `html.DataAttr("size", "sm"|"lg")`
+  `AvatarGroup` / `AvatarGroupCount` (pass `AvatarSizeSM` or `AvatarSizeLG`
   for small/large avatars). See the note below.
 - **Pagination** — `Pagination` / `PaginationContent` / `PaginationItem` /
   `PaginationLink(active, size, …)` / `PaginationPrevious` /
@@ -547,12 +548,16 @@ upstream's library state selectors (Base UI `data-*`, originally Radix
 | `data-active:` / `data-[state=active]:` (button)   | `aria-selected:`                       |
 | `data-open:` / `data-[state=open]:` (details)      | `group-open:` (with `group` on parent) |
 
-- **Progress** — `Progress(value, …)`. Track + indicator with an inline
-  `transform: translateX(-N%)`; the value is known server-side. Clamped to
-  `[0, 100]`; sets `role="progressbar"` and `aria-valuemin/max/now`.
+- **Progress** — `Progress(value, …)` plus `ProgressTrack` / `ProgressLabel`
+  / `ProgressValue`. Track + indicator with an inline `transform:
+  translateX(-N%)`; the value is known server-side. Clamped to `[0, 100]`;
+  sets `role="progressbar"` and `aria-valuemin/max/now`. Passing
+  `ProgressLabel` / `ProgressValue` children switches to upstream's labeled
+  flex-wrap layout above a `ProgressTrack`.
 - **Switch** — `Switch(…)`. A single styled void `<input type="checkbox"
-  role="switch">`; the thumb is drawn with a `before:` pseudo-element on the
-  `appearance-none` input (the native equivalent of Radix's child `Thumb`).
+  role="switch">` (pass `SwitchSizeSM` for the compact 24×14px switch); the
+  thumb is drawn with a `before:` pseudo-element on the `appearance-none`
+  input (the native equivalent of Radix's child `Thumb`).
 - **Toggle** — `Toggle(variant, size, …)` plus `ToggleClasses(variant, size)`
   (the `toggleVariants` equivalent). Variants `ToggleDefault`, `ToggleOutline`;
   sizes `ToggleSizeDefault`, `ToggleSizeSM`, `ToggleSizeLG`. A `<button
@@ -593,8 +598,10 @@ upstream's library state selectors (Base UI `data-*`, originally Radix
   kept in sync, and moving focus clicks the trigger so both the default
   `tabsSelect` and caller `onclick` or `hx-*` handlers run.
 - **ToggleGroup** — `ToggleGroup(groupType, variant, size, id, …)` +
-  `ToggleGroupItem(groupID, value, variant, size, …)`. `groupType` is
-  `ToggleGroupSingle` or `ToggleGroupMultiple`. Items are styled with
+  `ToggleGroupItem(groupID, value, variant, size, …)` (pass
+  `ToggleGroupVertical` for vertical stacking and `ToggleGroupSpacing(n)` to
+  separate items with a gap). `groupType` is `ToggleGroupSingle` or
+  `ToggleGroupMultiple`. Items are styled with
   `ToggleClasses` plus join classes; one `toggleGroupClick` script reads the
   parent's `data-type` at click time to handle both modes.
 - **ScrollArea** — `ScrollArea(…)`. A single overflow `<div>` with CSS-styled
@@ -974,12 +981,14 @@ generate a month grid server-side with Go's `time` package. The zero-value
   `ResizableHandle`. Flex panels; one shared `resizeStart` pointer-drag
   script adjusts the adjacent panels' `flex-basis`. `direction` is
   `ResizeHorizontal` or `ResizeVertical`.
-- **Toast (Sonner)** — `Toaster(…)`, rendered once per page: a fixed
-  bottom-right region plus one script defining a global
+- **Toast (Sonner & Base UI)** — `Toaster(…)`, rendered once per page: a
+  fixed bottom-right region plus one script defining a global
   `toast(msg, {description, duration})` to call from any `onclick`. Toasts
-  auto-dismiss (default 4000ms). For server-pushed toasts, an HTMX
-  out-of-band swap into the Toaster region is the alternative. Sonner's
-  swipe-to-dismiss and stacking offsets are not reproduced.
+  auto-dismiss (default 4000ms). For declarative or server-pushed toasts
+  (such as an HTMX out-of-band swap), compose `ToastViewport` / `Toast` /
+  `ToastContent` / `ToastIcon(kind)` / `ToastTitle` / `ToastDescription` /
+  `ToastAction` / `ToastClose`. Sonner's swipe-to-dismiss and stacking
+  offsets are not reproduced.
 - **Sidebar** — `SidebarProvider` / `Sidebar` / `SidebarTrigger` /
   `SidebarRail` / `SidebarInput` / `SidebarInset` / `SidebarHeader` /
   `SidebarContent` / `SidebarFooter` / `SidebarGroup*` (including

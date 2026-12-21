@@ -56,3 +56,22 @@ func TestProgressCallerClassMerges(t *testing.T) {
 		}
 	}
 }
+
+func TestProgressWithLabelAndValue(t *testing.T) {
+	out := render(t, Progress(66, ProgressLabel("Uploading"), ProgressValue("66%")))
+	for _, want := range []string{
+		`data-slot="progress"`,
+		"flex flex-wrap gap-3",
+		`data-slot="progress-label"`,
+		">Uploading<",
+		`data-slot="progress-value"`,
+		">66%<",
+		`data-slot="progress-track"`,
+		`data-slot="progress-indicator"`,
+		"translateX(-34%)",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in %s", want, out)
+		}
+	}
+}

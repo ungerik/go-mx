@@ -1,16 +1,95 @@
+//go:generate go -C ../tools tool go-enum ../shadcn/$GOFILE
+
 package shadcn
 
 import (
+	"context"
+	"fmt"
+
 	"unger.software/go-mx"
 	"unger.software/go-mx/html"
 )
 
+// AvatarSize selects an [Avatar]'s diameter. It implements [mx.Attrib],
+// rendering as data-size="…" — pass it directly in [Avatar]'s arguments.
+type AvatarSize string //#enum
+
+const (
+	// AvatarSizeDefault renders a 32px (size-8) avatar.
+	AvatarSizeDefault AvatarSize = "default"
+	// AvatarSizeSM renders a 24px (size-6) avatar.
+	AvatarSizeSM AvatarSize = "sm"
+	// AvatarSizeLG renders a 40px (size-10) avatar.
+	AvatarSizeLG AvatarSize = "lg"
+)
+
+// Valid indicates if s is any of the valid values for AvatarSize
+func (s AvatarSize) Valid() bool {
+	switch s {
+	case
+		AvatarSizeDefault,
+		AvatarSizeSM,
+		AvatarSizeLG:
+		return true
+	}
+	return false
+}
+
+// Validate returns an error if s is none of the valid values for AvatarSize
+func (s AvatarSize) Validate() error {
+	if !s.Valid() {
+		return fmt.Errorf("invalid value %#v for type shadcn.AvatarSize", s)
+	}
+	return nil
+}
+
+// ValidOr returns s if it is any of the valid values for AvatarSize, else defaultVal
+func (s AvatarSize) ValidOr(defaultVal AvatarSize) AvatarSize {
+	if s.Valid() {
+		return s
+	}
+	return defaultVal
+}
+
+// Enums returns all valid values for AvatarSize
+func (AvatarSize) Enums() []AvatarSize {
+	return []AvatarSize{
+		AvatarSizeDefault,
+		AvatarSizeSM,
+		AvatarSizeLG,
+	}
+}
+
+// EnumStrings returns all valid values for AvatarSize as strings
+func (AvatarSize) EnumStrings() []string {
+	return []string{
+		"default",
+		"sm",
+		"lg",
+	}
+}
+
+// String implements the fmt.Stringer interface for AvatarSize
+func (s AvatarSize) String() string {
+	return string(s)
+}
+
+// AttribName implements [mx.Attrib].
+func (AvatarSize) AttribName() string { return "data-size" }
+
+// AttribValue implements [mx.Attrib].
+func (s AvatarSize) AttribValue(context.Context) (string, error) {
+	if err := s.Validate(); err != nil {
+		return "", err
+	}
+	return string(s), nil
+}
+
 // Avatar renders a shadcn/ui avatar container as a <span>. Place an
 // [AvatarImage], an [AvatarFallback], and optionally an [AvatarBadge] inside
-// it. Pass html.DataAttr("size", "sm") or html.DataAttr("size", "lg") to
-// select upstream's small/large scale; data-size defaults to "default". Class
-// strings are reconstructed from shadcn/ui's bases/base/ui/avatar.tsx +
-// style-vega.css.
+// it. Pass [AvatarSizeSM] or [AvatarSizeLG] to select upstream's small/large
+// scale; data-size defaults to "default". Class strings are reconstructed
+// from shadcn/ui's bases/base/ui/avatar.tsx + style-vega.css.
 func Avatar(attribsChildren ...any) *mx.Element {
 	e := html.Span(attribsChildren...)
 	if e.AttribIndex("data-size") < 0 {

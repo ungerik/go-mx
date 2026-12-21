@@ -176,9 +176,9 @@ func TestNoLibraryOnlySelectorsOrCNTokens(t *testing.T) {
 		"Select":         Select(SelectGroup("g", SelectOption("a", "A"))),
 		"Slider":         mx.Components{Slider(0, 100, 1, []float64{50}, "s1"), Slider(0, 100, 1, []float64{20, 80}, "s2")},
 		"InputOTP":       mx.Components{InputOTP("otp", "code", 4), InputOTPSeparator()},
-		"Progress":       Progress(50),
+		"Progress":       mx.Components{Progress(50), Progress(60, ProgressLabel("L"), ProgressValue("60%"))},
 		"Toggle":         mx.Components{Toggle(ToggleDefault, ToggleSizeDefault, "a"), Toggle(ToggleOutline, ToggleSizeSM, "b")},
-		"ToggleGroup":    ToggleGroup(ToggleGroupSingle, ToggleOutline, ToggleSizeDefault, "tg", ToggleGroupItem("tg", "a", ToggleOutline, ToggleSizeDefault, "A")),
+		"ToggleGroup":    ToggleGroup(ToggleGroupSingle, ToggleOutline, ToggleSizeDefault, "tg", ToggleGroupVertical, ToggleGroupSpacing(2), ToggleGroupItem("tg", "a", ToggleOutline, ToggleSizeDefault, "A")),
 		"Collapsible":    Collapsible(CollapsibleTrigger("T"), CollapsibleContent("C")),
 		"Accordion":      Accordion(AccordionItem("acc", AccordionTrigger("Q"), AccordionContent("A"))),
 		"Tabs":           Tabs("tabs", TabsList(TabsTrigger("tabs", "a", true, "A")), TabsContent("tabs", "a", true, "Body")),
@@ -198,7 +198,7 @@ func TestNoLibraryOnlySelectorsOrCNTokens(t *testing.T) {
 		"NavigationMenu": NavigationMenu(NavigationMenuList(NavigationMenuItem(NavigationMenuTrigger("nm", "Nav"), NavigationMenuContent("nm", PopoverBottom, NavigationMenuLink(true, html.HRef("/"), "Home"))))),
 		"Command":        Command(CommandInput(), CommandList(CommandEmpty("None"), CommandGroup("G", CommandItem("Item", CommandShortcut("⌘I"))), CommandSeparator())),
 		"Calendar":       CalendarWith(CalendarOptions{Name: "d", Mode: CalendarRange, Today: sel, CaptionLayout: CalendarCaptionDropdown}, month, sel),
-		"Toaster":        Toaster(),
+		"Toaster":        mx.Components{Toaster(), ToastViewport(Toast(ToastContent(ToastIcon(ToastSuccess), ToastTitle("T"), ToastDescription("D"), ToastAction("A"), ToastClose())))},
 		"Sidebar":        SidebarProvider(Sidebar(SidebarHeader(SidebarTrigger(), SidebarInput()), SidebarContent(SidebarGroup(SidebarGroupLabel("G"), SidebarGroupAction("+"), SidebarGroupContent(SidebarMenu(SidebarMenuItem(SidebarMenuButton("B"), SidebarMenuAction(true, "..."), SidebarMenuBadge("1"), SidebarMenuSub(SidebarMenuSubItem(SidebarMenuSubButton(html.HRef("#"), "S")))), SidebarMenuItem(SidebarMenuSkeleton(true)))))), SidebarSeparator(), SidebarFooter("F"), SidebarRail()), SidebarInset("Main")),
 	}
 	forbidden := []string{

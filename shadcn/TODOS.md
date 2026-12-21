@@ -48,36 +48,9 @@ Priorities: **P0** blocking · **P1** critical, this cycle · **P2** important �
 
 ## Open ports
 
-None: Chart landed in Phase 8 and Questionnaire in Phase 9, so every
-component of the shadcn/ui registry is ported. New upstream components are
-triaged here as they appear (see "Upstream sync").
-
-### Upstream vega / Base UI parts and variants not yet ported
-
-**What:** Remaining parts, variants, and signature-changing props present in
-`apps/v4/registry/bases/base/ui/*.tsx` at `b37b8de` (2026-12-18) that have
-no Go counterpart yet (the additive parts — `AlertAction`, `BadgeGhost`/
-`BadgeLink`, `AvatarBadge`/`AvatarGroup`/`AvatarGroupCount`,
-`PopoverHeader`/`PopoverTitle`/`PopoverDescription`, `SidebarRail`/
-`SidebarInput`/`SidebarGroupAction`/`SidebarMenuAction`/
-`SidebarMenuSkeleton`, and `data-size` support on `Card`/`Avatar`/`Switch` —
-landed on 2026-12-21):
-
-- Typed `size` / `variant` / `orientation` parameters on `Avatar`, `Card`,
-  `Switch`, and `Tabs`/`TabsList` (all four already accept the matching
-  `html.DataAttr("size"|"variant"|"orientation", …)` attributes with vega's
-  classes)
-- `ProgressLabel`, `ProgressValue`, `ProgressTrack` (`progress.tsx`;
-  requires wrapping `Progress`'s single-track markup in a separate track)
-- `ToggleGroup` `spacing` and `orientation` parameters (`toggle-group.tsx`)
-- Base UI `Toast` primitive (`toast.tsx`), distinct from `Toaster`
-  (`sonner.tsx`)
-
-**Why:** completeness with the current upstream Base UI registry.
-**Context:** these either change existing component signatures or markup
-structure, so they interact with the root `TODOS.md` decision on how
-`shadcn` components take variants and state.
-**Effort:** S · **Priority:** P3 · **Depends on:** nothing.
+None: every component, part, and variant of the shadcn/ui `bases/base` +
+`vega` registry at `b37b8de` (2026-12-18) is ported. New upstream components
+are triaged here as they appear (see "Upstream sync").
 
 ---
 

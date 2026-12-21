@@ -16,12 +16,19 @@ minor versions.
 ### Added
 
 - **New upstream `vega` / Base UI parts and variants in `shadcn`**:
-  `AlertAction`, `BadgeGhost` and `BadgeLink`, `AvatarBadge`, `AvatarGroup`
-  and `AvatarGroupCount`, `PopoverHeader`/`PopoverTitle`/`PopoverDescription`,
-  `SidebarRail`, `SidebarInput`, `SidebarGroupAction`, `SidebarMenuAction`
-  and `SidebarMenuSkeleton`, plus `data-size="sm"` support on `Card`,
-  `Avatar` (`"sm"`/`"lg"`), and `Switch`, and `data-orientation="vertical"` /
-  `data-variant="line"` styling on `Tabs` / `TabsList`.
+  - Structural & floating parts: `AlertAction`, `BadgeGhost`/`BadgeLink`,
+    `AvatarBadge`/`AvatarGroup`/`AvatarGroupCount`,
+    `PopoverHeader`/`PopoverTitle`/`PopoverDescription`,
+    `ProgressTrack`/`ProgressLabel`/`ProgressValue`,
+    `SidebarRail`/`SidebarInput`/`SidebarGroupAction`/`SidebarMenuAction`/`SidebarMenuSkeleton`,
+    and declarative Base UI `Toast` components (`ToastViewport`, `Toast`,
+    `ToastContent`, `ToastIcon` + `ToastKind`, `ToastTitle`,
+    `ToastDescription`, `ToastAction`, `ToastClose`).
+  - Typed `mx.Attrib` option helpers (zero breaking signature changes):
+    `AvatarSize` (`AvatarSizeSM`/`AvatarSizeLG`), `CardSize` (`CardSizeSM`),
+    `SwitchSize` (`SwitchSizeSM`), `TabsOrientation` (`TabsVertical`),
+    `TabsListVariant` (`TabsListLine`), `ToggleGroupOrientation`
+    (`ToggleGroupVertical`), and `ToggleGroupSpacing(n)`.
 
 ### Changed
 

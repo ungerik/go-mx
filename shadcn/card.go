@@ -1,15 +1,90 @@
+//go:generate go -C ../tools tool go-enum ../shadcn/$GOFILE
+
 package shadcn
 
 import (
+	"context"
+	"fmt"
+
 	"unger.software/go-mx"
 	"unger.software/go-mx/html"
 )
 
+// CardSize selects a [Card]'s spacing scale. It implements [mx.Attrib],
+// rendering as data-size="…" — pass it directly in [Card]'s arguments.
+type CardSize string //#enum
+
+const (
+	// CardSizeDefault uses 24px (--spacing(6)) padding and gap.
+	CardSizeDefault CardSize = "default"
+	// CardSizeSM uses compact 16px (--spacing(4)) padding and gap.
+	CardSizeSM CardSize = "sm"
+)
+
+// Valid indicates if s is any of the valid values for CardSize
+func (s CardSize) Valid() bool {
+	switch s {
+	case
+		CardSizeDefault,
+		CardSizeSM:
+		return true
+	}
+	return false
+}
+
+// Validate returns an error if s is none of the valid values for CardSize
+func (s CardSize) Validate() error {
+	if !s.Valid() {
+		return fmt.Errorf("invalid value %#v for type shadcn.CardSize", s)
+	}
+	return nil
+}
+
+// ValidOr returns s if it is any of the valid values for CardSize, else defaultVal
+func (s CardSize) ValidOr(defaultVal CardSize) CardSize {
+	if s.Valid() {
+		return s
+	}
+	return defaultVal
+}
+
+// Enums returns all valid values for CardSize
+func (CardSize) Enums() []CardSize {
+	return []CardSize{
+		CardSizeDefault,
+		CardSizeSM,
+	}
+}
+
+// EnumStrings returns all valid values for CardSize as strings
+func (CardSize) EnumStrings() []string {
+	return []string{
+		"default",
+		"sm",
+	}
+}
+
+// String implements the fmt.Stringer interface for CardSize
+func (s CardSize) String() string {
+	return string(s)
+}
+
+// AttribName implements [mx.Attrib].
+func (CardSize) AttribName() string { return "data-size" }
+
+// AttribValue implements [mx.Attrib].
+func (s CardSize) AttribValue(context.Context) (string, error) {
+	if err := s.Validate(); err != nil {
+		return "", err
+	}
+	return string(s), nil
+}
+
 // Card renders a shadcn/ui card container. Compose it with the card part
 // functions: [CardHeader], [CardTitle], [CardDescription], [CardAction],
-// [CardContent] and [CardFooter]. Pass html.DataAttr("size", "sm") for the
-// compact card spacing; data-size defaults to "default". Class strings are
-// reconstructed from shadcn/ui's bases/base/ui/card.tsx + style-vega.css.
+// [CardContent] and [CardFooter]. Pass [CardSizeSM] for the compact card
+// spacing; data-size defaults to "default". Class strings are reconstructed
+// from shadcn/ui's bases/base/ui/card.tsx + style-vega.css.
 func Card(attribsChildren ...any) *mx.Element {
 	e := html.Div(attribsChildren...)
 	if e.AttribIndex("data-size") < 0 {

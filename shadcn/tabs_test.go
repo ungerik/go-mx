@@ -535,8 +535,8 @@ func TestTabsOrientationAndLineVariant(t *testing.T) {
 			t.Errorf("default tabs missing %q: %s", want, def)
 		}
 	}
-	lineVert := render(t, Tabs("v", html.DataAttr("orientation", "vertical"),
-		TabsList(html.DataAttr("variant", "line"),
+	lineVert := render(t, Tabs("v", TabsVertical,
+		TabsList(TabsListLine,
 			TabsTrigger("v", "a", true, "A"),
 		),
 	))

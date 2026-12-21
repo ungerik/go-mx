@@ -7,14 +7,16 @@ import (
 	"unger.software/go-mx/html"
 )
 
-// Progress renders a shadcn/ui progress bar as a track <div role="progressbar">
+// Progress renders a shadcn/ui progress bar as a <div role="progressbar">
 // containing an indicator <div> sized via a CSS transform. value is the percent
 // filled, clamped to [0, 100]; pass 0 for an empty bar.
 //
-// shadcn/ui's Progress is Radix-driven: the indicator's translateX is updated
-// from the React value prop. The value is known at render time in Go, so this
-// port emits the same transform inline. role, aria-valuemin/max/now default
-// here and are overridable.
+// With no children, Progress renders a single-element track directly (the
+// classic compact form). When children such as [ProgressLabel] or
+// [ProgressValue] are passed, Progress renders upstream's flex-wrap layout
+// with those children above a [ProgressTrack] holding the indicator.
+//
+// role, aria-valuemin/max/now default here and are overridable.
 func Progress(value float64, attribsChildren ...any) *mx.Element {
 	if value < 0 {
 		value = 0
@@ -43,7 +45,30 @@ func Progress(value float64, attribsChildren ...any) *mx.Element {
 		"progress-indicator",
 		"bg-primary h-full w-full flex-1 transition-all",
 	)
+	if len(e.Children) > 0 {
+		e.Children = append(e.Children, ProgressTrack(indicator))
+		return StyleSlot(e, "progress", "flex flex-wrap gap-3")
+	}
 	e.Children = append(e.Children, indicator)
-
 	return StyleSlot(e, "progress", "bg-muted relative h-1.5 w-full overflow-hidden rounded-full")
+}
+
+// ProgressTrack renders the muted track bar for a [Progress] indicator.
+// [Progress] wraps its indicator in a ProgressTrack automatically when
+// children such as [ProgressLabel] or [ProgressValue] are supplied.
+func ProgressTrack(attribsChildren ...any) *mx.Element {
+	return StyleSlot(html.Div(attribsChildren...), "progress-track",
+		"bg-muted h-1.5 rounded-full relative flex w-full items-center overflow-x-hidden")
+}
+
+// ProgressLabel renders the label above a [Progress] track.
+func ProgressLabel(attribsChildren ...any) *mx.Element {
+	return StyleSlot(html.Span(attribsChildren...), "progress-label", "text-sm font-medium")
+}
+
+// ProgressValue renders the right-aligned tabular value label above a
+// [Progress] track.
+func ProgressValue(attribsChildren ...any) *mx.Element {
+	return StyleSlot(html.Span(attribsChildren...), "progress-value",
+		"text-muted-foreground ml-auto text-sm tabular-nums")
 }
