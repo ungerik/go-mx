@@ -44,7 +44,7 @@ modules and are not reproduced here.
 
 The `shadcn/` package reproduces the markup and Tailwind class strings of
 shadcn/ui components in Go; `internal/shadcntheme/theme.css` reuses the shadcn/ui
-`neutral` theme tokens and `@theme inline` radius mapping.
+`neutral` theme tokens and `@theme inline` mapping.
 
 ```
 MIT License

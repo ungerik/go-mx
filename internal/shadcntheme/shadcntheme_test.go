@@ -49,7 +49,22 @@ func TestTailwindInput(t *testing.T) {
 	}
 }
 
+func cssBlock(t *testing.T, css, selector string) string {
+	t.Helper()
+	header := selector + " {"
+	_, rest, ok := strings.Cut(css, header)
+	if !ok {
+		t.Fatalf("theme.css misses %q block", selector)
+	}
+	body, _, ok := strings.Cut(rest, "\n}")
+	if !ok {
+		t.Fatalf("theme.css %q block is unterminated", selector)
+	}
+	return body
+}
+
 func TestThemeTokens(t *testing.T) {
+	themeInline := cssBlock(t, CSS, "@theme inline")
 	for _, want := range []string{
 		"--radius-sm: calc(var(--radius) * 0.6);",
 		"--radius-md: calc(var(--radius) * 0.8);",
@@ -59,20 +74,24 @@ func TestThemeTokens(t *testing.T) {
 		"--radius-3xl: calc(var(--radius) * 2.2);",
 		"--radius-4xl: calc(var(--radius) * 2.6);",
 	} {
-		if !strings.Contains(CSS, want) {
-			t.Errorf("theme.css misses %q", want)
+		if !strings.Contains(themeInline, want) {
+			t.Errorf("@theme inline block misses %q", want)
 		}
 	}
 	// Upstream neutral defines the five greyscale chart tokens in both :root and .dark.
-	for _, want := range []string{
+	chartTokens := []string{
 		"--chart-1: oklch(0.87 0 0);",
 		"--chart-2: oklch(0.556 0 0);",
 		"--chart-3: oklch(0.439 0 0);",
 		"--chart-4: oklch(0.371 0 0);",
 		"--chart-5: oklch(0.269 0 0);",
-	} {
-		if got := strings.Count(CSS, want); got != 2 {
-			t.Errorf("theme.css has %d occurrences of %q, want 2 (:root and .dark)", got, want)
+	}
+	for _, selector := range []string{":root", ".dark"} {
+		block := cssBlock(t, CSS, selector)
+		for _, want := range chartTokens {
+			if !strings.Contains(block, want) {
+				t.Errorf("%s block misses %q", selector, want)
+			}
 		}
 	}
 }
