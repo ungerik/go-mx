@@ -5,12 +5,55 @@ import (
 	"unger.software/go-mx/html"
 )
 
-// tabsSelectScript is the once-emitted client function that drives tab
-// switching. It scopes to a single Tabs instance by [data-tabs="{id}"] so
-// multiple Tabs can coexist on a page without colliding. Triggers opt out by
-// passing any hx-* attribute (see [TabsTrigger]) — then htmx drives the swap
-// instead.
-const tabsSelectScript = /*js*/ `if(!window.tabsSelect){window.tabsSelect=function(id,value){var r=document.querySelector('[data-tabs="'+id+'"]');if(!r)return;r.querySelectorAll('[data-slot="tabs-trigger"]').forEach(function(t){var on=t.getAttribute('data-tabs-value')===value;t.setAttribute('aria-selected',on);t.setAttribute('tabindex',on?'0':'-1');});r.querySelectorAll('[data-slot="tabs-content"]').forEach(function(p){if(p.getAttribute('data-tabs-value')===value)p.removeAttribute('hidden');else p.setAttribute('hidden','');});};}`
+// tabsSelectScript is the once-emitted client script that drives tab
+// switching and keyboard navigation.
+//
+//   - tabsSelect(id, value) scopes to a single Tabs instance by
+//     [data-tabs="{id}"] so multiple Tabs can coexist on a page without
+//     colliding. Triggers opt out by passing any hx-* attribute (see
+//     [TabsTrigger]) — then htmx drives the swap instead.
+//   - tabsSelect.key(event) is wired via onkeydown on [TabsList] and
+//     implements WAI-ARIA APG tabs keyboard navigation with automatic
+//     activation: ArrowRight/ArrowLeft (reversed in RTL, or ArrowDown/ArrowUp
+//     when the list carries aria-orientation="vertical" or the list /
+//     enclosing Tabs carries data-orientation="vertical") move focus to the
+//     next/previous enabled visible trigger with wrap, Home/End jump to the
+//     first/last enabled visible trigger, disabled (including fieldset
+//     disabled), aria-disabled="true", hidden, and inert triggers are skipped,
+//     roving tabindex stays in sync, and the newly focused trigger is clicked
+//     so both the default tabsSelect and caller onclick / hx-* handlers run.
+//     Modified keys (Ctrl/Alt/Meta), IME composition, and defaultPrevented
+//     events are ignored.
+const tabsSelectScript = /*js*/ `if(!window.tabsSelect){` +
+	`window.tabsSelect=function(id,value){` +
+	`var r=document.querySelector('[data-tabs="'+id+'"]');if(!r)return;` +
+	`r.querySelectorAll('[data-slot="tabs-trigger"]').forEach(function(t){var on=t.getAttribute('data-tabs-value')===value;t.setAttribute('aria-selected',on);t.setAttribute('tabindex',on?'0':'-1');});` +
+	`r.querySelectorAll('[data-slot="tabs-content"]').forEach(function(p){if(p.getAttribute('data-tabs-value')===value)p.removeAttribute('hidden');else p.setAttribute('hidden','');});` +
+	`};}` +
+	`if(!window.tabsSelect.key){` +
+	`window.tabsSelect.key=function(e){` +
+	`if(e.defaultPrevented||e.isComposing||e.keyCode===229||e.ctrlKey||e.altKey||e.metaKey)return;` +
+	`var l=e.currentTarget,cur=e.target&&e.target.closest?e.target.closest('[data-slot="tabs-trigger"]'):null;if(!cur)return;` +
+	`var all=Array.prototype.slice.call(l.querySelectorAll('[data-slot="tabs-trigger"]')),i=all.indexOf(cur);if(i<0)return;` +
+	`var o=l.getAttribute('aria-orientation')||l.getAttribute('data-orientation');` +
+	`if(!o){var r=l.closest('[data-tabs],[data-slot="tabs"]');if(r)o=r.getAttribute('data-orientation');}` +
+	`var v=o==='vertical',k=e.key,d=0,home=k==='Home',end=k==='End';` +
+	`if(k===(v?'ArrowDown':'ArrowRight'))d=1;else if(k===(v?'ArrowUp':'ArrowLeft'))d=-1;else if(!home&&!end)return;` +
+	`if(!v&&window.getComputedStyle&&getComputedStyle(l).direction==='rtl')d=-d;` +
+	`var inrt=function(t){for(var p=t;p;p=p.parentElement){if(p.inert||p.hasAttribute('inert'))return true;if(p.tagName==='DIALOG'&&p.open&&p.matches&&p.matches(':modal'))return false;}return false;};` +
+	`var dis=function(t){return t.disabled||t.hidden||t.getAttribute('aria-disabled')==='true'||(t.matches&&t.matches(':disabled'))||inrt(t)||(t.getClientRects&&!t.getClientRects().length)||(window.getComputedStyle&&getComputedStyle(t).visibility==='hidden');};` +
+	`var next=null,n=all.length;` +
+	`if(home){for(var j=0;j<n;j++)if(!dis(all[j])){next=all[j];break;}}` +
+	`else if(end){for(var j=n-1;j>=0;j--)if(!dis(all[j])){next=all[j];break;}}` +
+	`else{for(var s=1;s<=n;s++){var c=all[(i+d*s+n)%n];if(!dis(c)){next=c;break;}}}` +
+	`if(!next)return;` +
+	`e.preventDefault();` +
+	`if(next===cur){all.forEach(function(t){t.setAttribute('tabindex',t===next?'0':'-1');});return;}` +
+	`next.focus();` +
+	`if(document.activeElement!==next)return;` +
+	`all.forEach(function(t){t.setAttribute('tabindex',t===next?'0':'-1');});` +
+	`next.click();` +
+	`};}`
 
 // Tabs renders a shadcn/ui tabs container as a <div>. id is a stable identifier
 // that scopes the shared tabsSelect script to this Tabs instance, so several
@@ -19,9 +62,10 @@ const tabsSelectScript = /*js*/ `if(!window.tabsSelect){window.tabsSelect=functi
 //
 // shadcn/ui's Tabs is Radix-driven. This port keeps the same accessible
 // markup — role="tablist", role="tab", role="tabpanel", aria-selected,
-// aria-controls, aria-labelledby — and drives the switching with one short
-// inline <script> emitted once per Tabs (guarded with if(!window.tabsSelect)).
-// Triggers opt into htmx by passing an hx-* attribute; see [TabsTrigger].
+// aria-controls, aria-labelledby — and drives the switching and keyboard
+// navigation with one short inline <script> emitted once per Tabs (guarded
+// with if(!window.tabsSelect)). Triggers opt into htmx by passing an hx-*
+// attribute; see [TabsTrigger].
 func Tabs(id string, attribsChildren ...any) *mx.Element {
 	if err := validateID(id); err != nil {
 		return mx.NewErrElement(err)
@@ -34,10 +78,20 @@ func Tabs(id string, attribsChildren ...any) *mx.Element {
 }
 
 // TabsList renders the row of triggers as a <div role="tablist">.
+//
+// Defaults (overridable): role="tablist" and a guarded onkeydown calling
+// tabsSelect.key(event) (wired to the keyboard navigation handler emitted by
+// [Tabs], no-op if TabsList is rendered standalone without Tabs). Pass
+// html.Attrib("aria-orientation", "vertical") on TabsList (or
+// html.DataAttr("orientation", "vertical") on TabsList / Tabs) for vertical
+// arrow-key navigation.
 func TabsList(attribsChildren ...any) *mx.Element {
 	e := html.Div(attribsChildren...)
 	if e.AttribIndex("role") < 0 {
 		e.Attribs = append(e.Attribs, html.Role("tablist"))
+	}
+	if e.AttribIndex("onkeydown") < 0 {
+		e.Attribs = append(e.Attribs, html.OnKeyDown("if(window.tabsSelect&&tabsSelect.key)tabsSelect.key(event)"))
 	}
 	return StyleSlot(e, "tabs-list",
 		"bg-muted text-muted-foreground inline-flex h-9 w-fit items-center justify-center rounded-lg p-[3px]")
