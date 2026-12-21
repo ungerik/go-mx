@@ -223,8 +223,9 @@ func PopoverDescription(attribsChildren ...any) *mx.Element {
 // component style fragment at render time, preserving the render context and
 // propagating any attribute error.
 type mergedStyleAttrib struct {
-	existing []mx.Attrib
-	fragment string
+	existing     []mx.Attrib
+	fragment     string
+	fragmentFunc func(context.Context) (string, error)
 }
 
 func (mergedStyleAttrib) AttribName() string { return "style" }
@@ -236,12 +237,21 @@ func (m mergedStyleAttrib) AttribValue(ctx context.Context) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		if v = strings.TrimSpace(v); v != "" {
-			parts = append(parts, strings.TrimRight(v, "; "))
+		if v = strings.TrimRight(strings.TrimSpace(v), "; "); v != "" {
+			parts = append(parts, v)
 		}
 	}
-	if m.fragment != "" {
-		parts = append(parts, m.fragment)
+	frag := m.fragment
+	if m.fragmentFunc != nil {
+		var err error
+		frag, err = m.fragmentFunc(ctx)
+		if err != nil {
+			return "", err
+		}
+		frag = strings.TrimRight(strings.TrimSpace(frag), "; ")
+	}
+	if frag != "" {
+		parts = append(parts, frag)
 	}
 	return strings.Join(parts, "; "), nil
 }
@@ -270,4 +280,23 @@ func mergeStyle(e *mx.Element, fragment string) {
 		return
 	}
 	e.Attribs = append(kept, mergedStyleAttrib{existing: existing, fragment: fragment})
+}
+
+// mergeStyleFunc appends a render-time style fragment computed with ctx to
+// the element's style attribute, preserving any existing caller style
+// attributes lazily.
+func mergeStyleFunc(e *mx.Element, fn func(context.Context) (string, error)) {
+	if fn == nil {
+		return
+	}
+	var existing []mx.Attrib
+	kept := make([]mx.Attrib, 0, len(e.Attribs)+1)
+	for _, a := range e.Attribs {
+		if !mx.IsNilAttrib(a) && a.AttribName() == "style" {
+			existing = append(existing, a)
+			continue
+		}
+		kept = append(kept, a)
+	}
+	e.Attribs = append(kept, mergedStyleAttrib{existing: existing, fragmentFunc: fn})
 }

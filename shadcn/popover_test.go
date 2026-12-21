@@ -219,6 +219,12 @@ func TestMergeStyleMultipleAndError(t *testing.T) {
 		t.Errorf("expected single style attribute, got %d: %s", n, out)
 	}
 
+	// Semicolon/whitespace-only caller style must not leave a leading semicolon.
+	semi := render(t, ProgressIndicator(40, html.Style("; "), html.Style(";")))
+	if strings.Contains(semi, `style=";`) || !strings.Contains(semi, `style="transform: translateX(-60%)"`) {
+		t.Errorf("semicolon-only caller style produced malformed style: %s", semi)
+	}
+
 	var buf strings.Builder
 	bad := ProgressIndicator(40, mx.ErrAttribf("style", "bad style"))
 	if err := bad.Render(context.Background(), mx.NewCheckedWriter(&buf)); err == nil || !strings.Contains(err.Error(), "bad style") {

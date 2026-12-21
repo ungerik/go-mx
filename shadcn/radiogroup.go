@@ -1,6 +1,8 @@
 package shadcn
 
 import (
+	"slices"
+
 	"unger.software/go-mx"
 	"unger.software/go-mx/html"
 )
@@ -59,7 +61,7 @@ func RadioGroupItem(name, value string, attribs ...mx.Attrib) *mx.Element {
 	if err := validateID(name); err != nil {
 		return mx.NewErrElement(err)
 	}
-	e := html.VoidElement("input", attribs...)
+	e := html.VoidElement("input", slices.Clip(attribs)...)
 	if e.AttribIndex("type") < 0 {
 		e.Attribs = append(e.Attribs, html.Type("radio"))
 	}

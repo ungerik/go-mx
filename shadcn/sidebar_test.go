@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"unger.software/go-mx"
 	"unger.software/go-mx/html"
 )
 
@@ -46,7 +47,7 @@ func TestSidebarComposition(t *testing.T) {
 		"w-[var(--sidebar-width)]",
 		"group-data-[state=collapsed]/sidebar-wrapper:w-[var(--sidebar-width-icon)]",
 		`data-slot="sidebar-trigger"`,
-		`onclick="sidebarToggle()"`,
+		`onclick="sidebarToggle(this)"`,
 		"lucide-panel-left",
 		`data-slot="sidebar-header"`,
 		`data-slot="sidebar-content"`,
@@ -118,7 +119,7 @@ func TestSidebarNewVegaParts(t *testing.T) {
 		`data-sidebar="menu-skeleton-icon"`,
 		`data-sidebar="menu-skeleton-text"`,
 		`data-slot="sidebar-rail"`,
-		`onclick="sidebarToggle()"`,
+		`onclick="sidebarToggle(this)"`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in %s", want, out)
@@ -171,7 +172,7 @@ func TestSidebarVegaActionAndSkeletonBranches(t *testing.T) {
 
 	// SidebarRail defaults and caller overrides.
 	defRail := render(t, SidebarRail())
-	for _, want := range []string{`<button `, `type="button"`, `tabindex="-1"`, `data-sidebar="rail"`, `onclick="sidebarToggle()"`} {
+	for _, want := range []string{`<button `, `type="button"`, `tabindex="-1"`, `data-sidebar="rail"`, `onclick="sidebarToggle(this)"`} {
 		if !strings.Contains(defRail, want) {
 			t.Errorf("SidebarRail missing default %q: %s", want, defRail)
 		}
@@ -182,7 +183,40 @@ func TestSidebarVegaActionAndSkeletonBranches(t *testing.T) {
 			t.Errorf("SidebarRail missing override %q: %s", want, customRail)
 		}
 	}
-	if strings.Contains(customRail, "sidebarToggle()") {
-		t.Errorf("caller onclick should override default sidebarToggle(): %s", customRail)
+	if strings.Contains(customRail, "sidebarToggle(") {
+		t.Errorf("caller onclick should override default sidebarToggle: %s", customRail)
 	}
+}
+
+// Value: protects=independent SidebarRail and SidebarTrigger toggling across multiple SidebarProviders on one page; fails_when=sidebarToggle ignores the clicked element and always queries document.querySelector('[data-slot=sidebar-wrapper]'); why_new=existing sidebar tests only verified rendered HTML for a single provider; seam=none; no_claim=cookie persistence across full page reloads
+func TestSidebarMultipleProvidersInChrome(t *testing.T) {
+	body := mx.Components{
+		SidebarProvider(html.ID("sp-1"),
+			Sidebar(
+				SidebarHeader(SidebarTrigger(html.ID("trig-1"))),
+				SidebarRail(html.ID("rail-1")),
+			),
+		),
+		SidebarProvider(html.ID("sp-2"),
+			Sidebar(
+				SidebarHeader(SidebarTrigger(html.ID("trig-2"))),
+				SidebarRail(html.ID("rail-2")),
+			),
+		),
+	}
+	const script = /*js*/ `
+var s1=document.getElementById('sp-1'), s2=document.getElementById('sp-2');
+document.getElementById('rail-2').click();
+out.afterRail2=s1.dataset.state+','+s2.dataset.state;
+document.getElementById('trig-1').click();
+out.afterTrig1=s1.dataset.state+','+s2.dataset.state;
+document.getElementById('rail-2').click();
+out.afterRail2Again=s1.dataset.state+','+s2.dataset.state;
+`
+	got := runInChrome(t, body, script, nil)
+	checkRecorded(t, got, map[string]any{
+		"afterRail2":      "expanded,collapsed",
+		"afterTrig1":      "collapsed,collapsed",
+		"afterRail2Again": "collapsed,expanded",
+	})
 }

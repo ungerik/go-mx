@@ -57,20 +57,13 @@ func Progress(value float64, attribsChildren ...any) *mx.Element {
 		return StyleSlot(e, "progress", "bg-muted relative h-1.5 w-full overflow-hidden rounded-full")
 	}
 
-	children := make(mx.Components, len(e.Children))
-	for i, c := range e.Children {
-		if elementSlot(c) == "progress-indicator" {
-			children[i] = ProgressTrack(c)
-		} else {
-			children[i] = c
-		}
-	}
+	children := e.Children
 	e.Children = mx.Components{mx.ComponentFunc(func(ctx context.Context, w mx.Writer) error {
-		sw := &slotSniffWriter{Writer: w}
-		if err := children.Render(ctx, sw); err != nil {
+		pw := &progressChildWriter{Writer: w}
+		if err := children.Render(ctx, pw); err != nil {
 			return err
 		}
-		if !sw.sawTrack {
+		if !pw.sawTrack {
 			return ProgressTrack(ProgressIndicator(value)).Render(ctx, w)
 		}
 		return nil
@@ -95,16 +88,113 @@ func elementSlot(c mx.Component) string {
 	return ""
 }
 
-type slotSniffWriter struct {
-	mx.Writer
-	sawTrack bool
+const progressTrackClasses = "bg-muted h-1.5 rounded-full relative flex w-full items-center overflow-x-hidden"
+
+type bufferedAttr struct {
+	name, value string
 }
 
-func (s *slotSniffWriter) Attribute(name, value string) error {
-	if name == "data-slot" && (value == "progress-track" || value == "progress-indicator") {
-		s.sawTrack = true
+// progressChildWriter intercepts rendered children of a multi-child [Progress].
+// It wraps any bare top-level progress-indicator (whether passed directly or
+// emitted via [mx.If], [mx.Components], or [mx.ComponentFunc]) in a
+// progress-track element and records whether a track or indicator was emitted
+// so Progress only appends a fallback track when none was rendered.
+type progressChildWriter struct {
+	mx.Writer
+	depth           int
+	sawTrack        bool
+	buffering       bool
+	pendingElem     string
+	pendingAttrs    []bufferedAttr
+	isBareIndicator bool
+	wrappedTrack    bool
+}
+
+func (p *progressChildWriter) BeginElement(elem string) error {
+	p.depth++
+	if p.depth == 1 {
+		p.buffering = true
+		p.pendingElem = elem
+		p.pendingAttrs = p.pendingAttrs[:0]
+		p.isBareIndicator = false
+		return nil
 	}
-	return s.Writer.Attribute(name, value)
+	return p.Writer.BeginElement(elem)
+}
+
+func (p *progressChildWriter) Attribute(name, value string) error {
+	if name == "data-slot" {
+		if value == "progress-track" {
+			p.sawTrack = true
+			if p.buffering {
+				p.isBareIndicator = false
+			}
+		} else if value == "progress-indicator" {
+			p.sawTrack = true
+			if p.buffering {
+				p.isBareIndicator = true
+			}
+		}
+	}
+	if p.buffering {
+		p.pendingAttrs = append(p.pendingAttrs, bufferedAttr{name: name, value: value})
+		return nil
+	}
+	return p.Writer.Attribute(name, value)
+}
+
+func (p *progressChildWriter) flushStartTag() error {
+	p.buffering = false
+	if p.isBareIndicator {
+		if err := p.Writer.BeginElement("div"); err != nil {
+			return err
+		}
+		if err := p.Writer.Attribute("data-slot", "progress-track"); err != nil {
+			return err
+		}
+		if err := p.Writer.Attribute("class", progressTrackClasses); err != nil {
+			return err
+		}
+		if err := p.Writer.CloseElementStartTag(); err != nil {
+			return err
+		}
+		p.wrappedTrack = true
+	}
+	if err := p.Writer.BeginElement(p.pendingElem); err != nil {
+		return err
+	}
+	for _, a := range p.pendingAttrs {
+		if err := p.Writer.Attribute(a.name, a.value); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (p *progressChildWriter) CloseElementStartTag() error {
+	if p.buffering {
+		if err := p.flushStartTag(); err != nil {
+			return err
+		}
+	}
+	return p.Writer.CloseElementStartTag()
+}
+
+func (p *progressChildWriter) EndElement() error {
+	if p.buffering {
+		if err := p.flushStartTag(); err != nil {
+			return err
+		}
+	}
+	if err := p.Writer.EndElement(); err != nil {
+		return err
+	}
+	p.depth--
+	if p.depth == 0 && p.wrappedTrack {
+		p.wrappedTrack = false
+		return p.Writer.EndElement()
+	}
+	return nil
 }
 
 // ProgressTrack renders the muted track bar for a [ProgressIndicator].
@@ -113,8 +203,7 @@ func (s *slotSniffWriter) Attribute(name, value string) error {
 // assembling a custom layout can compose ProgressTrack([ProgressIndicator](v))
 // directly.
 func ProgressTrack(attribsChildren ...any) *mx.Element {
-	return StyleSlot(html.Div(attribsChildren...), "progress-track",
-		"bg-muted h-1.5 rounded-full relative flex w-full items-center overflow-x-hidden")
+	return StyleSlot(html.Div(attribsChildren...), "progress-track", progressTrackClasses)
 }
 
 // ProgressIndicator renders the filled bar inside a [Progress] or

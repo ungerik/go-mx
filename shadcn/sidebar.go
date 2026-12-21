@@ -1,6 +1,8 @@
 package shadcn
 
 import (
+	"slices"
+
 	"unger.software/go-mx"
 	"unger.software/go-mx/html"
 )
@@ -30,12 +32,12 @@ const (
 // sidebarScript keeps its variables in a function scope: inline scripts share
 // the page's global scope, where a top-level w or m would overwrite another
 // script's.
-const sidebarScript = /*js*/ `if(!window.sidebarToggle){window.sidebarToggle=function(){var w=document.querySelector('[data-slot=sidebar-wrapper]');var c=w.dataset.state==='collapsed';w.dataset.state=c?'expanded':'collapsed';document.cookie='sidebar_state='+c+';path=/;max-age=604800';};document.addEventListener('keydown',function(e){if((e.metaKey||e.ctrlKey)&&(e.key==='b'||e.key==='B')){e.preventDefault();window.sidebarToggle();}});(function(){var w=document.querySelector('[data-slot=sidebar-wrapper]');var m=document.cookie.match(/sidebar_state=(true|false)/);if(w&&m&&m[1]==='false')w.dataset.state='collapsed';})();}`
+const sidebarScript = /*js*/ `if(!window.sidebarToggle){window.sidebarToggle=function(el){var w=(el&&el.closest&&el.closest('[data-slot=sidebar-wrapper]'))||document.querySelector('[data-slot=sidebar-wrapper]');if(!w)return;var c=w.dataset.state==='collapsed';w.dataset.state=c?'expanded':'collapsed';document.cookie='sidebar_state='+c+';path=/;max-age=604800';};document.addEventListener('keydown',function(e){if((e.metaKey||e.ctrlKey)&&(e.key==='b'||e.key==='B')){e.preventDefault();window.sidebarToggle(document.activeElement);}});(function(){var w=document.querySelector('[data-slot=sidebar-wrapper]');var m=document.cookie.match(/sidebar_state=(true|false)/);if(w&&m&&m[1]==='false')w.dataset.state='collapsed';})();}`
 
 // SidebarProvider is the flex wrapper around the [Sidebar] and [SidebarInset].
 // It defaults to data-state="expanded" and sets the sidebar width variables.
 func SidebarProvider(attribsChildren ...any) *mx.Element {
-	e := html.Div(append(attribsChildren, html.ScriptJS(sidebarScript))...)
+	e := html.Div(append(slices.Clip(attribsChildren), html.ScriptJS(sidebarScript))...)
 	if e.AttribIndex("data-state") < 0 {
 		e.Attribs = append(e.Attribs, html.DataAttr("state", "expanded"))
 	}
@@ -59,7 +61,7 @@ func SidebarTrigger(attribsChildren ...any) *mx.Element {
 		e.Attribs = append(e.Attribs, html.Type("button"))
 	}
 	if e.AttribIndex("onclick") < 0 {
-		e.Attribs = append(e.Attribs, html.OnClick("sidebarToggle()"))
+		e.Attribs = append(e.Attribs, html.OnClick("sidebarToggle(this)"))
 	}
 	if e.AttribIndex("aria-label") < 0 {
 		e.Attribs = append(e.Attribs, labelAriaLabel(func(l Labels) string { return l.SidebarTrigger }))
@@ -82,7 +84,7 @@ func SidebarRail(attribsChildren ...any) *mx.Element {
 		e.Attribs = append(e.Attribs, html.TabIndex(-1))
 	}
 	if e.AttribIndex("onclick") < 0 {
-		e.Attribs = append(e.Attribs, html.OnClick("sidebarToggle()"))
+		e.Attribs = append(e.Attribs, html.OnClick("sidebarToggle(this)"))
 	}
 	if e.AttribIndex("aria-label") < 0 {
 		e.Attribs = append(e.Attribs, labelAriaLabel(func(l Labels) string { return l.SidebarTrigger }))
@@ -100,7 +102,7 @@ func SidebarRail(attribsChildren ...any) *mx.Element {
 // SidebarInput renders a compact [Input] styled for search or filtering inside
 // a [SidebarHeader] or [SidebarContent].
 func SidebarInput(attribs ...mx.Attrib) *mx.Element {
-	e := html.VoidElement("input", attribs...)
+	e := html.VoidElement("input", slices.Clip(attribs)...)
 	if e.AttribIndex("data-sidebar") < 0 {
 		e.Attribs = append(e.Attribs, html.DataAttr("sidebar", "input"))
 	}

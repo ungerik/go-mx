@@ -5,6 +5,7 @@ package shadcn
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strconv"
 
 	"unger.software/go-mx"
@@ -158,7 +159,7 @@ func (t ToggleGroupType) String() string {
 // aria-pressed and sets this one; in multiple mode it flips this one in place.
 // Items opt out by passing any hx-* attribute (see [ToggleGroupItem]) — then
 // htmx drives the state change instead.
-const toggleGroupClickScript = /*js*/ `if(!window.toggleGroupClick){window.toggleGroupClick=function(btn){var g=btn.closest('[data-slot="toggle-group"]');if(!g)return;if(g.getAttribute('data-type')==='single'){g.querySelectorAll('[data-slot="toggle-group-item"]').forEach(function(b){b.setAttribute('aria-pressed','false');});btn.setAttribute('aria-pressed','true');}else{btn.setAttribute('aria-pressed',btn.getAttribute('aria-pressed')==='true'?'false':'true');}};}`
+const toggleGroupClickScript = /*js*/ `if(!window.toggleGroupClick){window.toggleGroupClick=function(btn){var g=btn.closest('[data-slot="toggle-group"]');if(!g)return;if(g.getAttribute('data-type')==='single'){g.querySelectorAll('[data-slot="toggle-group-item"]').forEach(function(b){if(b.closest('[data-slot="toggle-group"]')===g)b.setAttribute('aria-pressed','false');});btn.setAttribute('aria-pressed','true');}else{btn.setAttribute('aria-pressed',btn.getAttribute('aria-pressed')==='true'?'false':'true');}};}`
 
 // ToggleGroup renders a shadcn/ui toggle group as a <div role="group">. id is
 // a stable identifier (validated) used as the data-toggle-group attribute that
@@ -175,36 +176,46 @@ func ToggleGroup(groupType ToggleGroupType, variant ToggleVariant, size ToggleSi
 	if err := validateID(id); err != nil {
 		return mx.NewErrElement(err)
 	}
-	e := html.Div(append(attribsChildren, html.ScriptJS(toggleGroupClickScript))...)
+	e := html.Div(append(slices.Clip(attribsChildren), html.ScriptJS(toggleGroupClickScript))...)
 	if e.AttribIndex("role") < 0 {
 		e.Attribs = append(e.Attribs, html.Role("group"))
 	}
 	if e.AttribIndex("data-orientation") < 0 {
 		e.Attribs = append(e.Attribs, ToggleGroupHorizontal)
 	}
-	spacing := 0
-	foundSpacing := false
+	var spacingAttr mx.Attrib
 	for i := len(e.Attribs) - 1; i >= 0; i-- {
 		a := e.Attribs[i]
-		if mx.IsNilAttrib(a) || a.AttribName() != "data-spacing" {
-			continue
-		}
-		foundSpacing = true
-		v, err := a.AttribValue(context.Background())
-		if err != nil {
+		if !mx.IsNilAttrib(a) && a.AttribName() == "data-spacing" {
+			spacingAttr = a
 			break
 		}
-		n, err := strconv.Atoi(v)
-		if err == nil && n > 0 {
-			spacing = n
-		}
-		break
 	}
-	if !foundSpacing {
+	if spacingAttr == nil {
 		e.Attribs = append(e.Attribs, ToggleGroupSpacing(0))
-	}
-	if spacing > 0 {
-		mergeStyle(e, "--gap: "+strconv.Itoa(spacing))
+	} else {
+		switch s := spacingAttr.(type) {
+		case mx.Attribute, mx.ConstAttrib:
+			if v, err := s.AttribValue(context.Background()); err == nil {
+				if n, err := strconv.Atoi(v); err == nil && n > 0 {
+					mergeStyle(e, "--gap: "+strconv.Itoa(n))
+				}
+			}
+		case mx.ErrAttrib:
+			// Deferred error will be reported by Element.Render.
+		default:
+			mergeStyleFunc(e, func(ctx context.Context) (string, error) {
+				v, err := spacingAttr.AttribValue(ctx)
+				if err != nil {
+					return "", err
+				}
+				n, err := strconv.Atoi(v)
+				if err == nil && n > 0 {
+					return "--gap: " + strconv.Itoa(n), nil
+				}
+				return "--gap: 0", nil
+			})
+		}
 	}
 	e.Attribs = append(e.Attribs,
 		html.DataAttr("type", string(groupType.ValidOr(ToggleGroupSingle))),

@@ -1,6 +1,8 @@
 package shadcn
 
 import (
+	"slices"
+
 	"unger.software/go-mx"
 	"unger.software/go-mx/html"
 )
@@ -40,7 +42,7 @@ var checkboxClasses = "peer relative flex size-4 shrink-0 appearance-none items-
 // Use [CheckboxIndeterminateScript] to emit a one-line script that flips the
 // property after the page loads.
 func Checkbox(attribs ...mx.Attrib) *mx.Element {
-	e := html.VoidElement("input", attribs...)
+	e := html.VoidElement("input", slices.Clip(attribs)...)
 	if e.AttribIndex("type") < 0 {
 		e.Attribs = append(e.Attribs, html.Type("checkbox"))
 	}

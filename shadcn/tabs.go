@@ -218,7 +218,7 @@ func Tabs(id string, attribsChildren ...any) *mx.Element {
 	if err := validateID(id); err != nil {
 		return mx.NewErrElement(err)
 	}
-	e := html.Div(append(attribsChildren, html.ScriptJS(tabsSelectScript))...)
+	e := html.Div(append(slices.Clip(attribsChildren), html.ScriptJS(tabsSelectScript))...)
 	if e.AttribIndex("data-tabs") < 0 {
 		e.Attribs = append(e.Attribs, html.DataAttr("tabs", id))
 	}
@@ -226,68 +226,117 @@ func Tabs(id string, attribsChildren ...any) *mx.Element {
 		e.Attribs = append(e.Attribs, TabsHorizontal)
 	}
 	e = StyleSlot(e, "tabs", "group/tabs flex gap-2 data-[orientation=horizontal]:flex-col")
-	markVerticalTabsLists(e)
+	if i := e.AttribIndex("data-orientation"); i >= 0 {
+		orientAttr := e.Attribs[i]
+		origChildren := e.Children
+		e.Children = mx.Components{mx.ComponentFunc(func(ctx context.Context, w mx.Writer) error {
+			o, err := orientAttr.AttribValue(ctx)
+			if err != nil {
+				return err
+			}
+			if o == string(TabsVertical) {
+				return origChildren.Render(ctx, &verticalTabsListWriter{Writer: w})
+			}
+			return origChildren.Render(ctx, w)
+		})}
+	}
 	return e
 }
 
-// markVerticalTabsLists gives every [TabsList] child of a vertical [Tabs]
-// aria-orientation="vertical" (unless the caller set one), so assistive
-// technology announces the vertical tablist that the layout and the arrow-key
-// handling already follow. It runs after [StyleSlot] so repeated orientation
-// attributes follow last-wins deduplication, and clones each modified element
-// (and enclosing mx.Components slices) so caller-owned components are never
-// mutated.
-func markVerticalTabsLists(tabs *mx.Element) {
-	i := tabs.AttribIndex("data-orientation")
-	if i < 0 {
-		return
-	}
-	o, err := tabs.Attribs[i].AttribValue(context.Background())
-	if err != nil || o != string(TabsVertical) {
-		return
-	}
-	tabs.Children, _ = cloneVerticalTabsLists(tabs.Children)
+// verticalTabsListWriter intercepts rendered descendants of a vertical [Tabs]
+// and adds aria-orientation="vertical" to each [TabsList] that belongs to this
+// Tabs (stopping at any nested data-slot="tabs" boundary) unless the list
+// already sets aria-orientation or an explicit non-vertical data-orientation.
+// Resolving at render time preserves context-dependent orientation attributes,
+// handles TabsList inside [mx.If] / [mx.Components] / layout wrappers, and
+// never mutates caller-owned elements.
+type verticalTabsListWriter struct {
+	mx.Writer
+	depth           int
+	nestedTabsDepth int
+	buffering       bool
+	pendingElem     string
+	pendingAttrs    []bufferedAttr
 }
 
-func cloneVerticalTabsLists(children mx.Components) (mx.Components, bool) {
-	var out mx.Components
-	changed := false
-	for idx, c := range children {
-		switch v := c.(type) {
-		case *mx.Element:
-			if v == nil || v.AttribIndex("aria-orientation") >= 0 {
-				continue
-			}
-			j := v.AttribIndex("data-slot")
-			if j < 0 {
-				continue
-			}
-			slot, err := v.Attribs[j].AttribValue(context.Background())
-			if err != nil || slot != "tabs-list" {
-				continue
-			}
-			cloned := *v
-			cloned.Attribs = append(slices.Clone(v.Attribs), html.Attrib("aria-orientation", "vertical"))
-			if !changed {
-				out = slices.Clone(children)
-				changed = true
-			}
-			out[idx] = &cloned
-		case mx.Components:
-			next, subChanged := cloneVerticalTabsLists(v)
-			if subChanged {
-				if !changed {
-					out = slices.Clone(children)
-					changed = true
-				}
-				out[idx] = next
-			}
+func (v *verticalTabsListWriter) BeginElement(elem string) error {
+	v.depth++
+	if v.nestedTabsDepth == 0 {
+		v.buffering = true
+		v.pendingElem = elem
+		v.pendingAttrs = v.pendingAttrs[:0]
+		return nil
+	}
+	return v.Writer.BeginElement(elem)
+}
+
+func (v *verticalTabsListWriter) Attribute(name, value string) error {
+	if v.buffering {
+		v.pendingAttrs = append(v.pendingAttrs, bufferedAttr{name: name, value: value})
+		return nil
+	}
+	return v.Writer.Attribute(name, value)
+}
+
+func (v *verticalTabsListWriter) flushStartTag() error {
+	v.buffering = false
+	var (
+		slot            string
+		hasAriaOrient   bool
+		dataOrientation string
+	)
+	for _, a := range v.pendingAttrs {
+		switch a.name {
+		case "data-slot":
+			slot = a.value
+		case "aria-orientation":
+			hasAriaOrient = true
+		case "data-orientation":
+			dataOrientation = a.value
 		}
 	}
-	if !changed {
-		return children, false
+	if slot == "tabs" {
+		v.nestedTabsDepth = v.depth
 	}
-	return out, true
+	if err := v.Writer.BeginElement(v.pendingElem); err != nil {
+		return err
+	}
+	for _, a := range v.pendingAttrs {
+		if err := v.Writer.Attribute(a.name, a.value); err != nil {
+			return err
+		}
+	}
+	if slot == "tabs-list" && !hasAriaOrient && (dataOrientation == "" || dataOrientation == string(TabsVertical)) {
+		if err := v.Writer.Attribute("aria-orientation", string(TabsVertical)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (v *verticalTabsListWriter) CloseElementStartTag() error {
+	if v.buffering {
+		if err := v.flushStartTag(); err != nil {
+			return err
+		}
+	}
+	return v.Writer.CloseElementStartTag()
+}
+
+func (v *verticalTabsListWriter) EndElement() error {
+	if v.buffering {
+		if err := v.flushStartTag(); err != nil {
+			return err
+		}
+	}
+	if err := v.Writer.EndElement(); err != nil {
+		return err
+	}
+	if v.depth == v.nestedTabsDepth {
+		v.nestedTabsDepth = 0
+	}
+	v.depth--
+	return nil
 }
 
 // tabsListBaseClasses are the variant-independent [TabsList] classes
@@ -295,6 +344,35 @@ func cloneVerticalTabsLists(children mx.Components) (mx.Components, bool) {
 // radius classes are picked per effective data-variant so a caller class like
 // html.Class("bg-card") overrides bg-transparent on [TabsListLine] via [Cn].
 const tabsListBaseClasses = "group/tabs-list text-muted-foreground inline-flex w-fit items-center justify-center rounded-lg p-[3px] group-data-[orientation=horizontal]/tabs:h-9 group-data-[orientation=vertical]/tabs:h-fit group-data-[orientation=vertical]/tabs:flex-col"
+
+type tabsListClassAttrib struct {
+	variant       mx.Attrib
+	callerClasses []mx.Attrib
+}
+
+func (tabsListClassAttrib) AttribName() string { return "class" }
+
+func (t tabsListClassAttrib) AttribValue(ctx context.Context) (string, error) {
+	variantClasses := "bg-muted"
+	if !mx.IsNilAttrib(t.variant) {
+		v, err := t.variant.AttribValue(ctx)
+		if err != nil {
+			return "", err
+		}
+		if v == string(TabsListLine) {
+			variantClasses = "gap-1 rounded-none bg-transparent"
+		}
+	}
+	caller := make([]string, 0, len(t.callerClasses))
+	for _, a := range t.callerClasses {
+		v, err := a.AttribValue(ctx)
+		if err != nil {
+			return "", err
+		}
+		caller = append(caller, v)
+	}
+	return Cn(tabsListBaseClasses, variantClasses, caller), nil
+}
 
 // TabsList renders the row of triggers as a <div role="tablist">.
 //
@@ -309,31 +387,32 @@ func TabsList(attribsChildren ...any) *mx.Element {
 	if e.AttribIndex("role") < 0 {
 		e.Attribs = append(e.Attribs, html.Role("tablist"))
 	}
-	variant := string(TabsListDefault)
-	foundVariant := false
-	for i := len(e.Attribs) - 1; i >= 0; i-- {
-		a := e.Attribs[i]
-		if mx.IsNilAttrib(a) || a.AttribName() != "data-variant" {
-			continue
-		}
-		foundVariant = true
-		v, err := a.AttribValue(context.Background())
-		if err == nil && v != "" {
-			variant = v
-		}
-		break
-	}
-	if !foundVariant {
+	if e.AttribIndex("data-variant") < 0 {
 		e.Attribs = append(e.Attribs, TabsListDefault)
 	}
 	if e.AttribIndex("onkeydown") < 0 {
 		e.Attribs = append(e.Attribs, html.OnKeyDown("if(window.tabsSelect&&tabsSelect.key)tabsSelect.key(event)"))
 	}
-	variantClasses := "bg-muted"
-	if variant == string(TabsListLine) {
-		variantClasses = "gap-1 rounded-none bg-transparent"
+	var callerClasses []mx.Attrib
+	kept := make([]mx.Attrib, 0, len(e.Attribs))
+	for _, a := range e.Attribs {
+		if !mx.IsNilAttrib(a) && a.AttribName() == "class" {
+			callerClasses = append(callerClasses, a)
+			continue
+		}
+		kept = append(kept, a)
 	}
-	return StyleSlot(e, "tabs-list", Cn(tabsListBaseClasses, variantClasses))
+	e.Attribs = kept
+	e = StyleSlot(e, "tabs-list", "")
+	var variantAttr mx.Attrib
+	if i := e.AttribIndex("data-variant"); i >= 0 {
+		variantAttr = e.Attribs[i]
+	}
+	e.Attribs = append(e.Attribs, tabsListClassAttrib{
+		variant:       variantAttr,
+		callerClasses: callerClasses,
+	})
+	return e
 }
 
 // tabsTriggerClasses is shadcn/ui's TabsTrigger class string (bases/base/ui/

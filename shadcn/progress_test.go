@@ -180,4 +180,31 @@ func TestProgressDirectIndicatorAndConditionalTrack(t *testing.T) {
 	if n := strings.Count(deferred, `data-slot="progress-track"`); n != 1 {
 		t.Errorf("deferred ComponentFunc ProgressTrack should render 1 track, got %d: %s", n, deferred)
 	}
+
+	// Bare ProgressIndicator passed via mx.If, mx.Components, or mx.ComponentFunc
+	// must still be wrapped in a progress-track (both alongside labels and alone).
+	for name, comp := range map[string]mx.Component{
+		"mx.If labeled": Progress(60, ProgressLabel("Upload"), mx.If(true, ProgressIndicator(60, html.Class("bg-destructive")))),
+		"mx.If alone":   Progress(60, mx.If(true, ProgressIndicator(60, html.Class("bg-destructive")))),
+		"mx.Components": Progress(60, ProgressLabel("Upload"), mx.Components{ProgressIndicator(60, html.Class("bg-destructive"))}),
+		"ComponentFunc": Progress(60, ProgressLabel("Upload"), mx.ComponentFunc(func(ctx context.Context, w mx.Writer) error {
+			return ProgressIndicator(60, html.Class("bg-destructive")).Render(ctx, w)
+		})),
+	} {
+		out := render(t, comp)
+		if n := strings.Count(out, `data-slot="progress-track"`); n != 1 {
+			t.Errorf("%s: expected 1 progress-track wrapper, got %d: %s", name, n, out)
+		}
+		if n := strings.Count(out, `data-slot="progress-indicator"`); n != 1 || !strings.Contains(out, "bg-destructive") {
+			t.Errorf("%s: expected single custom progress-indicator inside track: %s", name, out)
+		}
+		if strings.Index(out, `data-slot="progress-track"`) > strings.Index(out, `data-slot="progress-indicator"`) {
+			t.Errorf("%s: progress-track must enclose progress-indicator: %s", name, out)
+		}
+	}
+
+	condBareFalse := render(t, Progress(60, ProgressLabel("Upload"), mx.If(false, ProgressIndicator(60))))
+	if n := strings.Count(condBareFalse, `data-slot="progress-track"`); n != 1 {
+		t.Errorf("mx.If(false, ProgressIndicator) should fall back to 1 track, got %d: %s", n, condBareFalse)
+	}
 }

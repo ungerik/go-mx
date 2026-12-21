@@ -1,6 +1,7 @@
 package shadcn
 
 import (
+	"context"
 	"strings"
 	"testing"
 
@@ -617,5 +618,79 @@ func TestTabsDuplicateOrientationAndSharedList(t *testing.T) {
 	}
 	if strings.Contains(horizWrapped, `aria-orientation="`) {
 		t.Errorf("wrapped TabsList slice was mutated by vertical Tabs: %s", horizWrapped)
+	}
+}
+
+// Value: protects=vertical Tabs preserving explicit horizontal TabsList orientation, scoping past nested Tabs, handling mx.If/div wrappers, and evaluating context-dependent Tabs orientation and TabsList variant at render time; fails_when=vertical Tabs overwrites TabsList(TabsHorizontal) keyboard nav, bleeds into nested horizontal Tabs, misses mx.If/div-wrapped TabsList, or evaluates orientation/variant with context.Background(); why_new=existing tabs tests only used direct static TabsList children; seam=none; no_claim=screen-reader announcements beyond ARIA attributes
+func TestTabsExplicitListOrientationAndContextReuse(t *testing.T) {
+	// Explicit data-orientation="horizontal" on TabsList inside vertical Tabs must NOT get aria-orientation="vertical".
+	mixed := render(t, Tabs("m", TabsVertical,
+		TabsList(TabsHorizontal, TabsTrigger("m", "a", true, "A"), TabsTrigger("m", "b", false, "B")),
+	))
+	if strings.Contains(mixed, `aria-orientation="vertical"`) {
+		t.Errorf("explicit horizontal TabsList inside vertical Tabs must not receive aria-orientation=vertical: %s", mixed)
+	}
+
+	// Verify in Chrome that ArrowRight (not ArrowDown) drives TabsList(TabsHorizontal) inside vertical Tabs.
+	body := Tabs("mx-h", TabsVertical,
+		TabsList(TabsHorizontal,
+			TabsTrigger("mx-h", "a", true, "A"),
+			TabsTrigger("mx-h", "b", false, "B"),
+		),
+		TabsContent("mx-h", "a", true, "Panel A"),
+		TabsContent("mx-h", "b", false, "Panel B"),
+	)
+	const script = /*js*/ `
+var a=document.getElementById('mx-h-tab-a');
+a.focus();
+var send=function(el,k){var e=new KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true});el.dispatchEvent(e);return e.defaultPrevented;};
+out.downIgnored=!send(document.activeElement,'ArrowDown')&&document.activeElement.id==='mx-h-tab-a';
+out.rightMoves=send(document.activeElement,'ArrowRight')&&document.activeElement.id==='mx-h-tab-b';
+`
+	got := runInChrome(t, body, script, nil)
+	checkRecorded(t, got, map[string]any{
+		"downIgnored": true,
+		"rightMoves":  true,
+	})
+
+	// mx.If and layout wrapper div propagate vertical aria-orientation; nested horizontal Tabs does not inherit it.
+	nested := render(t, Tabs("outer", TabsVertical,
+		mx.If(true, TabsList(TabsTrigger("outer", "one", true, "One"))),
+		TabsContent("outer", "one", true,
+			Tabs("inner",
+				TabsList(TabsTrigger("inner", "x", true, "X")),
+			),
+		),
+	))
+	if n := strings.Count(nested, `aria-orientation="vertical"`); n != 1 {
+		t.Errorf("expected exactly 1 vertical aria-orientation (outer list only, not nested horizontal Tabs), got %d: %s", n, nested)
+	}
+
+	// Context-dependent orientation on Tabs and variant on TabsList evaluated at render time.
+	type orientKey struct{}
+	type variantKey struct{}
+	dynTabs := Tabs("dyn",
+		ctxStringAttrib{name: "data-orientation", key: orientKey{}},
+		TabsList(
+			ctxStringAttrib{name: "data-variant", key: variantKey{}},
+			TabsTrigger("dyn", "a", true, "A"),
+		),
+	)
+	renderDyn := func(orient, variant string) string {
+		var b strings.Builder
+		ctx := context.WithValue(context.Background(), orientKey{}, orient)
+		ctx = context.WithValue(ctx, variantKey{}, variant)
+		if err := dynTabs.Render(ctx, mx.NewCheckedWriter(&b)); err != nil {
+			t.Fatalf("render failed: %v", err)
+		}
+		return b.String()
+	}
+	hDef := renderDyn("horizontal", "default")
+	vLine := renderDyn("vertical", "line")
+	if strings.Contains(hDef, `aria-orientation="vertical"`) || !strings.Contains(hDef, "bg-muted") {
+		t.Errorf("horizontal/default context rendered wrong state: %s", hDef)
+	}
+	if !strings.Contains(vLine, `aria-orientation="vertical"`) || !strings.Contains(vLine, "bg-transparent") || strings.Contains(vLine, "bg-muted") {
+		t.Errorf("vertical/line context rendered wrong state: %s", vLine)
 	}
 }

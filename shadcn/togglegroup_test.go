@@ -1,6 +1,7 @@
 package shadcn
 
 import (
+	"context"
 	"strings"
 	"testing"
 
@@ -139,6 +140,15 @@ func TestToggleGroupSingleAndMultipleInChrome(t *testing.T) {
 			ToggleGroupItem("fmt", "bold", ToggleOutline, ToggleSizeDefault, html.ID("m-bold"), "B"),
 			ToggleGroupItem("fmt", "italic", ToggleOutline, ToggleSizeDefault, html.ID("m-ital"), "I"),
 		),
+		// Nested toggle group inside an outer single-mode toggle group.
+		ToggleGroup(ToggleGroupSingle, ToggleOutline, ToggleSizeDefault, "outer",
+			ToggleGroupItem("outer", "a", ToggleOutline, ToggleSizeDefault, html.ID("o-a"), "A"),
+			ToggleGroupItem("outer", "b", ToggleOutline, ToggleSizeDefault, html.ID("o-b"), "B"),
+			ToggleGroup(ToggleGroupSingle, ToggleOutline, ToggleSizeDefault, "inner",
+				ToggleGroupItem("inner", "x", ToggleOutline, ToggleSizeDefault, html.ID("i-x"), "X"),
+				ToggleGroupItem("inner", "y", ToggleOutline, ToggleSizeDefault, html.ID("i-y"), "Y"),
+			),
+		),
 	}
 	const script = /*js*/ `
 var sTop=document.getElementById('s-top'), sBot=document.getElementById('s-bot');
@@ -152,12 +162,60 @@ mItal.click();
 out.multiBoth=mBold.getAttribute('aria-pressed')+','+mItal.getAttribute('aria-pressed');
 mBold.click();
 out.multiToggleOff=mBold.getAttribute('aria-pressed')+','+mItal.getAttribute('aria-pressed');
+var oA=document.getElementById('o-a'), oB=document.getElementById('o-b'), iX=document.getElementById('i-x'), iY=document.getElementById('i-y');
+oA.click();
+iX.click();
+oB.click();
+out.nestedPreserved=oA.getAttribute('aria-pressed')+','+oB.getAttribute('aria-pressed')+','+iX.getAttribute('aria-pressed')+','+iY.getAttribute('aria-pressed');
+iY.click();
+out.innerIndependent=oA.getAttribute('aria-pressed')+','+oB.getAttribute('aria-pressed')+','+iX.getAttribute('aria-pressed')+','+iY.getAttribute('aria-pressed');
 `
 	got := runInChrome(t, body, script, nil)
 	checkRecorded(t, got, map[string]any{
-		"singleFirst":    "true,false",
-		"singleSecond":   "false,true",
-		"multiBoth":      "true,true",
-		"multiToggleOff": "false,true",
+		"singleFirst":      "true,false",
+		"singleSecond":     "false,true",
+		"multiBoth":        "true,true",
+		"multiToggleOff":   "false,true",
+		"nestedPreserved":  "false,true,true,false",
+		"innerIndependent": "false,true,false,true",
 	})
+}
+
+type ctxStringAttrib struct {
+	name string
+	key  any
+}
+
+func (a ctxStringAttrib) AttribName() string { return a.name }
+
+func (a ctxStringAttrib) AttribValue(ctx context.Context) (string, error) {
+	if v, ok := ctx.Value(a.key).(string); ok {
+		return v, nil
+	}
+	return "", nil
+}
+
+// Value: protects=ToggleGroup deriving --gap from render-time context for dynamic data-spacing attributes; fails_when=ToggleGroup evaluates data-spacing with context.Background() during construction and freezes stale --gap across contexts; why_new=TestToggleGroupOrientationAndSpacing only used static ToggleGroupSpacing values; seam=none; no_claim=CSS layout computation of gap
+func TestToggleGroupContextSpacing(t *testing.T) {
+	type spacingKey struct{}
+	tg := ToggleGroup(ToggleGroupSingle, ToggleOutline, ToggleSizeDefault, "ctx-tg",
+		ctxStringAttrib{name: "data-spacing", key: spacingKey{}},
+		ToggleGroupItem("ctx-tg", "a", ToggleOutline, ToggleSizeDefault, "A"),
+	)
+	renderWith := func(val string) string {
+		var b strings.Builder
+		ctx := context.WithValue(context.Background(), spacingKey{}, val)
+		if err := tg.Render(ctx, mx.NewCheckedWriter(&b)); err != nil {
+			t.Fatalf("render failed: %v", err)
+		}
+		return b.String()
+	}
+	zero := renderWith("0")
+	two := renderWith("2")
+	if !strings.Contains(zero, `data-spacing="0"`) || !strings.Contains(zero, "--gap: 0") {
+		t.Errorf("expected data-spacing=0 with --gap: 0, got %s", zero)
+	}
+	if !strings.Contains(two, `data-spacing="2"`) || !strings.Contains(two, "--gap: 2") {
+		t.Errorf("expected data-spacing=2 with --gap: 2, got %s", two)
+	}
 }

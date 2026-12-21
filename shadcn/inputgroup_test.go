@@ -15,8 +15,11 @@ func TestInputGroup(t *testing.T) {
 	for _, want := range []string{
 		`data-slot="input-group"`, `role="group"`,
 		// The group carries border + focus ring, keyed off the control slot
-		// (excluding controls inside nested popovers; & is HTML-escaped).
+		// (excluding controls inside nested popovers; & is HTML-escaped) and
+		// direct-child aria-invalid (so nested popover invalid controls neither
+		// leak into a valid group nor suppress an invalid outer control).
 		"has-[[data-slot=input-group-control]:focus-visible]:[&amp;:not(:has([popover]_[data-slot=input-group-control]:focus-visible))]:border-ring",
+		"has-[>[data-slot][aria-invalid=true]]:border-destructive",
 		`data-slot="input-group-addon"`, `data-align="inline-start"`,
 		`data-slot="input-group-control"`,
 	} {

@@ -5,6 +5,7 @@ package shadcn
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"unger.software/go-mx"
 	"unger.software/go-mx/html"
@@ -114,7 +115,7 @@ const switchClasses = "peer group/switch relative inline-flex h-[18.4px] w-[32px
 // (data-size defaults to "default"). Caller-supplied type, role, data-size or
 // onchange is left untouched.
 func Switch(attribs ...mx.Attrib) *mx.Element {
-	e := html.VoidElement("input", attribs...)
+	e := html.VoidElement("input", slices.Clip(attribs)...)
 	if e.AttribIndex("type") < 0 {
 		e.Attribs = append(e.Attribs, html.Type("checkbox"))
 	}
