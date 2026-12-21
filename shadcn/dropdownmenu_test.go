@@ -71,6 +71,8 @@ func TestDropdownMenuComposition(t *testing.T) {
 		// Sub
 		`data-slot="dropdown-menu-sub"`,
 		`data-slot="dropdown-menu-sub-trigger"`,
+		"data-[disabled]:pointer-events-none",
+		"data-[disabled]:opacity-50",
 		`popovertarget="dm1-more"`,
 		"lucide-chevron-right",
 		`data-slot="dropdown-menu-sub-content"`,

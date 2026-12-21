@@ -31,7 +31,7 @@ const menuItemClasses = "focus:bg-accent focus:text-accent-foreground data-[vari
 
 // menuSubTriggerClasses styles a submenu trigger item. Base UI's data-open:*
 // and data-popup-open:* are rewritten to aria-expanded:* (flipped by menuOpen).
-const menuSubTriggerClasses = "focus:bg-accent focus:text-accent-foreground aria-expanded:bg-accent aria-expanded:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none data-[inset]:pl-8 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+const menuSubTriggerClasses = "focus:bg-accent focus:text-accent-foreground aria-expanded:bg-accent aria-expanded:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none data-[inset]:pl-8 data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
 
 // menuCheckRadioItemClasses styles dropdown/context checkbox & radio items
 // (indicator on the right in vega).

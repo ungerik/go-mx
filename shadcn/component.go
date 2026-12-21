@@ -86,7 +86,7 @@ func boolStr(b bool) string {
 // package alongside the other attribs.
 func hasHX(e *mx.Element) bool {
 	for _, a := range e.Attribs {
-		if strings.HasPrefix(a.AttribName(), "hx-") {
+		if !mx.IsNilAttrib(a) && strings.HasPrefix(a.AttribName(), "hx-") {
 			return true
 		}
 	}
@@ -128,7 +128,7 @@ func takeClassAttribs(e *mx.Element) []any {
 	var classes []any
 	kept := e.Attribs[:0]
 	for _, a := range e.Attribs {
-		if a.AttribName() == "class" {
+		if !mx.IsNilAttrib(a) && a.AttribName() == "class" {
 			classes = append(classes, a)
 		} else {
 			kept = append(kept, a)

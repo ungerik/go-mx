@@ -1,7 +1,9 @@
 package shadcn
 
 import (
+	"context"
 	"math"
+	"slices"
 	"strconv"
 
 	"unger.software/go-mx"
@@ -25,7 +27,10 @@ func clampPercent(value float64) float64 {
 // With no children, Progress renders a single-element track directly (the
 // classic compact form). When children such as [ProgressLabel] or
 // [ProgressValue] are passed, Progress renders upstream's flex-wrap layout
-// with those children above a [ProgressTrack] holding the indicator.
+// with those children above a [ProgressTrack] holding the indicator; if the
+// caller already passed an explicit [ProgressTrack] or [ProgressIndicator]
+// child (e.g. to customize track height), Progress keeps it without appending
+// a duplicate track.
 //
 // role, aria-valuemin/max/now default here and are overridable.
 func Progress(value float64, attribsChildren ...any) *mx.Element {
@@ -45,13 +50,40 @@ func Progress(value float64, attribsChildren ...any) *mx.Element {
 		e.Attribs = append(e.Attribs, html.Attrib("aria-valuenow", value))
 	}
 
-	indicator := ProgressIndicator(value)
 	if len(e.Children) > 0 {
-		e.Children = append(e.Children, ProgressTrack(indicator))
+		if !hasChildSlot(e.Children, "progress-track", "progress-indicator") {
+			e.Children = append(e.Children, ProgressTrack(ProgressIndicator(value)))
+		}
 		return StyleSlot(e, "progress", "flex flex-wrap gap-3")
 	}
-	e.Children = append(e.Children, indicator)
+	e.Children = append(e.Children, ProgressIndicator(value))
 	return StyleSlot(e, "progress", "bg-muted relative h-1.5 w-full overflow-hidden rounded-full")
+}
+
+func hasChildSlot(children mx.Components, slots ...string) bool {
+	for _, c := range children {
+		switch v := c.(type) {
+		case *mx.Element:
+			if v == nil {
+				continue
+			}
+			for _, a := range v.Attribs {
+				if !mx.IsNilAttrib(a) && a.AttribName() == "data-slot" {
+					if val, err := a.AttribValue(context.Background()); err == nil && slices.Contains(slots, val) {
+						return true
+					}
+				}
+			}
+			if hasChildSlot(v.Children, slots...) {
+				return true
+			}
+		case mx.Components:
+			if hasChildSlot(v, slots...) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // ProgressTrack renders the muted track bar for a [ProgressIndicator].

@@ -16,8 +16,10 @@ const tooltipScript = /*js*/ `if(!window.tooltipShow){window.tooltipShow=functio
 // (bases/base/ui/tooltip.tsx + style-vega.css) with the positioning-library
 // animation / slide / z-index / transform-origin classes removed.
 // The native [popover] handles the open / close lifecycle and renders in the
-// top layer; CSS anchor positioning handles placement.
-const tooltipContentClasses = "bg-foreground text-background inline-flex items-center gap-1.5 w-fit max-w-xs rounded-md px-3 py-1.5 text-xs has-data-[slot=kbd]:pr-1.5 **:data-[slot=kbd]:relative **:data-[slot=kbd]:isolate **:data-[slot=kbd]:z-50 **:data-[slot=kbd]:rounded-sm"
+// top layer; CSS anchor positioning handles placement. Display is gated on
+// :popover-open ([&:popover-open]:inline-flex) so closed tooltips stay hidden
+// under the browser's UA [popover]:not(:popover-open) { display: none } rule.
+const tooltipContentClasses = "bg-foreground text-background [&:popover-open]:inline-flex items-center gap-1.5 w-fit max-w-xs rounded-md px-3 py-1.5 text-xs has-data-[slot=kbd]:pr-1.5 **:data-[slot=kbd]:relative **:data-[slot=kbd]:isolate **:data-[slot=kbd]:z-50 **:data-[slot=kbd]:rounded-sm"
 
 // Tooltip wraps a trigger and its tooltip popover. It is purely structural;
 // the trigger and content are linked by the tooltip id passed to

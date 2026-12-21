@@ -1,9 +1,11 @@
 package shadcn
 
 import (
+	"context"
 	"strings"
 	"testing"
 
+	"unger.software/go-mx"
 	"unger.software/go-mx/html"
 	"unger.software/go-mx/hx"
 )
@@ -132,5 +134,15 @@ func TestToastIconKindsAndOverrides(t *testing.T) {
 	custom := render(t, ToastIcon(ToastSuccess, html.Span("OK")))
 	if !strings.Contains(custom, ">OK<") || strings.Contains(custom, "lucide-circle-check") {
 		t.Errorf("caller children should replace default ToastIcon glyph: %s", custom)
+	}
+}
+
+// Value: protects=hasHX skipping typed-nil mx.Attrib instead of panicking in ToastClose; fails_when=hasHX calls AttribName on a typed nil without mx.IsNilAttrib; why_new=no test passed a typed-nil Attrib to a component calling hasHX; seam=none; no_claim=other nil handling outside hasHX
+func TestToastCloseTypedNilAttribDefersError(t *testing.T) {
+	var nilAttr *mx.Attribute
+	el := ToastClose(nilAttr)
+	var buf strings.Builder
+	if err := el.Render(context.Background(), mx.NewCheckedWriter(&buf)); err == nil {
+		t.Error("expected Render error for typed-nil mx.Attrib")
 	}
 }

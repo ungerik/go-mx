@@ -230,9 +230,9 @@ var inputGroupButtonVariants = cva.New(cva.Config{
 
 // inputGroupButtonBaseSize picks the [ButtonSize] whose classes an
 // [InputGroupButton] layers its input-group size over. xs and sm carry the
-// matching Button size so the default size's h-9/px-4/py-2 padding never
-// leaks; the icon sizes fully re-specify height and padding themselves
-// (size-*/p-0), so they carry the default.
+// matching Button size so default-size padding never leaks; the icon sizes
+// carry SizeIcon (which has no inline-icon padding classes) and replace
+// size-9 with size-6 / size-8.
 func inputGroupButtonBaseSize(s string) ButtonSize {
 	switch s {
 	case string(InputGroupButtonSM):
@@ -240,7 +240,7 @@ func inputGroupButtonBaseSize(s string) ButtonSize {
 	case string(InputGroupButtonXS):
 		return SizeXS
 	default: // icon-xs, icon-sm
-		return SizeDefault
+		return SizeIcon
 	}
 }
 

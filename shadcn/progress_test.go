@@ -124,3 +124,20 @@ func TestProgressClampsNaN(t *testing.T) {
 		t.Errorf("ProgressIndicator(NaN) should clamp to 0%%: %s", ind)
 	}
 }
+
+// Value: protects=Progress avoiding duplicate ProgressTrack when caller supplies one explicitly; fails_when=Progress appends a second progress-track alongside caller's ProgressTrack child; why_new=TestProgressWithLabelAndValue only passed label/value without an explicit track; seam=none; no_claim=visual layout
+func TestProgressExplicitTrackNotDuplicated(t *testing.T) {
+	out := render(t, Progress(60,
+		ProgressLabel("Uploading"),
+		ProgressTrack(html.Class("h-3"), ProgressIndicator(60)),
+	))
+	if n := strings.Count(out, `data-slot="progress-track"`); n != 1 {
+		t.Errorf("expected 1 progress-track, got %d: %s", n, out)
+	}
+	if n := strings.Count(out, `data-slot="progress-indicator"`); n != 1 {
+		t.Errorf("expected 1 progress-indicator, got %d: %s", n, out)
+	}
+	if !strings.Contains(out, "h-3") {
+		t.Errorf("caller track class h-3 missing: %s", out)
+	}
+}

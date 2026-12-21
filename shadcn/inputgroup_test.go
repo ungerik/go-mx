@@ -124,6 +124,13 @@ func TestInputGroupButtonSizesAndVariant(t *testing.T) {
 	if !strings.Contains(iconXS, `data-size="icon-xs"`) || !strings.Contains(iconXS, "size-6") {
 		t.Errorf("icon-xs size classes missing: %s", iconXS)
 	}
+	for name, rendered := range map[string]string{"icon-sm": iconSM, "icon-xs": iconXS} {
+		for _, leaked := range []string{"has-data-[icon=inline-end]:pr-2", "has-data-[icon=inline-start]:pl-2"} {
+			if strings.Contains(rendered, leaked) {
+				t.Errorf("%s leaked default inline-icon padding %q: %s", name, leaked, rendered)
+			}
+		}
+	}
 	// A non-ghost variant flows through to the button unchanged (unlike size,
 	// only variant "" is defaulted). The sm size carries Button's sm size
 	// (h-8), so it must not fall back to the default h-9 or pr-2/pl-2 padding.

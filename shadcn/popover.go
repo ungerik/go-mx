@@ -5,6 +5,7 @@ package shadcn
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"unger.software/go-mx"
 	"unger.software/go-mx/html"
@@ -113,7 +114,13 @@ func popoverContentStyle(name string, side PopoverSide) string {
 // (bases/base/ui/popover.tsx + style-vega.css) with the positioning-library
 // z-index, origin and animation classes dropped — a native [popover] renders
 // in the top layer and CSS anchor positioning handles side placement.
-const popoverContentClasses = "bg-popover text-popover-foreground ring-foreground/10 flex flex-col gap-4 w-72 rounded-md p-4 text-sm shadow-md ring-1 outline-hidden"
+//
+// Like modal <dialog> elements (see alertDialogContentClasses), display is
+// gated on :popover-open ([&:popover-open]:flex) instead of an unconditional
+// flex utility: any author-origin display rule overrides the user-agent
+// [popover]:not(:popover-open) { display: none } rule and would render closed
+// popovers permanently visible on page load.
+const popoverContentClasses = "bg-popover text-popover-foreground ring-foreground/10 [&:popover-open]:flex flex-col gap-4 w-72 rounded-md p-4 text-sm shadow-md ring-1 outline-hidden"
 
 // Popover wraps a trigger and its popover content. It is purely structural;
 // the trigger and content are linked by the popover id passed to
@@ -213,20 +220,33 @@ func PopoverDescription(attribsChildren ...any) *mx.Element {
 }
 
 // mergeStyle appends fragment to the element's style attribute. If no style
-// is present a new one is created; otherwise fragment is concatenated to the
-// existing value with a "; " separator. Mirrors how the other components
-// treat default attributes — caller-supplied content stays, the component's
-// additions are appended.
+// is present a new one is created; otherwise all existing style attributes
+// are combined in order with fragment using "; " separators into a single
+// style attribute (so multiple caller html.Style attributes never cause
+// StyleSlot's last-wins deduplication to drop the component's fragment). Any
+// AttribValue error is deferred on e.Err.
 func mergeStyle(e *mx.Element, fragment string) {
 	if fragment == "" {
 		return
 	}
-	if i := e.AttribIndex("style"); i >= 0 {
-		// Concatenate; StyleSlot() will not dedupe style because it's a single
-		// attribute name from the caller's perspective. We rewrite it here.
-		existing, _ := e.Attribs[i].AttribValue(context.Background())
-		e.Attribs[i] = html.Style(existing + "; " + fragment)
-		return
+	var parts []string
+	kept := make([]mx.Attrib, 0, len(e.Attribs)+1)
+	for _, a := range e.Attribs {
+		if !mx.IsNilAttrib(a) && a.AttribName() == "style" {
+			v, err := a.AttribValue(context.Background())
+			if err != nil {
+				if e.Err == nil {
+					e.Err = err
+				}
+				return
+			}
+			if v = strings.TrimSpace(v); v != "" {
+				parts = append(parts, strings.TrimRight(v, "; "))
+			}
+			continue
+		}
+		kept = append(kept, a)
 	}
-	e.Attribs = append(e.Attribs, html.Style(fragment))
+	parts = append(parts, fragment)
+	e.Attribs = append(kept, html.Style(strings.Join(parts, "; ")))
 }

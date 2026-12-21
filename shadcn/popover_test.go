@@ -1,9 +1,11 @@
 package shadcn
 
 import (
+	"context"
 	"strings"
 	"testing"
 
+	"unger.software/go-mx"
 	"unger.software/go-mx/html"
 )
 
@@ -139,4 +141,87 @@ out.closed=t.getAttribute('aria-expanded');
 		"plain":  false,
 		"closed": "false",
 	})
+}
+
+// Value: protects=closed [popover] panels remaining hidden under Tailwind v4 display utilities; fails_when=any [popover] component emits an unconditional flex/inline-flex/grid/block class that overrides UA [popover]:not(:popover-open) display:none; why_new=unit tests do not load Tailwind CSS so unconditional flex on PopoverContent/TooltipContent passed undetected; seam=none; no_claim=full Tailwind compiler output beyond @layer utilities display rules
+func TestPopoverClosedHiddenWithTailwindDisplayInChrome(t *testing.T) {
+	unconditionalDisplay := map[string]bool{
+		"flex": true, "inline-flex": true, "grid": true, "inline-grid": true, "block": true, "inline-block": true,
+	}
+	panels := map[string]*mx.Element{
+		"PopoverContent":        PopoverContent("p-disp", "", "Body"),
+		"TooltipContent":        TooltipContent("tt-disp", "", "Tip"),
+		"HoverCardContent":      HoverCardContent("hc-disp", "", 0, 0, "Card"),
+		"NavigationMenuContent": NavigationMenuContent("nm-disp", "", "Nav"),
+		"DropdownMenuContent":   DropdownMenuContent("dm-disp", "", "Item"),
+		"ContextMenuContent":    ContextMenuContent("cm-disp", "", "Item"),
+		"MenubarContent":        MenubarContent("mb-disp", "", "Item"),
+	}
+	for name, el := range panels {
+		var cls string
+		for _, a := range el.Attribs {
+			if !mx.IsNilAttrib(a) && a.AttribName() == "class" {
+				v, err := a.AttribValue(context.Background())
+				if err != nil {
+					t.Fatalf("%s class error: %v", name, err)
+				}
+				cls = v
+			}
+		}
+		for _, tok := range strings.Fields(cls) {
+			if unconditionalDisplay[tok] {
+				t.Errorf("%s emits unconditional display class %q on a [popover] element, which overrides UA display:none when closed: %s", name, tok, cls)
+			}
+		}
+	}
+
+	body := mx.Components{
+		html.Element("style", html.Raw(`
+			@layer utilities {
+				.flex { display: flex; }
+				.inline-flex { display: inline-flex; }
+				.\[\&\:popover-open\]\:flex:popover-open { display: flex; }
+				.\[\&\:popover-open\]\:inline-flex:popover-open { display: inline-flex; }
+			}
+		`)),
+		Popover(PopoverTrigger("p-vis", "Open"), PopoverContent("p-vis", "", "Body")),
+		Tooltip(TooltipTrigger("tt-vis", "Hover"), TooltipContent("tt-vis", "", "Tip")),
+	}
+	const script = /*js*/ `
+var p=document.getElementById('p-vis'), tt=document.getElementById('tt-vis');
+out.popoverClosed=getComputedStyle(p).display;
+out.tooltipClosed=getComputedStyle(tt).display;
+p.showPopover();
+out.popoverOpen=getComputedStyle(p).display;
+p.hidePopover();
+tt.showPopover();
+out.tooltipOpen=getComputedStyle(tt).display;
+tt.hidePopover();
+`
+	got := runInChrome(t, body, script, nil)
+	checkRecorded(t, got, map[string]any{
+		"popoverClosed": "none",
+		"tooltipClosed": "none",
+		"popoverOpen":   "flex",
+		"tooltipOpen":   "flex",
+	})
+}
+
+// Value: protects=mergeStyle preserving multiple caller style attributes and propagating style attribute errors; fails_when=mergeStyle rewrites only the first style attribute (dropped by StyleSlot) or swallows AttribValue errors; why_new=TestPopoverCallerStyleMerges only passed a single valid html.Style; seam=none; no_claim=browser CSS cascade between declarations
+func TestMergeStyleMultipleAndError(t *testing.T) {
+	out := render(t, ProgressIndicator(40, html.Style("color: red;"), html.Style("opacity: 0.5")))
+	for _, want := range []string{"color: red", "opacity: 0.5", "transform: translateX(-60%)"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q in merged style: %s", want, out)
+		}
+	}
+	if n := strings.Count(out, "style="); n != 1 {
+		t.Errorf("expected single style attribute, got %d: %s", n, out)
+	}
+
+	var buf strings.Builder
+	bad := ProgressIndicator(40, mx.ErrAttribf("style", "bad style"))
+	if err := bad.Render(context.Background(), mx.NewCheckedWriter(&buf)); err == nil || !strings.Contains(err.Error(), "bad style") {
+		t.Errorf("expected deferred style error, got %v", err)
+	}
 }
