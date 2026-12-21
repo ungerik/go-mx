@@ -110,6 +110,27 @@ components the same way.
 Conditional classes: go-mx attributes have no `clsx`-style object form. Compute
 them with `Cn(...)` yourself and pass the result as `html.Class(...)`.
 
+### Typed option attributes (`mx.Attrib`)
+
+Optional layout and size axes added alongside existing constructors are typed
+`mx.Attrib` values passed directly in `attribsChildren ...any`, so existing
+call sites keep their signatures unchanged:
+
+| Option | Target component | HTML attribute | Values | Default |
+|---|---|---|---|---|
+| `AvatarSize` | `Avatar` | `data-size` | `AvatarSizeDefault` (`"default"`), `AvatarSizeSM` (`"sm"`), `AvatarSizeLG` (`"lg"`) | `AvatarSizeDefault` |
+| `CardSize` | `Card` | `data-size` | `CardSizeDefault` (`"default"`), `CardSizeSM` (`"sm"`) | `CardSizeDefault` |
+| `SwitchSize` | `Switch` | `data-size` | `SwitchSizeDefault` (`"default"`), `SwitchSizeSM` (`"sm"`) | `SwitchSizeDefault` |
+| `TabsOrientation` | `Tabs` | `data-orientation` | `TabsHorizontal` (`"horizontal"`), `TabsVertical` (`"vertical"`) | `TabsHorizontal` |
+| `TabsListVariant` | `TabsList` | `data-variant` | `TabsListDefault` (`"default"`), `TabsListLine` (`"line"`) | `TabsListDefault` |
+| `ToggleGroupOrientation` | `ToggleGroup` | `data-orientation` | `ToggleGroupHorizontal` (`"horizontal"`), `ToggleGroupVertical` (`"vertical"`) | `ToggleGroupHorizontal` |
+| `ToggleGroupSpacing(n int)` | `ToggleGroup` | `data-spacing` | Any `n >= 0` (positive values also merge `--gap: n` into `style`) | `0` (`[--gap:0]`) |
+
+All six enum option types validate in `AttribValue` and return a render-time
+error for an invalid value (such as `CardSize("xl")`); `ToggleGroupSpacing`
+defers a render error via `mx.ErrAttribf` when `n < 0`. Repeated option
+attributes follow `StyleSlot`'s last-wins deduplication.
+
 ### Binding labels to controls
 
 A `<label>` is tied to its control by matching the label's `for` to the
@@ -342,7 +363,9 @@ look to a non-button element such as an `AlertDialogTrigger`.
 `Alert(variant AlertVariant, attribsChildren ...any)` with `AlertTitle`,
 `AlertDescription`, and `AlertAction`. Variants: `AlertDefault`,
 `AlertDestructive`. `Alert` adds `role="alert"` unless the caller supplies a
-role.
+role. Placing an `AlertAction` inside an `Alert` pins it to the top-right
+corner and automatically reserves right padding (`pr-18`) so the title and
+description do not overlap it.
 
 ```go
 shadcn.Alert(shadcn.AlertDefault,
@@ -507,7 +530,10 @@ element — with class strings reconstructed from upstream's `vega` style
   SVG icons; pass children to override them.
 - **Avatar** — `Avatar` / `AvatarImage` / `AvatarFallback` / `AvatarBadge` /
   `AvatarGroup` / `AvatarGroupCount` (pass `AvatarSizeSM` or `AvatarSizeLG`
-  for small/large avatars). See the note below.
+  for small/large avatars). `AvatarBadge` pins a status dot or small icon to
+  the bottom-right corner scaled to the parent's `data-size`; `AvatarGroup`
+  overlaps a row of avatars with background ring cutouts; `AvatarGroupCount`
+  renders a `+N` overflow pill sized to match the group. See the note below.
 - **Pagination** — `Pagination` / `PaginationContent` / `PaginationItem` /
   `PaginationLink(active, size, …)` / `PaginationPrevious` /
   `PaginationNext` / `PaginationEllipsis`. Links are styled with
@@ -552,11 +578,15 @@ upstream's library state selectors (Base UI `data-*`, originally Radix
 | `data-open:` / `data-[state=open]:` (details)      | `group-open:` (with `group` on parent) |
 
 - **Progress** — `Progress(value, …)` plus `ProgressTrack` /
-  `ProgressIndicator` / `ProgressLabel` / `ProgressValue`. Track + indicator
-  with an inline `transform: translateX(-N%)`; the value is known server-side.
-  Clamped to `[0, 100]`; sets `role="progressbar"` and
-  `aria-valuemin/max/now`. Passing `ProgressLabel` / `ProgressValue` children
-  switches to upstream's labeled flex-wrap layout above a `ProgressTrack`.
+  `ProgressIndicator(value, …)` / `ProgressLabel` / `ProgressValue`. Track +
+  indicator with an inline `transform: translateX(-N%)`; the value is known
+  server-side. Clamped to `[0, 100]` (`math.NaN()` clamps to `0`); sets
+  `role="progressbar"` and `aria-valuemin/max/now` (all overridable). With no
+  children, `Progress` renders a compact single-element track. Passing
+  children such as `ProgressLabel` and `ProgressValue` switches to upstream's
+  labeled flex-wrap layout and appends a `ProgressTrack(ProgressIndicator(value))`
+  automatically — unless the caller already passed an explicit `ProgressTrack`
+  or `ProgressIndicator` child (for example, to customize the track height).
 - **Switch** — `Switch(…)`. A single styled void `<input type="checkbox"
   role="switch">` (pass `SwitchSizeSM` for the compact 24×14px switch); the
   thumb is drawn with a `before:` pseudo-element on the `appearance-none`
@@ -661,9 +691,10 @@ expression (no `<script>` element); same for `TabsTrigger` and
 
 ### HTMX integration (Tier 2)
 
-Toggle, TabsTrigger and ToggleGroupItem all check whether the caller passed
-any `hx-*` attribute (the `hasHX` helper in `component.go`). When one is
-present, the component **skips** its default `onclick` — htmx is in charge.
+`Toggle`, `TabsTrigger`, `ToggleGroupItem`, and `ToastClose` all check whether
+the caller passed any `hx-*` attribute (the `hasHX` helper in `component.go`).
+When one is present, the component **skips** its default `onclick` — htmx is
+in charge.
 The signature is unchanged; opt in by passing `hx.Post(…)` / `hx.Get(…)` /
 `hx.Swap(…)` / `hx.Target(…)` from `unger.software/go-mx/hx` alongside the
 other attribs:
@@ -724,12 +755,18 @@ Upstream state selectors are rewritten:
 | popover trigger button   | `data-open:` / `data-popup-open:` / `data-[state=open]:` | `aria-expanded:` (`PopoverContent`'s `ontoggle`, or the `menuOpen` script, flips it on toggle) |
 
 - **Popover** — `Popover` / `PopoverTrigger(id, …)` /
-  `PopoverContent(id, side, …)` / `PopoverHeader` / `PopoverTitle` /
-  `PopoverDescription`.
+  `PopoverContent(id, side, …)` / `PopoverHeader` / `PopoverTitle` (`<h2>`) /
+  `PopoverDescription` (`<p>`).
   The shared building block; everything else in Tier 3 reuses its anchor /
-  position style helpers. Sides: `PopoverTop`, `PopoverRight`, `PopoverBottom`
-  (default), `PopoverLeft`. Empty `""` selects the default. The content's
-  default `ontoggle` keeps the trigger's `aria-expanded` in step.
+  position style helpers (`mergeStyle` combines multiple caller `html.Style`
+  attributes in order and defers any attribute error). Sides: `PopoverTop`,
+  `PopoverRight`, `PopoverBottom` (default), `PopoverLeft`. Empty `""` selects
+  the default. The content's default `ontoggle` keeps the trigger's
+  `aria-expanded` in step. Like `<dialog>` modals (`open:grid` / `open:flex`),
+  `PopoverContent` and `TooltipContent` gate their flex display on
+  `:popover-open` (`[&:popover-open]:flex` / `[&:popover-open]:inline-flex`)
+  so Tailwind's author-origin display utilities never override the browser's
+  `[popover]:not(:popover-open) { display: none }` user-agent rule.
 - **Tooltip** — `Tooltip` / `TooltipTrigger(id, …)` / `TooltipContent(id, side, …)`.
   Default side is `PopoverTop`. The trigger is a `<span>` so any element can
   sit inside without nesting buttons; a shared `tooltipShow` / `tooltipHide`
@@ -990,10 +1027,38 @@ generate a month grid server-side with Go's `time` package. The zero-value
   fixed bottom-right region plus one script defining a global
   `toast(msg, {description, duration})` to call from any `onclick`. Toasts
   auto-dismiss (default 4000ms). For declarative or server-pushed toasts
-  (such as an HTMX out-of-band swap), compose `ToastViewport` / `Toast` /
-  `ToastContent` / `ToastIcon(kind)` / `ToastTitle` / `ToastDescription` /
-  `ToastAction` / `ToastClose`. Sonner's swipe-to-dismiss and stacking
-  offsets are not reproduced.
+  (such as an HTMX out-of-band swap), compose:
+  - `ToastViewport(…)` — fixed bottom-right flex column container.
+  - `Toast(…)` — one toast card (`role="status"`, overridable).
+  - `ToastContent(…)` — horizontal flex layout inside a `Toast`.
+  - `ToastIcon(kind ToastKind, …)` — status icon for `ToastSuccess`,
+    `ToastInfo`, `ToastWarning`, `ToastError`, or `ToastLoading` (unknown or
+    empty kind renders an empty `<span>`; pass custom children to override).
+  - `ToastTitle(…)` / `ToastDescription(…)` — heading and supporting text.
+  - `ToastAction(…)` — outline small button (`<button type="button">`, or an
+    `<a>` when `html.HRef` is passed).
+  - `ToastClose(…)` — ghost icon-sm dismiss button; its `aria-label` comes
+    from `Labels.DialogClose`, and its default
+    `onclick="this.closest('[data-slot=toast]')?.remove()"` is skipped if you
+    pass a custom `html.OnClick` or any `hx-*` attribute.
+
+  ```go
+  shadcn.ToastViewport(html.ID("toasts"),
+      shadcn.Toast(
+          shadcn.ToastContent(
+              shadcn.ToastIcon(shadcn.ToastSuccess),
+              html.Div(html.Class("flex-1"),
+                  shadcn.ToastTitle("Saved"),
+                  shadcn.ToastDescription("Your changes are live."),
+              ),
+              shadcn.ToastAction(html.HRef("/history"), "View"),
+              shadcn.ToastClose(),
+          ),
+      ),
+  )
+  ```
+
+  Sonner's swipe-to-dismiss and stacking offsets are not reproduced.
 - **Sidebar** — `SidebarProvider` / `Sidebar` / `SidebarTrigger` /
   `SidebarRail` / `SidebarInput` / `SidebarInset` / `SidebarHeader` /
   `SidebarContent` / `SidebarFooter` / `SidebarGroup*` (including
@@ -1001,10 +1066,16 @@ generate a month grid server-side with Go's `time` package. The zero-value
   `SidebarMenuSkeleton`) / `SidebarSeparator` (~23 parts). The
   expand ↔ icon-collapse state lives in a `data-state` on the wrapper; one
   shared `sidebarToggle` script persists it to the `sidebar_state` cookie,
-  restores it on load and binds Cmd/Ctrl+B. `SidebarMenuButton` given an
-  `href` is an `<a>`, the navigation link upstream renders with `asChild`.
-  The floating/inset variants and the mobile-becomes-Sheet behavior are not
-  reproduced.
+  restores it on load and binds Cmd/Ctrl+B. `SidebarRail` adds an interactive
+  edge rail along the sidebar border (localizable via `Labels.SidebarTrigger`);
+  `SidebarInput` renders a compact search `<input>`; `SidebarMenuButton`,
+  `SidebarGroupAction`, and `SidebarMenuAction(showOnHover, …)` render as
+  `<button type="button">` by default or `<a>` when given `html.HRef` (the
+  Go equivalent of upstream's `asChild`/`render` prop); `SidebarMenuSkeleton(showIcon, …)`
+  renders a deterministic `[--skeleton-width:70%]` placeholder row without
+  inline `style` (override with `html.Class("[--skeleton-width:60%]")` to stay
+  CSP-safe). The floating/inset variants and the mobile-becomes-Sheet behavior
+  are not reproduced.
 
 ## Post-restructure components (July 2026)
 

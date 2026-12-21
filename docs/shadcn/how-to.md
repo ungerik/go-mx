@@ -9,10 +9,13 @@ Task-oriented recipes. Each assumes you've done the
 
 - [Set up Tailwind v4 for production](#set-up-tailwind-v4-for-production)
 - [Override or extend a component's classes](#override-or-extend-a-components-classes)
+- [Configure component sizes, orientations, and variants with typed option attributes](#configure-component-sizes-orientations-and-variants-with-typed-option-attributes)
 - [Wire a component to htmx](#wire-a-component-to-htmx)
+- [Push declarative and htmx toast notifications](#push-declarative-and-htmx-toast-notifications)
 - [Build a confirm dialog](#build-a-confirm-dialog)
 - [Give a non-button the button look](#give-a-non-button-the-button-look)
 - [Serve the built-in labels in another language](#serve-the-built-in-labels-in-another-language)
+- [Upgrade a downstream app from `new-york-v4` to `vega`](#upgrade-a-downstream-app-from-new-york-v4-to-vega)
 - [Export a page to static HTML](#export-a-page-to-static-html)
 
 ---
@@ -126,12 +129,79 @@ your override appears in place of the base class it conflicts with.
 
 ---
 
+## Configure component sizes, orientations, and variants with typed option attributes
+
+Several components support optional layout or size axes without changing their
+constructor signatures. Pass the typed `mx.Attrib` values directly in the
+component's variadic arguments alongside other attributes and children.
+
+### Steps
+
+1. Pass typed size, orientation, or variant constants directly to the
+   component:
+
+   ```go
+   // Compact card and small/large avatars:
+   shadcn.Card(shadcn.CardSizeSM,
+       shadcn.CardHeader(
+           shadcn.CardTitle("Team"),
+           shadcn.CardDescription("Compact spacing (--spacing(4))."),
+       ),
+       shadcn.CardContent(
+           shadcn.AvatarGroup(
+               shadcn.Avatar(shadcn.AvatarSizeSM, shadcn.AvatarFallback("AL")),
+               shadcn.Avatar(shadcn.AvatarSizeSM, shadcn.AvatarFallback("BK")),
+               shadcn.AvatarGroupCount("+3"),
+           ),
+       ),
+   )
+
+   // Compact switch:
+   shadcn.Switch(shadcn.SwitchSizeSM, html.Name("alerts"), html.Checked)
+
+   // Vertical underline tabs:
+   shadcn.Tabs("settings", shadcn.TabsVertical,
+       shadcn.TabsList(shadcn.TabsListLine,
+           shadcn.TabsTrigger("settings", "profile", true, "Profile"),
+           shadcn.TabsTrigger("settings", "billing", false, "Billing"),
+       ),
+       shadcn.TabsContent("settings", "profile", true, "Profile settings"),
+       shadcn.TabsContent("settings", "billing", false, "Billing settings"),
+   )
+
+   // Vertical toggle group with spaced pills:
+   shadcn.ToggleGroup(shadcn.ToggleGroupSingle, shadcn.ToggleOutline, "", "align",
+       shadcn.ToggleGroupVertical, shadcn.ToggleGroupSpacing(2),
+       shadcn.ToggleGroupItem("align", "left", shadcn.ToggleOutline, "", "Left"),
+       shadcn.ToggleGroupItem("align", "center", shadcn.ToggleOutline, "", "Center"),
+   )
+   ```
+
+2. If you pass the same option twice (for example, overriding a shared helper's
+   default), the last value wins automatically through `StyleSlot`.
+
+### Verification
+
+Render the component and check the emitted `data-*` attribute (`data-size="sm"`,
+`data-orientation="vertical"`, `data-variant="line"`, `data-spacing="2"`). For
+`TabsVertical`, pressing `ArrowDown` and `ArrowUp` in the browser moves focus
+and activates tabs along the vertical axis.
+
+### Troubleshooting
+
+- **`Render` returns an `invalid value` error:** you constructed an enum option
+  from an invalid string (such as `shadcn.CardSize("xl")`) or passed a negative
+  integer to `shadcn.ToggleGroupSpacing(-1)`. All typed option attributes
+  validate at render time rather than emitting broken attributes.
+
+---
+
 ## Wire a component to htmx
 
-`Toggle`, `TabsTrigger`, and `ToggleGroupItem` ship a default inline `onclick`
-that flips their state client-side. If you pass **any** `hx-*` attribute, the
-component drops that default and lets [htmx](https://htmx.org) drive instead — the
-signature is unchanged.
+`Toggle`, `TabsTrigger`, `ToggleGroupItem`, and `ToastClose` ship a default
+inline `onclick` that updates or removes their state client-side. If you pass
+**any** `hx-*` attribute, the component drops that default and lets
+[htmx](https://htmx.org) drive instead — the signature is unchanged.
 
 ### Steps
 
@@ -161,6 +231,85 @@ the swapped-in markup replaces the button. Without any `hx-*` attribute, the sam
 - **Both the default onclick *and* htmx fire:** you passed the `hx-*` attribute as
   a raw string the component doesn't recognize as `hx-*`. Use the `hx` package
   helpers so the opt-out detection (`hasHX`) sees them.
+
+---
+
+## Push declarative and htmx toast notifications
+
+Use `ToastViewport` and the `Toast` family when notifications come from your
+server (initial render, HTMX out-of-band swaps, or Server-Sent Events) instead
+of a client-side `toast(...)` call.
+
+### Prerequisites
+
+- A page with Tailwind v4 configured for `shadcn`
+- Optional: htmx loaded in `<head>` if you want out-of-band swaps or
+  server-acknowledged dismissal
+
+### Steps
+
+1. Render a `ToastViewport` once in your page layout with a stable id:
+
+   ```go
+   shadcn.ToastViewport(html.ID("toasts"))
+   ```
+
+2. Return a toast fragment from an HTTP handler using an HTMX out-of-band swap
+   into `#toasts`:
+
+   ```go
+   import (
+       "unger.software/go-mx/html"
+       "unger.software/go-mx/hx"
+       "unger.software/go-mx/shadcn"
+   )
+
+   oobToast := html.Div(hx.SwapOOB(hx.SwapBeforeEnd, "#toasts"),
+       shadcn.Toast(
+           shadcn.ToastContent(
+               shadcn.ToastIcon(shadcn.ToastSuccess),
+               html.Div(html.Class("flex-1"),
+                   shadcn.ToastTitle("Changes saved"),
+                   shadcn.ToastDescription("Your settings are now active."),
+               ),
+               shadcn.ToastAction(html.HRef("/audit-log"), "View"),
+               shadcn.ToastClose(),
+           ),
+       ),
+   )
+   ```
+
+3. To make the close button notify the server instead of removing the toast
+   purely client-side, pass any `hx-*` attribute to `ToastClose`:
+
+   ```go
+   shadcn.ToastClose(
+       hx.Delete("/notifications/42"),
+       hx.Target("closest [data-slot=toast]"),
+       hx.Swap(hx.SwapDelete),
+   )
+   ```
+
+   Because `hx-*` is present, `ToastClose` omits its default
+   `onclick="this.closest('[data-slot=toast]')?.remove()"` handler.
+
+### Verification
+
+Trigger the handler: the toast appears in the bottom-right viewport with a
+green check icon (`ToastSuccess`), an `<a>` link for `ToastAction` (since
+`html.HRef` was passed), and a close button whose `aria-label` comes from
+`Labels.DialogClose`. Clicking `ToastClose` removes the toast (or sends the
+`DELETE` request when `hx.Delete` is wired).
+
+### Troubleshooting
+
+- **Toast icon is blank:** `ToastIcon` renders a built-in lucide SVG for
+  `ToastSuccess`, `ToastInfo`, `ToastWarning`, `ToastError`, and `ToastLoading`;
+  an empty or unknown `ToastKind` renders an empty `<span>` unless you pass
+  custom children.
+- **Urgent error needs immediate screen-reader announcement:** `Toast` defaults
+  to `role="status"` (polite). Pass `html.Role("alert")` on error toasts to
+  override it.
 
 ---
 
@@ -239,10 +388,10 @@ control.
 Several components render built-in UI strings the caller never passes:
 
 - **Navigation, dialogs, and controls:** close buttons (`DialogContent`,
-  `SheetContent`), pagination captions and landmarks, breadcrumb and pagination
-  ellipses, `Calendar` navigation/caption/day labels, `Carousel` arrows,
-  `CodeBlockCopyButton` ("Copy" / "Copied"), `MessageScrollerButton`,
-  `NavigationMenu`, `SidebarTrigger`, and `Spinner`.
+  `SheetContent`, `ToastClose`), pagination captions and landmarks, breadcrumb
+  and pagination ellipses, `Calendar` navigation/caption/day labels, `Carousel`
+  arrows, `CodeBlockCopyButton` ("Copy" / "Copied"), `MessageScrollerButton`,
+  `NavigationMenu`, `SidebarTrigger`, `SidebarRail`, and `Spinner`.
 - **`Combobox`:** search placeholder, empty-state text, and default trigger
   text.
 - **Reflected forms (`shadcn.FieldDecider`):** clear checkboxes, date-picker
@@ -390,6 +539,72 @@ dropdowns).
 **One control needs a name the translation cannot know.** Pass your own
 `html.Attrib("aria-label", …)`; a caller-supplied attribute still wins over the
 context label.
+
+---
+
+## Upgrade a downstream app from `new-york-v4` to `vega`
+
+All `shadcn` components now follow upstream's `vega` style (reconstructed from
+`bases/base/ui` + `style-vega.css`). No Go function signatures or behavior
+broke, so existing code compiles unchanged, but compiled CSS and visual styling
+update.
+
+### Steps
+
+1. Regenerate `shadcn-source.css` (if you use the Tailwind v4 CLI) and rebuild
+   your stylesheet so Tailwind scans the updated utility classes (`rounded-4xl`,
+   `ring-foreground/10`, `backdrop:bg-black/10`, `[&:popover-open]:flex`, …):
+
+   ```bash
+   SHADCN_DIR=$(go list -f '{{.Dir}}' unger.software/go-mx/shadcn)
+   test -n "$SHADCN_DIR" && printf '@source "%s";\n' "${SHADCN_DIR//\\//}" > shadcn-source.css
+   npx @tailwindcss/cli -i input.css -o public/app.css --minify
+   ```
+
+2. Review the main visual changes on your pages:
+   - **Buttons & badges:** `ButtonDestructive` and `BadgeDestructive` now use
+     tinted destructive backgrounds (`bg-destructive/10 text-destructive`)
+     instead of solid red; `Badge` is pill-shaped (`rounded-4xl`); buttons use
+     tighter horizontal padding (`px-2.5`).
+   - **Surfaces & overlays:** `Card`, `Dialog`, `AlertDialog`, `Popover`,
+     `HoverCard`, and menus switch from `border` to `ring-1 ring-foreground/10`;
+     modal backdrops use a lighter frosted scrim (`backdrop:bg-black/10` with
+     `backdrop-blur-xs`).
+   - **Controls & menus:** `RadioGroupItem` fills with `bg-primary`; `Progress`
+     uses a thinner muted track (`bg-muted h-1.5`); hover/active states on
+     `Toggle`, `Calendar`, `Command`, `Menubar`, and `NavigationMenu` shift
+     from `accent` to `muted`; `DropdownMenu` and `ContextMenu` move
+     checkbox/radio checkmarks to the right.
+
+3. Override any component back to a previous visual choice with `html.Class` —
+   caller classes always win Tailwind conflicts through `Cn`:
+
+   ```go
+   // Keep a solid destructive button on one action:
+   shadcn.Button(shadcn.ButtonDestructive, shadcn.SizeDefault,
+       html.Class("bg-destructive text-white hover:bg-destructive/90"),
+       "Delete account",
+   )
+
+   // Keep a darker modal backdrop on one dialog:
+   shadcn.DialogContent("confirm",
+       html.Class("backdrop:bg-black/50 backdrop:backdrop-blur-none"),
+       /* … */
+   )
+   ```
+
+### Verification
+
+Open a page with a `Button`, `Card`, `Dialog`, and `Popover` after rebuilding
+CSS: closed popovers and tooltips stay hidden until triggered, surfaces show
+the subtle `ring-foreground/10` outline, and any per-component overrides apply
+cleanly without duplicate `class` attributes.
+
+### Troubleshooting
+
+- **New styles (`rounded-4xl`, `ring-foreground/10`, `bg-destructive/10`) are
+  missing in production:** `shadcn-source.css` still points to an older version
+  in your Go module cache. Re-run step 1 after every `go get` upgrade.
 
 ---
 

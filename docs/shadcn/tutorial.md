@@ -107,9 +107,9 @@ into CSS. The no-build way (great for development and demos) is the
 
 First, grab the shadcn theme tokens. Copy
 [`internal/shadcntheme/theme.css`](https://github.com/ungerik/go-mx/blob/main/internal/shadcntheme/theme.css)
-from the go-mx repo into your project as `theme.css` — it's the shadcn
-new-york-v4 `globals.css` (the `--background`, `--primary`, … variable
-definitions the components reference).
+from the go-mx repo into your project as `theme.css` — it defines the standard
+shadcn OKLCH CSS variables (`--background`, `--primary`, `--popover`, …) that
+the `vega` components reference.
 
 Then embed it and wire the `<head>`:
 
@@ -231,8 +231,11 @@ serve over HTTP, pick up Tailwind styling, and compose into a larger layout.
 
 From here:
 
-- **[How-to guides](how-to.html)** — production Tailwind setup, overriding
-  classes, htmx, confirm dialogs, static export.
+- **[How-to guides](how-to.html)** — production Tailwind setup, typed option
+  attributes, declarative toasts, overriding classes, htmx, confirm dialogs,
+  static export.
+- **[Explanation](explanation.html)** — why `shadcn` tracks Base UI and the
+  `vega` style with web-platform primitives instead of a JS runtime.
 - **[Component gallery](gallery/)** — every component live next to its source,
   to copy from.
 - **[Component reference](https://github.com/ungerik/go-mx/blob/main/shadcn/README.md)**
