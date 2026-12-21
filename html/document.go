@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/domonda/go-errs"
 
@@ -17,6 +18,45 @@ import (
 // DOCTYPE is the HTML5 document type declaration `<!DOCTYPE html>` that
 // must precede the root <html> element of a full document.
 const DOCTYPE Raw = `<!DOCTYPE html>`
+
+type documentScriptKey struct{}
+
+type documentScripts struct {
+	mu      sync.Mutex
+	sources []string
+}
+
+// Collect definitions until the end of the body so an inert template
+// cannot consume the only copy of a shared script.
+func (scripts *documentScripts) Render(ctx context.Context, w mx.Writer) error {
+	scripts.mu.Lock()
+	sources := slices.Clone(scripts.sources)
+	scripts.mu.Unlock()
+	for _, source := range sources {
+		if err := ScriptJS(source).Render(ctx, w); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// ScriptJSOnce renders trusted JavaScript once at the end of the body
+// of a Document, in first-use order. Outside a Document each fragment carries its own script.
+// Use this for shared definitions, never per-instance initialization.
+// The same trusted-source restrictions as ScriptJS apply.
+func ScriptJSOnce(source string) mx.Component {
+	return mx.ComponentFunc(func(ctx context.Context, w mx.Writer) error {
+		if scripts, ok := ctx.Value(documentScriptKey{}).(*documentScripts); ok {
+			scripts.mu.Lock()
+			if !slices.Contains(scripts.sources, source) {
+				scripts.sources = append(scripts.sources, source)
+			}
+			scripts.mu.Unlock()
+			return nil
+		}
+		return ScriptJS(source).Render(ctx, w)
+	})
+}
 
 // Document is a Component for a complete HTML5 page. It renders the
 // DOCTYPE, an <html> root, a <head> assembled from the metadata fields,
@@ -191,6 +231,8 @@ func NewDocument(title string, body ...any) *Document {
 // when <body> is written, after the <head>, as on any element: values can
 // depend on ctx, so they are computed only once, while writing.
 func (d *Document) Render(ctx context.Context, w mx.Writer) error {
+	scripts := new(documentScripts)
+	ctx = context.WithValue(ctx, documentScriptKey{}, scripts)
 	hint := ""
 	if d.bodyAttribsFromArgs {
 		// The caller may never have named the field, so say where its
@@ -237,7 +279,7 @@ func (d *Document) Render(ctx context.Context, w mx.Writer) error {
 		&mx.Element{
 			Name:     "body",
 			Attribs:  d.BodyAttribs,
-			Children: append(mx.Components{}, d.BodyChildren...),
+			Children: append(slices.Clip(d.BodyChildren), scripts),
 		},
 		Raw("\n</html>"),
 	}.Render(ctx, w)
