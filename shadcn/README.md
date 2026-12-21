@@ -847,7 +847,9 @@ CSS Anchor Positioning is element-relative, not cursor-relative. ContextMenu
 opts out of anchor positioning entirely (`ContextMenuContent` carries no
 `position-anchor` / `position-area` style); the script measures the open menu and keeps
 its edges inside the viewport. Moving a touch more than ten pixels cancels
-the pending long press.
+the pending long press. Supplying any of `onpointerdown`, `onpointermove`,
+`onpointerup` or `onpointercancel` on `ContextMenuTrigger` disables the
+built-in long press so the caller controls the whole gesture.
 
 ### Inline scripts (Tier 3)
 

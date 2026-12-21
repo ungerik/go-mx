@@ -91,6 +91,18 @@ key('Escape');
 await wait(20);
 out.back = opened('items') && !opened('child') && active() === 'sub';
 hover(by('sub'));
+by('sub').click();
+await wait(200);
+out.clickFocus = opened('child') && active() === 'nested';
+key('Escape');
+await wait(25);
+hover(by('sub'));
+by('sub').click();
+await wait(25);
+key('Escape');
+await wait(200);
+out.clickEscape = !opened('child') && opened('items') && active() === 'sub';
+hover(by('sub'));
 await wait(200);
 hover(by('a'));
 hover(by('nested'));
@@ -103,7 +115,7 @@ by('modal').click();
 await wait(20);
 out.modal = by('dlg').contains(document.activeElement) && !opened('items');
 `, nil)
-	checkRecorded(t, got, map[string]any{"last": "sub", "keyboardWins": "sub", "repeat": "c", "match": "c", "skip": "check", "checked": true, "stay": true, "nestedControl": true, "child": true, "back": true, "travel": true, "hoverEscape": true, "modal": true})
+	checkRecorded(t, got, map[string]any{"last": "sub", "keyboardWins": "sub", "repeat": "c", "match": "c", "skip": "check", "checked": true, "stay": true, "nestedControl": true, "child": true, "back": true, "clickFocus": true, "clickEscape": true, "travel": true, "hoverEscape": true, "modal": true})
 }
 
 func TestMenuSwitchInChrome(t *testing.T) {
@@ -163,6 +175,20 @@ key('Escape');
 out.opener=active();
 `, nil)
 	checkRecorded(t, got, map[string]any{"switch": true, "hover": true, "edges": true, "cancel": true, "long": true, "consumed": true, "released": true, "replaced": true, "suppressed": true, "rightClick": true, "opener": "insideArea"})
+}
+
+func TestContextMenuCustomReleaseInChrome(t *testing.T) {
+	body := html.Div(
+		ContextMenuTrigger("ctx", html.ID("area"), html.Attrib("onpointerup", "window.released=true")),
+		ContextMenuContent("ctx", ContextMenuItem("Options")))
+	got := runInChrome(t, body, interactionHelpers+`
+for (const type of ['pointerdown', 'pointerup']) {
+  by('area').dispatchEvent(new PointerEvent(type, { pointerType: 'touch', isPrimary: true }));
+}
+await wait(550);
+out.tap = window.released && !opened('ctx');
+`, nil)
+	checkRecorded(t, got, map[string]any{"tap": true})
 }
 
 func TestMenuScriptPerDocument(t *testing.T) {

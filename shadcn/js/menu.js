@@ -79,6 +79,7 @@ if (!window.menuKeyNav) {
       i = e.target.closest(item);
     if (!i || i.closest(panel) !== p || e.defaultPrevented || disabled(i) || nestedControl(e.target, i))
       return;
+    clearTimeout(p.mxSwitch);
     if (i.hasAttribute('popovertarget')) return open(i);
     if (i.role === 'menuitem') return close(p, true);
     if (!i.hasAttribute('data-menu-local')) return;

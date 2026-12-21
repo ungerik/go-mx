@@ -111,7 +111,8 @@ func ContextMenu(attribsChildren ...any) *mx.Element {
 // canvas — can serve as the trigger zone. menuID is validated.
 //
 // Defaults: oncontextmenu="contextMenuOpen(event,'{menuID}')". The script is
-// appended once as a child of the trigger.
+// emitted once per document. Providing a pointerdown, pointerup, pointermove
+// or pointercancel handler takes over the entire long-press gesture.
 func ContextMenuTrigger(menuID string, attribsChildren ...any) *mx.Element {
 	if err := validateID(menuID); err != nil {
 		return mx.NewErrElement(err)
@@ -126,8 +127,10 @@ func ContextMenuTrigger(menuID string, attribsChildren ...any) *mx.Element {
 	if e.AttribIndex("onkeydown") < 0 {
 		e.Attribs = append(e.Attribs, html.OnKeyDown("mxContextKey(event,'"+menuID+"')"))
 	}
-	for _, name := range []string{"onpointerdown", "onpointerup", "onpointercancel", "onpointermove"} {
-		if e.AttribIndex(name) < 0 {
+	// The timer and its cancellation handlers must be installed together.
+	press := []string{"onpointerdown", "onpointerup", "onpointercancel", "onpointermove"}
+	if !slices.ContainsFunc(press, func(name string) bool { return e.AttribIndex(name) >= 0 }) {
+		for _, name := range press {
 			e.Attribs = append(e.Attribs, html.Attrib(name, "mxContextPress(event,'"+menuID+"')"))
 		}
 	}
