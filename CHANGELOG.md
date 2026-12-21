@@ -13,6 +13,20 @@ minor versions.
 
 ## [Unreleased]
 
+### Fixed
+
+- **`shadcn.Tabs` keyboard navigation**: added WAI-ARIA APG keyboard navigation
+  (`tabsSelect.key` in the shared `tabsSelect` script, wired via a delegated
+  overridable `onkeydown` on `TabsList`) so keyboard-only users can move
+  between tabs instead of being trapped by roving `tabindex="-1"`. Supports
+  `ArrowRight`/`ArrowLeft` (`ArrowDown`/`ArrowUp` when `TabsList` has
+  `aria-orientation="vertical"` or `TabsList`/`Tabs` has
+  `data-orientation="vertical"`) with wrapping, `Home`/`End`, skipping
+  `disabled` and `aria-disabled="true"` triggers, ignoring `Ctrl`/`Alt`/`Meta`
+  and IME composition, keeping roving `tabindex` in sync, and automatically
+  activating the focused tab via `.click()` so default, custom `onclick`, and
+  `hx-*` triggers all work.
+
 ## [v0.1.1] - 2026-12-11
 
 ### Changed

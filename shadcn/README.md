@@ -567,9 +567,19 @@ rewritten to native equivalents:
   chevron-down icon that rotates `group-open:rotate-180`.
 - **Tabs** — `Tabs(id, …)` / `TabsList(…)` / `TabsTrigger(tabsID, value,
   active, …)` / `TabsContent(tabsID, value, active, …)`. Faithful
-  `role="tablist"`/`role="tab"`/`role="tabpanel"` markup; one short
-  `tabsSelect` script is emitted once per `Tabs` instance (guarded with
-  `if(!window.tabsSelect)`).
+  `role="tablist"`/`role="tab"`/`role="tabpanel"` markup; one short inline
+  script emitted once per `Tabs` instance (guarded with
+  `if(!window.tabsSelect)`) defines `tabsSelect` (click-driven tab switching)
+  and `tabsSelect.key` (wired via `onkeydown` on `TabsList`, overridable with
+  a caller `onkeydown`). Keyboard navigation follows the WAI-ARIA APG tabs
+  pattern with automatic activation: `ArrowRight`/`ArrowLeft` (or
+  `ArrowDown`/`ArrowUp` when `TabsList` carries `aria-orientation="vertical"`
+  or `TabsList`/`Tabs` carries `data-orientation="vertical"`) move focus
+  across enabled triggers with wrapping, `Home`/`End` jump to the first/last
+  enabled trigger, `disabled` and `aria-disabled="true"` triggers are skipped,
+  modified keys (`Ctrl`/`Alt`/`Meta`) and IME composition are ignored, roving
+  `tabindex` is kept in sync, and moving focus clicks the trigger so both the
+  default `tabsSelect` and caller `onclick` or `hx-*` handlers run.
 - **ToggleGroup** — `ToggleGroup(groupType, variant, size, id, …)` +
   `ToggleGroupItem(groupID, value, variant, size, …)`. `groupType` is
   `ToggleGroupSingle` or `ToggleGroupMultiple`. Items are styled with
@@ -655,7 +665,9 @@ shadcn.Tabs("settings",
 ```
 
 The shared `tabsSelect` / `toggleGroupClick` scripts are still emitted by the
-root (they are tiny and harmless if no trigger calls them).
+root (for `Tabs`, `tabsSelect.key` in that script continues to drive keyboard
+navigation on `TabsList` by clicking each focused trigger so htmx handles it;
+`toggleGroupClick` is tiny and harmless if no trigger calls it).
 
 ### Open / close animations
 
