@@ -13,6 +13,8 @@ minor versions.
 
 ## [Unreleased]
 
+## [v0.2.1] - 2026-12-21
+
 ### Changed
 
 - **`internal/shadcntheme/theme.css` now matches upstream's `vega` / `neutral`
