@@ -49,6 +49,34 @@ func TestTailwindInput(t *testing.T) {
 	}
 }
 
+func TestThemeTokens(t *testing.T) {
+	for _, want := range []string{
+		"--radius-sm: calc(var(--radius) * 0.6);",
+		"--radius-md: calc(var(--radius) * 0.8);",
+		"--radius-lg: var(--radius);",
+		"--radius-xl: calc(var(--radius) * 1.4);",
+		"--radius-2xl: calc(var(--radius) * 1.8);",
+		"--radius-3xl: calc(var(--radius) * 2.2);",
+		"--radius-4xl: calc(var(--radius) * 2.6);",
+	} {
+		if !strings.Contains(CSS, want) {
+			t.Errorf("theme.css misses %q", want)
+		}
+	}
+	// Upstream neutral defines the five greyscale chart tokens in both :root and .dark.
+	for _, want := range []string{
+		"--chart-1: oklch(0.87 0 0);",
+		"--chart-2: oklch(0.556 0 0);",
+		"--chart-3: oklch(0.439 0 0);",
+		"--chart-4: oklch(0.371 0 0);",
+		"--chart-5: oklch(0.269 0 0);",
+	} {
+		if got := strings.Count(CSS, want); got != 2 {
+			t.Errorf("theme.css has %d occurrences of %q, want 2 (:root and .dark)", got, want)
+		}
+	}
+}
+
 // TestTailwindBrowserIntegrity downloads the script at TailwindBrowserURL and
 // checks that its sha384 digest is TailwindBrowserIntegrity. A browser refuses
 // to run a script whose bytes do not match the hash, so a wrong hash after a

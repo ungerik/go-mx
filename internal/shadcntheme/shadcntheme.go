@@ -1,9 +1,10 @@
 // Package shadcntheme is the page head the go-mx demo sites share: the
-// shadcn/ui new-york-v4 theme tokens compiled in the browser by the
-// @tailwindcss/browser CDN build, and the light/dark switch that carries
-// across page loads. The component gallery (cmd/shadcn-gallery) and the
-// documentation site (tools/gen-docs-site) both build their <head> with
-// [Head], so the two look the same without either forking the theme.
+// shadcn/ui neutral theme tokens and @theme inline mapping (matching the vega
+// components) compiled in the browser by the @tailwindcss/browser CDN build,
+// and the light/dark switch that carries across page loads. The component
+// gallery (cmd/shadcn-gallery) and the documentation site (tools/gen-docs-site)
+// both build their <head> with [Head], so the two look the same without either
+// forking the theme.
 //
 // It is internal because it is demo plumbing, not library API: an
 // application ships compiled Tailwind CSS instead of the CDN build. The
@@ -19,9 +20,9 @@ import (
 	"unger.software/go-mx/html"
 )
 
-// CSS is the shadcn/ui new-york-v4 globals.css, the Tailwind v4 input that
-// [Head] puts into a <style type="text/tailwindcss"> block. See theme.css for
-// the full note.
+// CSS is the shadcn/ui neutral theme tokens and @theme inline mapping (for the
+// vega style), the Tailwind v4 input that [Head] puts into a
+// <style type="text/tailwindcss"> block. See theme.css for the full note.
 //
 //go:embed theme.css
 var CSS string

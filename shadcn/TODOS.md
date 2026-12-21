@@ -271,6 +271,7 @@ row.
 | `cva/` `New` | [joe-bell/cva](https://github.com/joe-bell/cva) class-variance-authority | v0.7.1 (`45462dd`) | npm `class-variance-authority`; v0.7.1 is still the latest (2026-11-14) |
 | `cva/` `Config.Composes` | joe-bell/cva `cva` beta | v1.0.0-beta.12 (`1d93698`), still the latest on 2026-11-14 | `packages/cva/src/config.ts` and the "cva — composes" tests in `index.test.ts` |
 | all shadcn components (`bases/base/ui` + `style-vega.css`) | shadcn-ui/ui `apps/v4/registry/bases/base/ui` + `apps/v4/registry/styles/style-vega.css` | `b37b8de` (2026-12-18) | `gh api "repos/shadcn-ui/ui/compare/<old>...<new>"` on `apps/v4/registry/bases/base/ui/` and `apps/v4/registry/styles/style-vega.css` |
+| `internal/shadcntheme/theme.css` | shadcn-ui/ui `apps/v4/registry/themes.ts` (`neutral`) + `apps/v4/app/globals.css` (`@theme inline`) | `b37b8de` (2026-12-18) | `gh api "repos/shadcn-ui/ui/compare/<old>...<new>"` on `apps/v4/registry/themes.ts` and `apps/v4/app/globals.css` |
 
 Policy for a sync:
 

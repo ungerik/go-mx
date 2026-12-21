@@ -70,7 +70,7 @@ The `shadcn` components emit only Tailwind v4 utility classes and rely on the
 shadcn CSS variables (`--background`, `--primary`, …). Rather than add a node
 toolchain to this pure-Go repo, the gallery loads
 [`@tailwindcss/browser`](https://www.npmjs.com/package/@tailwindcss/browser):
-the shadcn/ui new-york-v4 theme tokens
+the shadcn/ui neutral theme tokens
 ([`internal/shadcntheme/theme.css`](../../internal/shadcntheme/theme.css)) go in a
 `<style type="text/tailwindcss">` block and the
 CDN script compiles them plus the classes it finds in the live DOM at runtime.

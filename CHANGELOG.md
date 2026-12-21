@@ -13,6 +13,13 @@ minor versions.
 
 ## [Unreleased]
 
+### Changed
+
+- **`internal/shadcntheme/theme.css` now matches upstream's `vega` / `neutral` theme** (`shadcn-ui/ui` at `b37b8de`):
+  - **Radius scale**: switched `@theme inline` from the old `new-york-v4` pixel-offset scale (`- 4px` / `- 2px` / `+ 4px`) to upstream's multiplicative scale (`* 0.6` through `* 2.6`) and added `--radius-2xl`, `--radius-3xl`, and `--radius-4xl` so `vega` classes such as `rounded-2xl` (toasts) and `rounded-4xl` (badges) scale with `--radius`.
+  - **Chart palette**: updated `--chart-1`–`--chart-5` in `:root` and `.dark` to upstream `neutral`'s five-step greyscale palette (`oklch(0.87 0 0)` down to `oklch(0.269 0 0)`).
+  - Downstream apps that copied `internal/shadcntheme/theme.css` should update their theme file (see `docs/shadcn/how-to.md#upgrade-a-downstream-app-from-new-york-v4-to-vega`).
+
 ## [v0.2.0] - 2026-12-21
 
 ### Added
