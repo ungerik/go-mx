@@ -544,14 +544,40 @@ context label.
 
 ## Upgrade a downstream app from `new-york-v4` to `vega`
 
-All `shadcn` components now follow upstream's `vega` style (reconstructed from
-`bases/base/ui` + `style-vega.css`). No Go function signatures or behavior
-broke, so existing code compiles unchanged, but compiled CSS and visual styling
+All `shadcn` components and `internal/shadcntheme/theme.css` now follow
+upstream's `vega` style and `neutral` theme (reconstructed from
+`bases/base/ui` + `style-vega.css`, `registry/themes.ts`, and
+`app/globals.css`). No Go function signatures or behavior broke, so existing
+code compiles unchanged, but compiled CSS, theme tokens, and visual styling
 update.
 
 ### Steps
 
-1. Regenerate `shadcn-source.css` (if you use the Tailwind v4 CLI) and rebuild
+1. Update your copied `theme.css` from
+   [`internal/shadcntheme/theme.css`](https://github.com/ungerik/go-mx/blob/main/internal/shadcntheme/theme.css)
+   (or apply the two token changes to your own theme file):
+   - **Multiplicative radius scale** in `@theme inline` — replaces the old
+     pixel-offset scale (`- 4px` / `- 2px` / `+ 4px`) and adds `--radius-2xl`
+     through `--radius-4xl` used by `vega` components such as `Toast`
+     (`rounded-2xl`) and `Badge` (`rounded-4xl`):
+
+     ```css
+     --radius-sm: calc(var(--radius) * 0.6);
+     --radius-md: calc(var(--radius) * 0.8);
+     --radius-lg: var(--radius);
+     --radius-xl: calc(var(--radius) * 1.4);
+     --radius-2xl: calc(var(--radius) * 1.8);
+     --radius-3xl: calc(var(--radius) * 2.2);
+     --radius-4xl: calc(var(--radius) * 2.6);
+     ```
+
+   - **Greyscale chart palette** in `:root` and `.dark` — upstream's `neutral`
+     theme now uses five greyscale steps in both modes (`--chart-1: oklch(0.87 0 0)`
+     through `--chart-5: oklch(0.269 0 0)`). If your charts rely on multi-hue
+     series colors, keep your own `--chart-1`–`--chart-5` values or pass
+     per-series `ChartSeries.Color` / `ChartData.CategoryColors`.
+
+2. Regenerate `shadcn-source.css` (if you use the Tailwind v4 CLI) and rebuild
    your stylesheet so Tailwind scans the updated utility classes (`rounded-4xl`,
    `ring-foreground/10`, `backdrop:bg-black/10`, `[&:popover-open]:flex`, …):
 
@@ -561,7 +587,7 @@ update.
    npx @tailwindcss/cli -i input.css -o public/app.css --minify
    ```
 
-2. Review the main visual changes on your pages:
+3. Review the main visual changes on your pages:
    - **Buttons & badges:** `ButtonDestructive` and `BadgeDestructive` now use
      tinted destructive backgrounds (`bg-destructive/10 text-destructive`)
      instead of solid red; `Badge` is pill-shaped (`rounded-4xl`); buttons use
@@ -576,7 +602,7 @@ update.
      from `accent` to `muted`; `DropdownMenu` and `ContextMenu` move
      checkbox/radio checkmarks to the right.
 
-3. Override any component back to a previous visual choice with `html.Class` —
+4. Override any component back to a previous visual choice with `html.Class` —
    caller classes always win Tailwind conflicts through `Cn`:
 
    ```go
@@ -595,16 +621,20 @@ update.
 
 ### Verification
 
-Open a page with a `Button`, `Card`, `Dialog`, and `Popover` after rebuilding
-CSS: closed popovers and tooltips stay hidden until triggered, surfaces show
-the subtle `ring-foreground/10` outline, and any per-component overrides apply
-cleanly without duplicate `class` attributes.
+Open a page with a `Button`, `Badge`, `Card`, `Dialog`, and `Popover` after
+rebuilding CSS: closed popovers and tooltips stay hidden until triggered,
+surfaces show the subtle `ring-foreground/10` outline, `Badge` and `Toast`
+pick up the theme's `--radius-4xl` / `--radius-2xl` tokens, and any
+per-component overrides apply cleanly without duplicate `class` attributes.
 
 ### Troubleshooting
 
 - **New styles (`rounded-4xl`, `ring-foreground/10`, `bg-destructive/10`) are
   missing in production:** `shadcn-source.css` still points to an older version
-  in your Go module cache. Re-run step 1 after every `go get` upgrade.
+  in your Go module cache. Re-run step 2 after every `go get` upgrade.
+- **`rounded-2xl` / `rounded-4xl` don't scale with `--radius`:** your copied
+  `theme.css` still has the old four-step pixel-offset radius block; update
+  `@theme inline` as shown in step 1.
 
 ---
 

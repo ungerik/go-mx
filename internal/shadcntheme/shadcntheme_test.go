@@ -49,6 +49,53 @@ func TestTailwindInput(t *testing.T) {
 	}
 }
 
+func cssBlock(t *testing.T, css, selector string) string {
+	t.Helper()
+	header := selector + " {"
+	_, rest, ok := strings.Cut(css, header)
+	if !ok {
+		t.Fatalf("theme.css misses %q block", selector)
+	}
+	body, _, ok := strings.Cut(rest, "\n}")
+	if !ok {
+		t.Fatalf("theme.css %q block is unterminated", selector)
+	}
+	return body
+}
+
+func TestThemeTokens(t *testing.T) {
+	themeInline := cssBlock(t, CSS, "@theme inline")
+	for _, want := range []string{
+		"--radius-sm: calc(var(--radius) * 0.6);",
+		"--radius-md: calc(var(--radius) * 0.8);",
+		"--radius-lg: var(--radius);",
+		"--radius-xl: calc(var(--radius) * 1.4);",
+		"--radius-2xl: calc(var(--radius) * 1.8);",
+		"--radius-3xl: calc(var(--radius) * 2.2);",
+		"--radius-4xl: calc(var(--radius) * 2.6);",
+	} {
+		if !strings.Contains(themeInline, want) {
+			t.Errorf("@theme inline block misses %q", want)
+		}
+	}
+	// Upstream neutral defines the five greyscale chart tokens in both :root and .dark.
+	chartTokens := []string{
+		"--chart-1: oklch(0.87 0 0);",
+		"--chart-2: oklch(0.556 0 0);",
+		"--chart-3: oklch(0.439 0 0);",
+		"--chart-4: oklch(0.371 0 0);",
+		"--chart-5: oklch(0.269 0 0);",
+	}
+	for _, selector := range []string{":root", ".dark"} {
+		block := cssBlock(t, CSS, selector)
+		for _, want := range chartTokens {
+			if !strings.Contains(block, want) {
+				t.Errorf("%s block misses %q", selector, want)
+			}
+		}
+	}
+}
+
 // TestTailwindBrowserIntegrity downloads the script at TailwindBrowserURL and
 // checks that its sha384 digest is TailwindBrowserIntegrity. A browser refuses
 // to run a script whose bytes do not match the hash, so a wrong hash after a

@@ -89,8 +89,9 @@ CSS turn them into a moving page:
 
 - **The shadcn theme.** Copy
   [`internal/shadcntheme/theme.css`](https://github.com/ungerik/go-mx/blob/main/internal/shadcntheme/theme.css)
-  from the go-mx repo into your project as `theme.css`. It is shadcn's
-  `globals.css`: the `--background`, `--primary`, … tokens.
+  from the go-mx repo into your project as `theme.css`. It defines shadcn's
+  `neutral` OKLCH color tokens (`--background`, `--primary`, …) and
+  `@theme inline` radius scale (`--radius-sm`–`--radius-4xl`).
 - **`magicui.CSS`.** A package-level Go string variable holding every
   animation: the `@keyframes`, the `animate-*` utilities, and the
   reduced-motion rules.

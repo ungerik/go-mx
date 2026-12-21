@@ -107,9 +107,10 @@ into CSS. The no-build way (great for development and demos) is the
 
 First, grab the shadcn theme tokens. Copy
 [`internal/shadcntheme/theme.css`](https://github.com/ungerik/go-mx/blob/main/internal/shadcntheme/theme.css)
-from the go-mx repo into your project as `theme.css` — it defines the standard
-shadcn OKLCH CSS variables (`--background`, `--primary`, `--popover`, …) that
-the `vega` components reference.
+from the go-mx repo into your project as `theme.css` — it defines upstream's
+`neutral` OKLCH color tokens (`--background`, `--primary`, `--popover`,
+greyscale `--chart-1`–`--chart-5`, …) and multiplicative `--radius-sm`–`--radius-4xl`
+scale that the `vega` components reference.
 
 Then embed it and wire the `<head>`:
 
