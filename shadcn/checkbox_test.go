@@ -25,8 +25,10 @@ func TestCheckboxDefault(t *testing.T) {
 			t.Errorf("missing %q in %s", want, out)
 		}
 	}
-	if strings.Contains(out, "data-[state=") {
-		t.Errorf("Radix data-[state= selector should have been rewritten: %s", out)
+	for _, bad := range []string{"data-[state=", "data-checked:", "data-unchecked:", "cn-"} {
+		if strings.Contains(out, bad) {
+			t.Errorf("library-only / cn token %q should have been rewritten: %s", bad, out)
+		}
 	}
 }
 

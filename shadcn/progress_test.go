@@ -15,7 +15,8 @@ func TestProgressDefault(t *testing.T) {
 		`aria-valuemin="0"`,
 		`aria-valuemax="100"`,
 		`aria-valuenow="40"`,
-		"bg-primary/20",
+		"bg-muted",
+		"h-1.5",
 		`data-slot="progress-indicator"`,
 		"bg-primary h-full",
 		"transform: translateX(-60%)",
@@ -49,7 +50,7 @@ func TestProgressClamps(t *testing.T) {
 
 func TestProgressCallerClassMerges(t *testing.T) {
 	out := render(t, Progress(50, html.Class("h-3")))
-	for _, want := range []string{"h-3", "bg-primary/20", "rounded-full"} {
+	for _, want := range []string{"h-3", "bg-muted", "rounded-full"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in %s", want, out)
 		}

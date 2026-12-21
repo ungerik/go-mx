@@ -16,16 +16,18 @@ func TestToggleDefault(t *testing.T) {
 		`aria-pressed="false"`,
 		`data-variant="default"`,
 		`data-size="default"`,
-		"aria-pressed:bg-accent", // rewritten from Radix data-[state=on]
-		"h-9",                    // default size
-		toggleAriaPressedFlip,    // default onclick body
+		"aria-pressed:bg-muted",
+		"h-9",                 // default size
+		toggleAriaPressedFlip, // default onclick body
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in %s", want, out)
 		}
 	}
-	if strings.Contains(out, "data-[state=on]") {
-		t.Errorf("Radix data-[state=on] should have been rewritten: %s", out)
+	for _, bad := range []string{"data-[state=on]", "cn-"} {
+		if strings.Contains(out, bad) {
+			t.Errorf("library-only / cn token %q should have been rewritten: %s", bad, out)
+		}
 	}
 }
 

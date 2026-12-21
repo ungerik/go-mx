@@ -101,12 +101,12 @@ func ToggleGroup(groupType ToggleGroupType, variant ToggleVariant, size ToggleSi
 		html.DataAttr("size", string(size.ValidOr(ToggleSizeDefault))),
 		html.DataAttr("toggle-group", id),
 	)
-	return StyleSlot(e, "toggle-group", "group/toggle-group flex w-fit items-center rounded-md data-[variant=outline]:shadow-xs")
+	return StyleSlot(e, "toggle-group", "group/toggle-group flex w-fit flex-row items-center rounded-md data-[variant=outline]:shadow-xs")
 }
 
 // toggleGroupItemJoinClasses are the join classes shadcn applies on top of
 // toggleVariants() for items packed against each other in a group.
-const toggleGroupItemJoinClasses = "min-w-0 flex-1 shrink-0 rounded-none shadow-none first:rounded-l-md last:rounded-r-md focus:z-10 focus-visible:z-10 data-[variant=outline]:border-l-0 data-[variant=outline]:first:border-l"
+const toggleGroupItemJoinClasses = "min-w-0 flex-1 shrink-0 rounded-none px-2 shadow-none has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 first:rounded-l-md last:rounded-r-md focus:z-10 focus-visible:z-10 data-[variant=outline]:border-l-0 data-[variant=outline]:first:border-l"
 
 // ToggleGroupItem renders one item in a [ToggleGroup] as a <button>, styled
 // with [ToggleClasses] plus join classes. groupID must match the [ToggleGroup]

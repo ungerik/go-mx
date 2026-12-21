@@ -22,12 +22,19 @@ func TestRadioGroupRoot(t *testing.T) {
 		`name="plan"`,
 		`value="free"`,
 		`value="pro"`,
+		"checked:bg-primary",
 		"checked:border-primary",
+		"before:bg-primary-foreground",
 		"checked:before:scale-100",
 		"checked",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in %s", want, out)
+		}
+	}
+	for _, bad := range []string{"data-[state=", "data-checked:", "data-unchecked:", "cn-"} {
+		if strings.Contains(out, bad) {
+			t.Errorf("library-only / cn token %q should have been rewritten: %s", bad, out)
 		}
 	}
 }

@@ -5,16 +5,17 @@ import (
 	"unger.software/go-mx/html"
 )
 
-// switchClasses is shadcn/ui's Switch class set (root + thumb) collapsed onto a
-// single styled void <input>. A native <input> cannot hold a child Thumb
-// element, so the thumb is drawn with a before: pseudo-element on the
-// appearance-none input — a deliberate divergence from shadcn's two-element
-// Root/Thumb structure. Pseudo-elements render on checkbox/radio inputs once
-// appearance is removed and act as flex items inside inline-flex items-center.
+// switchClasses is shadcn/ui's Switch class set (bases/base/ui/switch.tsx +
+// style-vega.css, root + thumb) collapsed onto a single styled void <input>.
+// A native <input> cannot hold a child Thumb element, so the thumb is drawn
+// with a before: pseudo-element on the appearance-none input — a deliberate
+// divergence from shadcn's two-element Root/Thumb structure. Pseudo-elements
+// render on checkbox/radio inputs once appearance is removed and act as flex
+// items inside inline-flex items-center.
 //
-// data-state rewrites: data-[state=checked]:bg-primary → checked:bg-primary;
-// data-[state=unchecked]:bg-input is the unprefixed base; the thumb's
-// data-[state=checked]:translate-x-[calc(100%-2px)] becomes
+// Base UI rewrites: data-checked:bg-primary → checked:bg-primary;
+// data-unchecked:bg-input is the unprefixed base; data-disabled: → disabled:;
+// the thumb's data-checked:translate-x-[calc(100%-2px)] becomes
 // checked:before:translate-x-[calc(100%-2px)]. The
 // group-has-[>[data-slot=field]_:focus-visible]/field-label:
 // classes adapt style-vega.css: inside a [FieldLabel] choice card (a
@@ -23,7 +24,7 @@ import (
 // group-has-[:focus-visible]/field-label: prefix, which never wins over the
 // switch's own focus-visible: classes and also matches an inline label; see
 // fieldLabelClasses in field.go.
-const switchClasses = "peer inline-flex h-[1.15rem] w-8 shrink-0 appearance-none items-center rounded-full border border-transparent bg-input shadow-xs transition-all outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 checked:bg-primary dark:bg-input/80" +
+const switchClasses = "peer group/switch relative inline-flex h-[18.4px] w-[32px] shrink-0 appearance-none items-center rounded-full border border-transparent bg-input shadow-xs transition-all outline-none after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50 aria-invalid:ring-3 disabled:cursor-not-allowed disabled:opacity-50 checked:bg-primary dark:bg-input/80" +
 	" before:content-[''] before:pointer-events-none before:block before:size-4 before:rounded-full before:bg-background before:ring-0 before:transition-transform before:translate-x-0 checked:before:translate-x-[calc(100%-2px)] dark:before:bg-foreground dark:checked:before:bg-primary-foreground" +
 	" group-has-[>[data-slot=field]_:focus-visible]/field-label:ring-0 group-has-[>[data-slot=field]_:focus-visible]/field-label:border-transparent"
 

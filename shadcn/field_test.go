@@ -120,7 +120,7 @@ func TestFieldLabelCardDrawsFocusRingOnce(t *testing.T) {
 			"has-[>[data-slot=field]]:has-[:focus-visible]:ring-3",
 			"has-[>[data-slot=field]]:not-has-[:disabled,[data-disabled]]:not-has-checked:hover:bg-muted/50",
 			"group-has-[>[data-slot=field]_:focus-visible]/field-label:ring-0",
-			"focus-visible:ring-[3px]",
+			"focus-visible:ring-3",
 		} {
 			if !strings.Contains(out, want) {
 				t.Errorf("%s: missing %q: %s", name, want, out)

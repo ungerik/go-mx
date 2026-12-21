@@ -45,5 +45,5 @@ func Progress(value float64, attribsChildren ...any) *mx.Element {
 	)
 	e.Children = append(e.Children, indicator)
 
-	return StyleSlot(e, "progress", "bg-primary/20 relative h-2 w-full overflow-hidden rounded-full")
+	return StyleSlot(e, "progress", "bg-muted relative h-1.5 w-full overflow-hidden rounded-full")
 }

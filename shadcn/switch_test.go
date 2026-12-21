@@ -23,9 +23,11 @@ func TestSwitchDefault(t *testing.T) {
 			t.Errorf("missing %q in %s", want, out)
 		}
 	}
-	// Radix-only data-state selectors must be gone.
-	if strings.Contains(out, "data-[state=") {
-		t.Errorf("Radix data-[state= selector should have been rewritten: %s", out)
+	// Library-only data-state / Base UI selectors must be gone.
+	for _, bad := range []string{"data-[state=", "data-checked:", "data-unchecked:", "data-disabled:", "cn-"} {
+		if strings.Contains(out, bad) {
+			t.Errorf("library-only / cn token %q should have been rewritten: %s", bad, out)
+		}
 	}
 }
 
