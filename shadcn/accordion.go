@@ -16,7 +16,7 @@ import (
 // (single mode), items with no name behave independently (multiple mode). That
 // choice is made per item by the groupName passed to [AccordionItem].
 func Accordion(attribsChildren ...any) *mx.Element {
-	return StyleSlot(html.Div(attribsChildren...), "accordion", "")
+	return StyleSlot(html.Div(attribsChildren...), "accordion", "flex w-full flex-col")
 }
 
 // AccordionItem renders one collapsible item as a native <details>. groupName
@@ -41,16 +41,17 @@ func AccordionItem(groupName string, attribsChildren ...any) *mx.Element {
 			e.Attribs = append(e.Attribs, html.Name(groupName))
 		}
 	}
-	return StyleSlot(e, "accordion-item", "border-b last:border-b-0 group")
+	return StyleSlot(e, "accordion-item", "not-last:border-b group")
 }
 
-// accordionTriggerClasses is shadcn/ui's AccordionTrigger class string, minus
-// flex-1 (the wrapping AccordionPrimitive.Header is not ported — a <summary>
-// is its own header), plus list-none + the webkit marker hider so the browser's
-// default disclosure triangle is suppressed in favor of the chevron child.
-// The Radix [&[data-state=open]>svg]:rotate-180 is moved to the chevron itself
-// as group-open:rotate-180.
-const accordionTriggerClasses = "focus-visible:border-ring focus-visible:ring-ring/50 flex items-start justify-between gap-4 rounded-md py-4 text-left text-sm font-medium transition-all outline-none hover:underline focus-visible:ring-[3px] disabled:pointer-events-none disabled:opacity-50 list-none cursor-pointer [&::-webkit-details-marker]:hidden"
+// accordionTriggerClasses is shadcn/ui's AccordionTrigger class string
+// (bases/base/ui/accordion.tsx + style-vega.css), minus flex-1 (the wrapping
+// AccordionPrimitive.Header is not ported — a <summary> is its own header),
+// plus list-none + the webkit marker hider so the browser's default
+// disclosure triangle is suppressed in favor of the chevron child. Upstream
+// swaps separate down/up chevrons on group-aria-expanded; this port keeps one
+// chevron that rotates via group-open:rotate-180 on the <details> parent.
+const accordionTriggerClasses = "focus-visible:ring-ring/50 focus-visible:border-ring focus-visible:after:border-ring **:data-[slot=accordion-trigger-icon]:text-muted-foreground rounded-md py-4 text-left text-sm font-medium hover:underline focus-visible:ring-3 **:data-[slot=accordion-trigger-icon]:ml-auto **:data-[slot=accordion-trigger-icon]:size-4 group/accordion-trigger relative flex items-start justify-between gap-4 border border-transparent transition-all outline-none disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 list-none cursor-pointer [&::-webkit-details-marker]:hidden"
 
 // AccordionTrigger renders the always-visible trigger as a <summary>. When
 // no caller children include a chevron, a default lucide chevron-down icon is
@@ -74,5 +75,6 @@ func AccordionTrigger(attribsChildren ...any) *mx.Element {
 // Radix-driven open/close height animation is dropped; the content snaps in
 // when the parent [AccordionItem] is open.
 func AccordionContent(attribsChildren ...any) *mx.Element {
-	return StyleSlot(html.Div(attribsChildren...), "accordion-content", "pb-4 pt-0 text-sm")
+	return StyleSlot(html.Div(attribsChildren...), "accordion-content",
+		"pt-0 pb-4 text-sm [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground [&_p:not(:last-child)]:mb-4")
 }

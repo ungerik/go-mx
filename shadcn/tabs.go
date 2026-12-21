@@ -74,7 +74,7 @@ func Tabs(id string, attribsChildren ...any) *mx.Element {
 	if e.AttribIndex("data-tabs") < 0 {
 		e.Attribs = append(e.Attribs, html.DataAttr("tabs", id))
 	}
-	return StyleSlot(e, "tabs", "flex flex-col gap-2")
+	return StyleSlot(e, "tabs", "group/tabs flex flex-col gap-2")
 }
 
 // TabsList renders the row of triggers as a <div role="tablist">.
@@ -94,14 +94,14 @@ func TabsList(attribsChildren ...any) *mx.Element {
 		e.Attribs = append(e.Attribs, html.OnKeyDown("if(window.tabsSelect&&tabsSelect.key)tabsSelect.key(event)"))
 	}
 	return StyleSlot(e, "tabs-list",
-		"bg-muted text-muted-foreground inline-flex h-9 w-fit items-center justify-center rounded-lg p-[3px]")
+		"group/tabs-list bg-muted text-muted-foreground inline-flex h-9 w-fit items-center justify-center rounded-lg p-[3px]")
 }
 
 // tabsTriggerClasses is shadcn/ui's TabsTrigger class string with the Radix
 // data-[state=active]:* selectors rewritten to aria-selected:* (Tailwind's
 // aria-selected variant expands to [aria-selected="true"], which is what the
 // trigger carries when active).
-const tabsTriggerClasses = "aria-selected:bg-background dark:aria-selected:text-foreground focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:outline-ring dark:aria-selected:border-input dark:aria-selected:bg-input/30 text-foreground dark:text-muted-foreground inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-2 py-1 text-sm font-medium whitespace-nowrap transition-[color,box-shadow] focus-visible:ring-[3px] focus-visible:outline-1 disabled:pointer-events-none disabled:opacity-50 aria-selected:shadow-sm [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+const tabsTriggerClasses = "aria-selected:bg-background aria-selected:text-foreground dark:aria-selected:text-foreground focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:outline-ring dark:aria-selected:border-input dark:aria-selected:bg-input/30 text-foreground/60 hover:text-foreground dark:text-muted-foreground dark:hover:text-foreground relative inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-2 py-1 text-sm font-medium whitespace-nowrap transition-all focus-visible:ring-[3px] focus-visible:outline-1 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-selected:shadow-sm has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
 
 // TabsTrigger renders one tab control as a <button role="tab">. tabsID must
 // match the [Tabs] id; value is this tab's identifier (used to address the
@@ -172,5 +172,5 @@ func TabsContent(tabsID, value string, active bool, attribsChildren ...any) *mx.
 	if !active && e.AttribIndex("hidden") < 0 {
 		e.Attribs = append(e.Attribs, html.Hidden)
 	}
-	return StyleSlot(e, "tabs-content", "flex-1 outline-none")
+	return StyleSlot(e, "tabs-content", "text-sm flex-1 outline-none")
 }
