@@ -1,4 +1,4 @@
-<!-- ship-request: {"bump": "minor", "reason": "adds missing values to shadcn charts"} -->
+<!-- ship-request: {"bump": "patch", "reason": "shadcn charts accept missing values"} -->
 ## Unreleased (ungerik/chart-gaps)
 
 ### Added
