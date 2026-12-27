@@ -14,7 +14,7 @@ can only call the components you register — it never writes HTML.
 dependency stays out of programs that do not import it:
 
 ```bash
-go get unger.software/go-mx/openui
+go get unger.software/go-mx unger.software/go-mx/openui
 ```
 
 ```go

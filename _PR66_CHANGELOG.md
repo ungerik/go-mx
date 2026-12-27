@@ -9,10 +9,10 @@
   [OpenUI Lang](https://www.openui.com) answers with `shadcn` components while
   they stream over `mx.SSEResponse`. Display only so far (forms, actions and
   live data are planned in [`openui/PLAN.md`](openui/PLAN.md)). Install with
-  `go get unger.software/go-mx/openui`, guide the model with
-  `Library.SystemPrompt` and stream with `Stream.SendSSE` (`Library.Render`
-  renders a stored answer), or run `go run ./openui/cmd/example-openui` from a
-  checkout.
+  `go get unger.software/go-mx unger.software/go-mx/openui`, guide the model
+  with `Library.SystemPrompt` and stream with `Stream.SendSSE`
+  (`Library.Render` renders a stored answer), or run
+  `go run ./openui/cmd/example-openui` from a checkout.
   - **Display library:** `openui.Display` provides layout, text, cards,
     callouts, tags, responsive tables and charts.
   - **Own components:** `openui.Define` and `openui.DefineData` turn Go structs

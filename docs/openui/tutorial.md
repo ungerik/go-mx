@@ -146,7 +146,7 @@ func pageHandler(w http.ResponseWriter, r *http.Request) {
 			hx.ScriptFromCDN,
 			hx.ScriptSSEFromCDN,
 			html.Script(html.Src("https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4")),
-			html.Style(html.Type("text/tailwindcss"), mx.Raw(`
+			html.Element("style", html.Type("text/tailwindcss"), mx.Raw(`
 				@theme inline {
 					--color-background: oklch(1 0 0);
 					--color-foreground: oklch(0.145 0 0);
@@ -269,7 +269,7 @@ Restart `go run .` and reload `http://localhost:8080`. The header, cards, and
 chart still render without error, while your terminal logs:
 
 ```text
-UnknownMap: [unknown-component] Unknown component "UnknownMap" …
+root: [unknown-component] Unknown component "UnknownMap" …
 ```
 
 In a real application, you can send that formatted string back to the model to
@@ -291,7 +291,7 @@ You built a server-rendered, streaming OpenUI application in pure Go:
 ### Next steps
 
 - Run the full repository example (`go run ./openui/cmd/example-openui`) to see
-  multiple recorded answers side by side with their live OpenUI Lang source.
+  several sample answers side by side with their live OpenUI Lang source.
 - Follow the **[how-to guides](how-to.html)** to set up Tailwind v4 for
   production, connect a real LLM SDK, or store and re-render answers.
 - Browse the **[package reference](../../openui/README.md)** for all 17

@@ -31,7 +31,7 @@ language implementation [openui-go](https://github.com/Aniket-508/openui-go),
 only reaches programs that import it:
 
 ```bash
-go get unger.software/go-mx/openui
+go get unger.software/go-mx unger.software/go-mx/openui
 ```
 
 See it work from a checkout of this repository, without a model or an API key:
