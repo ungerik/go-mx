@@ -13,6 +13,20 @@ minor versions.
 
 ## [Unreleased]
 
+## [v0.3.1] - 2026-12-27
+
+### Added
+
+- shadcn `Chart` shows a gap for a missing value, written as `math.NaN()` in
+  `ChartSeries.Values`, in every chart kind. The category stays on the axis,
+  the styled tooltip shows "–" and the data table for screen readers an empty
+  cell. A NaN failed the render before; infinities still do.
+
+### Fixed
+
+- Line and area charts with no categories no longer emit an empty or invalid
+  SVG path.
+
 ## [v0.3.0] - 2026-12-21
 
 ### Added
@@ -1565,6 +1579,7 @@ minor versions.
   only an explicit `NoIndex` was honored, so a draft served from a preview
   deployment could be indexed.
 
-[Unreleased]: https://github.com/ungerik/go-mx/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/ungerik/go-mx/compare/v0.3.1...HEAD
+[v0.3.1]: https://github.com/ungerik/go-mx/releases/tag/v0.3.1
 [v0.3.0]: https://github.com/ungerik/go-mx/releases/tag/v0.3.0
 [v0.1.0]: https://github.com/ungerik/go-mx/releases/tag/v0.1.0
