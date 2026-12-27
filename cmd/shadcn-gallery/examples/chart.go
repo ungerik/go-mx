@@ -1,6 +1,8 @@
 package examples
 
 import (
+	"math"
+
 	"unger.software/go-mx"
 	"unger.software/go-mx/html"
 	"unger.software/go-mx/shadcn"
@@ -16,9 +18,9 @@ var visitors = shadcn.ChartData{
 	},
 }
 
-// month shortens a month name to its first three letters for an axis, as
-// upstream's examples do with tickFormatter.
-func month(name string) string { return name[:3] }
+// shortName shortens the name of a month or weekday to its first three letters
+// for an axis, as upstream's examples do with tickFormatter.
+func shortName(name string) string { return name[:3] }
 
 // ChartBarDemo is upstream's Bar Chart - Multiple: grouped bars per month in
 // a Card. Hovering a bar shows its value.
@@ -31,7 +33,7 @@ func ChartBarDemo() mx.Component {
 		shadcn.CardContent(
 			shadcn.Chart(shadcn.ChartBar, visitors, shadcn.ChartOptions{
 				HideYAxis:      true,
-				FormatCategory: month,
+				FormatCategory: shortName,
 				Label:          "Visitors per month",
 			}),
 		),
@@ -50,7 +52,7 @@ func ChartBarStacked() mx.Component {
 				Stacked:        true,
 				Legend:         true,
 				HideYAxis:      true,
-				FormatCategory: month,
+				FormatCategory: shortName,
 				Label:          "Visitors per month",
 			}),
 		),
@@ -70,7 +72,7 @@ func ChartLineDemo() mx.Component {
 				Curve:          shadcn.ChartCurveMonotone,
 				Dots:           true,
 				HideYAxis:      true,
-				FormatCategory: month,
+				FormatCategory: shortName,
 				Label:          "Visitors per month",
 			}),
 		),
@@ -89,7 +91,7 @@ func ChartAreaStacked() mx.Component {
 				Stacked:        true,
 				Curve:          shadcn.ChartCurveMonotone,
 				Legend:         true,
-				FormatCategory: month,
+				FormatCategory: shortName,
 				Label:          "Visitors per month",
 			}),
 		),
@@ -114,8 +116,33 @@ func ChartBarTooltip() mx.Component {
 			shadcn.Chart(shadcn.ChartBar, visitors, shadcn.ChartOptions{
 				Tooltip:        true,
 				HideYAxis:      true,
-				FormatCategory: month,
+				FormatCategory: shortName,
 				Label:          "Visitors per month",
+			}),
+		),
+	)
+}
+
+// ChartLineMissing shows a week of temperature readings with two of them
+// missing: math.NaN() interrupts the line, the days stay on the axis, and
+// Thursday between the gaps is drawn as a dot.
+func ChartLineMissing() mx.Component {
+	missing := math.NaN()
+	return shadcn.Card(html.Class("w-full max-w-lg"),
+		shadcn.CardHeader(
+			shadcn.CardTitle("Missing values"),
+			shadcn.CardDescription("No reading on Wednesday and Friday"),
+		),
+		shadcn.CardContent(
+			shadcn.Chart(shadcn.ChartLine, shadcn.ChartData{
+				Categories: []string{"Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"},
+				Series: []shadcn.ChartSeries{
+					{Key: "temperature", Label: "°C", Color: "var(--chart-3)", Values: []float64{18, 21, missing, 24, missing, 19, 17}},
+				},
+			}, shadcn.ChartOptions{
+				Tooltip:        true,
+				FormatCategory: shortName,
+				Label:          "Temperature per day in °C",
 			}),
 		),
 	)
@@ -150,7 +177,7 @@ func ChartRadarDemo() mx.Component {
 		shadcn.CardContent(
 			shadcn.Chart(shadcn.ChartRadar, visitors, shadcn.ChartOptions{
 				Legend:         true,
-				FormatCategory: month,
+				FormatCategory: shortName,
 				Label:          "Visitors per month",
 			}, html.Class("aspect-square")),
 		),

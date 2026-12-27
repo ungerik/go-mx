@@ -189,6 +189,7 @@ func shadcnDocs() []ComponentDoc {
 				{Name: "Line", Func: examples.ChartLineDemo},
 				{Name: "Area stacked", Func: examples.ChartAreaStacked},
 				{Name: "Tooltip", Func: examples.ChartBarTooltip},
+				{Name: "Missing values", Func: examples.ChartLineMissing},
 				{Name: "Pie donut", Func: examples.ChartPieDonut},
 				{Name: "Radar", Func: examples.ChartRadarDemo},
 				{Name: "Radial", Func: examples.ChartRadialDemo},

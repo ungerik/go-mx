@@ -1,0 +1,8 @@
+{
+  "mergePr": {
+    "method": "squash",
+    "tag": "always",
+    "release": "always",
+    "targetRace": "merge"
+  }
+}
