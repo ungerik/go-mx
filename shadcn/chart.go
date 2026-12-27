@@ -531,6 +531,9 @@ func chartCartesianSVG(kind ChartKind, data ChartData, series []chartSeriesInfo,
 		}
 	case ChartLine, ChartArea:
 		curve := opts.Curve.ValidOr(ChartCurveLinear)
+		gaps := slices.ContainsFunc(series, func(s chartSeriesInfo) bool {
+			return slices.ContainsFunc(s.Values, math.IsNaN)
+		})
 		baseline := make([]float64, n)
 		for _, s := range series {
 			top := make([]float64, n)
@@ -560,8 +563,9 @@ func chartCartesianSVG(kind ChartKind, data ChartData, series []chartSeriesInfo,
 			g := svg.G(chartStroke(s))
 			for _, run := range chartRuns(s.Values) {
 				from, to := run[0], run[1]
-				if to-from == 1 && n > 1 {
-					// A single value between gaps has no line to be seen by.
+				if to-from == 1 && gaps {
+					// A single value has no line to be seen by. The only
+					// category of a chart without gaps stays as it is.
 					if !opts.Dots {
 						g.Children = append(g.Children, chartLoneDot(s, points[from]))
 					}
@@ -816,7 +820,9 @@ func chartPolarSVG(kind ChartKind, data ChartData, series []chartSeriesInfo, opt
 					}
 				}
 				if len(lines) > 0 {
-					g.Children = append(g.Children, svg.Path(svg.D(strings.Join(lines, " ")), mx.NewAttrib("fill", "none"), mx.NewAttrib("stroke-width", "2")))
+					// The round caps show a run of zeros, which has no length.
+					g.Children = append(g.Children, svg.Path(svg.D(strings.Join(lines, " ")), mx.NewAttrib("fill", "none"),
+						mx.NewAttrib("stroke-width", "2"), mx.NewAttrib("stroke-linecap", "round")))
 				}
 			}
 			for i := range n {
@@ -953,11 +959,11 @@ func chartTable(data ChartData, series []chartSeriesInfo, caption string, format
 	for i, c := range data.Categories {
 		row := html.Element("tr", html.Element("th", mx.NewAttrib("scope", "row"), c))
 		for _, s := range series {
-			cell := html.Element("td")
-			if !math.IsNaN(s.Values[i]) {
-				cell.Children = append(cell.Children, mx.Text(format(s.Values[i])))
+			if math.IsNaN(s.Values[i]) {
+				row.Children = append(row.Children, html.Element("td"))
+				continue
 			}
-			row.Children = append(row.Children, cell)
+			row.Children = append(row.Children, html.Element("td", format(s.Values[i])))
 		}
 		body.Children = append(body.Children, row)
 	}

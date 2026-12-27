@@ -283,8 +283,8 @@ func TestChartTooltip(t *testing.T) {
 	}
 }
 
-// week returns the data of one series with a value per letter-named category.
-func week(values ...float64) ChartData {
+// oneSeries returns the data of one series with a value per letter-named category.
+func oneSeries(values ...float64) ChartData {
 	data := ChartData{Series: []ChartSeries{{Key: "t", Label: "T", Values: values}}}
 	for i := range values {
 		data.Categories = append(data.Categories, string(rune('A'+i)))
@@ -318,7 +318,7 @@ func TestChartMissingValuesAllKinds(t *testing.T) {
 		"one category": {{nan}, {1}},
 		"no category":  {{}, {}},
 	} {
-		data := week(values[0]...)
+		data := oneSeries(values[0]...)
 		data.Series = append(data.Series, ChartSeries{Key: "u", Label: "U", Values: values[1]})
 		for _, kind := range ChartBar.Enums() {
 			for _, curve := range ChartCurveLinear.Enums() {
@@ -349,7 +349,7 @@ func TestChartMissingLineAndArea(t *testing.T) {
 	// HideYAxis fixes the plot area: x from 12 to 468 and y from 240 for 0
 	// to 12 for the top tick 4.
 	opts := ChartOptions{HideYAxis: true}
-	line := render(t, Chart(ChartLine, week(4, 2, nan, 2, 4), opts))
+	line := render(t, Chart(ChartLine, oneSeries(4, 2, nan, 2, 4), opts))
 	if got, want := chartPaths(line, `fill="none"`), []string{"M12,12 L126,126 M354,126 L468,12"}; !slices.Equal(got, want) {
 		t.Errorf("a line is interrupted: got %q, want %q", got, want)
 	}
@@ -360,12 +360,12 @@ func TestChartMissingLineAndArea(t *testing.T) {
 	if c := strings.Count(line, "<circle "); c != 4 {
 		t.Errorf("want a tooltip target per value, got %d", c)
 	}
-	area := render(t, Chart(ChartArea, week(4, 2, nan, 2, 4), opts))
+	area := render(t, Chart(ChartArea, oneSeries(4, 2, nan, 2, 4), opts))
 	if got, want := chartPaths(area, "fill-opacity"), []string{"M12,12 L126,126 L126,240 L12,240 Z M354,126 L468,12 L468,240 L354,240 Z"}; !slices.Equal(got, want) {
 		t.Errorf("an area is interrupted: got %q, want %q", got, want)
 	}
 	// Missing values at both ends, two in a row.
-	ends := render(t, Chart(ChartLine, week(nan, nan, 4, 2, nan), opts))
+	ends := render(t, Chart(ChartLine, oneSeries(nan, nan, 4, 2, nan), opts))
 	if got, want := chartPaths(ends, `fill="none"`), []string{"M240,12 L354,126"}; !slices.Equal(got, want) {
 		t.Errorf("missing values at the ends: got %q, want %q", got, want)
 	}
@@ -377,7 +377,7 @@ func TestChartMissingLineAndArea(t *testing.T) {
 		ChartCurveStep:     "M12,12 H69 V126 H126",
 	} {
 		opts.Curve = curve
-		got := chartPaths(render(t, Chart(ChartLine, week(4, 2, nan, nan, nan), opts)), `fill="none"`)
+		got := chartPaths(render(t, Chart(ChartLine, oneSeries(4, 2, nan, nan, nan), opts)), `fill="none"`)
 		if !slices.Equal(got, []string{want}) {
 			t.Errorf("%s: got %q, want %q", curve, got, want)
 		}
@@ -388,7 +388,7 @@ func TestChartMissingLineAndArea(t *testing.T) {
 // unless Dots draws one anyway.
 func TestChartMissingLoneValue(t *testing.T) {
 	nan := math.NaN()
-	data := week(4, nan, 2, nan, 4)
+	data := oneSeries(4, nan, 2, nan, 4)
 	for _, kind := range []ChartKind{ChartLine, ChartArea} {
 		out := render(t, Chart(kind, data, ChartOptions{}))
 		if c := strings.Count(out, `r="3" fill="var(--color-t)"`); c != 3 {
@@ -403,7 +403,7 @@ func TestChartMissingLoneValue(t *testing.T) {
 		}
 	}
 	// In a radar the first and the last category are neighbors.
-	radar := render(t, Chart(ChartRadar, week(4, nan, 2, nan, 4), ChartOptions{}))
+	radar := render(t, Chart(ChartRadar, oneSeries(4, nan, 2, nan, 4), ChartOptions{}))
 	if c := strings.Count(radar, `r="3"`); c != 1 {
 		t.Errorf("radar: want 1 lone dot, got %d: %s", c, radar)
 	}
@@ -474,7 +474,7 @@ func TestChartMissingStackedArea(t *testing.T) {
 
 func TestChartMissingPolar(t *testing.T) {
 	nan := math.NaN()
-	data := week(3, nan, 1, 0)
+	data := oneSeries(3, nan, 1, 0)
 	pie := render(t, Chart(ChartPie, data, ChartOptions{Legend: true}))
 	if c := strings.Count(pie, "<path "); c != 2 || !strings.Contains(pie, ">B</div>") {
 		t.Errorf("want 2 slices and B in the legend, got %d slices: %s", c, pie)
@@ -482,7 +482,7 @@ func TestChartMissingPolar(t *testing.T) {
 	// 0 keeps its empty track, a missing value has none, and the rings after
 	// it keep their place.
 	radial := render(t, Chart(ChartRadial, data, ChartOptions{}))
-	full := render(t, Chart(ChartRadial, week(3, 2, 1, 0), ChartOptions{}))
+	full := render(t, Chart(ChartRadial, oneSeries(3, 2, 1, 0), ChartOptions{}))
 	radii := func(out string) (r []string) {
 		for _, m := range regexp.MustCompile(`<circle [^>]* r="([0-9.]+)"`).FindAllStringSubmatch(out, -1) {
 			r = append(r, m[1])
@@ -508,7 +508,7 @@ func TestChartMissingRange(t *testing.T) {
 	nan := math.NaN()
 	axis := func(values ...float64) []string {
 		var ticks []string
-		for _, m := range regexp.MustCompile(`dy="0.32em">([^<]*)</text>`).FindAllStringSubmatch(render(t, Chart(ChartLine, week(values...), ChartOptions{})), -1) {
+		for _, m := range regexp.MustCompile(`dy="0.32em">([^<]*)</text>`).FindAllStringSubmatch(render(t, Chart(ChartLine, oneSeries(values...), ChartOptions{})), -1) {
 			ticks = append(ticks, m[1])
 		}
 		return ticks
@@ -522,11 +522,116 @@ func TestChartMissingRange(t *testing.T) {
 }
 
 func TestChartMissingTexts(t *testing.T) {
-	out := render(t, Chart(ChartLine, week(4, math.NaN(), 0), ChartOptions{Tooltip: true}))
+	out := render(t, Chart(ChartLine, oneSeries(4, math.NaN(), 0), ChartOptions{Tooltip: true}))
 	if c := strings.Count(out, `tabular-nums">–</text>`); c != 1 {
 		t.Errorf("the styled tooltip shows one dash, got %d: %s", c, out)
 	}
 	if !strings.Contains(out, `<th scope="row">B</th><td></td>`) || !strings.Contains(out, `<th scope="row">C</th><td>0</td>`) {
 		t.Errorf("the table has an empty cell for the missing value and 0 for 0: %s", out)
+	}
+}
+
+// A series without any value draws nothing, and the others are drawn as they
+// are without it. A category without any value keeps its label.
+func TestChartMissingWholeSeriesAndCategory(t *testing.T) {
+	nan := math.NaN()
+	shape := regexp.MustCompile(`<(?:path|polygon|rect|circle) [^>]*var\(--color-t\)`)
+	group := regexp.MustCompile(`(?s)<g (?:fill|stroke)="var\(--color-t\)"[^>]*>(.*?)</g>`)
+	for _, kind := range []ChartKind{ChartBar, ChartLine, ChartArea, ChartRadar} {
+		for _, opts := range []ChartOptions{{}, {Stacked: true}, {Dots: true}} {
+			data := oneSeries(nan, nan, nan)
+			data.Series = append(data.Series, ChartSeries{Key: "u", Values: []float64{1, 2, 3}})
+			out := render(t, Chart(kind, data, opts))
+			drawn := group.FindStringSubmatch(out)
+			if shape.MatchString(out) || drawn != nil && strings.TrimSpace(drawn[1]) != "" {
+				t.Errorf("%s %+v: a series without values is drawn: %s", kind, opts, out)
+			}
+			if c := strings.Count(out, "<title>"); c != 3 {
+				t.Errorf("%s: want the 3 values of the other series, got %d", kind, c)
+			}
+			data = oneSeries(1, nan, 3)
+			data.Series = append(data.Series, ChartSeries{Key: "u", Values: []float64{1, nan, 3}})
+			out = render(t, Chart(kind, data, opts))
+			if c := strings.Count(out, "<title>"); c != 4 || strings.Contains(out, "<title>B:") {
+				t.Errorf("%s: want 4 values and none in B, got %d: %s", kind, c, out)
+			}
+			if !strings.Contains(out, ">B</text>") {
+				t.Errorf("%s: B stays on the axis: %s", kind, out)
+			}
+		}
+	}
+}
+
+// In a chart of one category no value has a line, so one next to a missing
+// value of another series is drawn as a dot.
+func TestChartMissingOneCategory(t *testing.T) {
+	data := oneSeries(math.NaN())
+	data.Series = append(data.Series, ChartSeries{Key: "u", Values: []float64{5}})
+	for _, kind := range []ChartKind{ChartLine, ChartArea} {
+		out := render(t, Chart(kind, data, ChartOptions{}))
+		if !strings.Contains(out, `r="3" fill="var(--color-u)"`) {
+			t.Errorf("%s: the only value is invisible: %s", kind, out)
+		}
+	}
+}
+
+// Each point of an open radar line stays on the spoke of its category.
+func TestChartMissingRadarSpokes(t *testing.T) {
+	nan := math.NaN()
+	// Of the 300px square a spoke is 120px long, up, right, down and left.
+	for _, tt := range []struct {
+		values []float64
+		want   string
+	}{
+		{[]float64{1, nan, 1, 1}, "M150,270 L30,150 L150,30"},
+		{[]float64{nan, 1, 1, 1}, "M270,150 L150,270 L30,150"},
+		{[]float64{1, 1, 1, nan}, "M150,30 L270,150 L150,270"},
+		{[]float64{nan, 0, 0, 1}, "M150,150 L150,150 L30,150"},
+	} {
+		out := render(t, Chart(ChartRadar, oneSeries(tt.values...), ChartOptions{}))
+		if got := chartPaths(out, `fill="none"`); !slices.Equal(got, []string{tt.want}) {
+			t.Errorf("%v: got %q, want %q", tt.values, got, tt.want)
+		}
+	}
+	// A run of zeros has no length, so its round caps make it visible.
+	zeros := render(t, Chart(ChartRadar, oneSeries(nan, 0, 0, nan), ChartOptions{}))
+	if got := chartPaths(zeros, `stroke-linecap="round"`); !slices.Equal(got, []string{"M150,150 L150,150"}) {
+		t.Errorf("zeros next to a gap: got %q", got)
+	}
+}
+
+// The base of a curved area follows the line below it also where its own run
+// ends, so there is neither a sliver between them nor an overlap.
+func TestChartMissingStackedCurveBase(t *testing.T) {
+	data := ChartData{Categories: []string{"A", "B", "C", "D"}, Series: []ChartSeries{
+		{Key: "a", Values: []float64{1, 2, 4, 5}},
+		{Key: "b", Values: []float64{1, 1, 1, math.NaN()}},
+	}}
+	base := func() string {
+		out := render(t, Chart(ChartArea, data, ChartOptions{Stacked: true, HideYAxis: true, Curve: ChartCurveMonotone}))
+		_, back, _ := strings.Cut(chartPaths(out, "fill-opacity")[1], " L")
+		return strings.TrimSuffix(back, " Z")
+	}
+	short := base()
+	data.Series[1].Values[3] = 0 // the value axis is that of the gap
+	// The base runs backwards, so the one of the whole series starts with the
+	// segment that the shorter one lacks.
+	if full := base(); len(full) <= len(short) || !strings.HasSuffix(full, short) {
+		t.Errorf("base %q is not the end of %q", short, full)
+	}
+}
+
+// The cells of the data table go through mx.AsComponent like other children.
+func TestChartTableAsComponent(t *testing.T) {
+	asComponent := mx.AsComponent
+	defer func() { mx.AsComponent = asComponent }()
+	mx.AsComponent = func(v any) mx.Component {
+		if v == "42" {
+			v = "forty-two"
+		}
+		return asComponent(v)
+	}
+	if out := render(t, Chart(ChartBar, oneSeries(42), ChartOptions{})); !strings.Contains(out, "<td>forty-two</td>") {
+		t.Errorf("the cell bypasses mx.AsComponent: %s", out)
 	}
 }

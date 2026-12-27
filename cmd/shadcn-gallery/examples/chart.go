@@ -18,9 +18,9 @@ var visitors = shadcn.ChartData{
 	},
 }
 
-// month shortens the name of a month or weekday to its first three letters for
-// an axis, as upstream's examples do with tickFormatter.
-func month(name string) string { return name[:3] }
+// shortName shortens the name of a month or weekday to its first three letters
+// for an axis, as upstream's examples do with tickFormatter.
+func shortName(name string) string { return name[:3] }
 
 // ChartBarDemo is upstream's Bar Chart - Multiple: grouped bars per month in
 // a Card. Hovering a bar shows its value.
@@ -33,7 +33,7 @@ func ChartBarDemo() mx.Component {
 		shadcn.CardContent(
 			shadcn.Chart(shadcn.ChartBar, visitors, shadcn.ChartOptions{
 				HideYAxis:      true,
-				FormatCategory: month,
+				FormatCategory: shortName,
 				Label:          "Visitors per month",
 			}),
 		),
@@ -52,7 +52,7 @@ func ChartBarStacked() mx.Component {
 				Stacked:        true,
 				Legend:         true,
 				HideYAxis:      true,
-				FormatCategory: month,
+				FormatCategory: shortName,
 				Label:          "Visitors per month",
 			}),
 		),
@@ -72,7 +72,7 @@ func ChartLineDemo() mx.Component {
 				Curve:          shadcn.ChartCurveMonotone,
 				Dots:           true,
 				HideYAxis:      true,
-				FormatCategory: month,
+				FormatCategory: shortName,
 				Label:          "Visitors per month",
 			}),
 		),
@@ -91,7 +91,7 @@ func ChartAreaStacked() mx.Component {
 				Stacked:        true,
 				Curve:          shadcn.ChartCurveMonotone,
 				Legend:         true,
-				FormatCategory: month,
+				FormatCategory: shortName,
 				Label:          "Visitors per month",
 			}),
 		),
@@ -116,7 +116,7 @@ func ChartBarTooltip() mx.Component {
 			shadcn.Chart(shadcn.ChartBar, visitors, shadcn.ChartOptions{
 				Tooltip:        true,
 				HideYAxis:      true,
-				FormatCategory: month,
+				FormatCategory: shortName,
 				Label:          "Visitors per month",
 			}),
 		),
@@ -141,7 +141,7 @@ func ChartLineMissing() mx.Component {
 				},
 			}, shadcn.ChartOptions{
 				Tooltip:        true,
-				FormatCategory: month,
+				FormatCategory: shortName,
 				Label:          "Temperature per day in °C",
 			}),
 		),
@@ -177,7 +177,7 @@ func ChartRadarDemo() mx.Component {
 		shadcn.CardContent(
 			shadcn.Chart(shadcn.ChartRadar, visitors, shadcn.ChartOptions{
 				Legend:         true,
-				FormatCategory: month,
+				FormatCategory: shortName,
 				Label:          "Visitors per month",
 			}, html.Class("aspect-square")),
 		),
