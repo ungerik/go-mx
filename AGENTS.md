@@ -10,6 +10,7 @@ go test ./...
 
 # ./... stops at nested modules even in workspace mode; CI tests each one
 go test -C mcp ./...
+go test -C openui ./...
 
 # Run tests for a specific package
 go test ./html/...
@@ -53,9 +54,11 @@ go -C tools tool go-enum ../...
   change before the API is frozen, with evidence; its open decisions and work
   items are tracked in `TODOS.md` under `## v1.0 release`, `## hx` (the htmx
   major, the event constants) and `## doc` (the unfinished `doc` package).
+- [`openui/PLAN.md`](openui/PLAN.md) — the plan for complete OpenUI support; its
+  open steps are tracked in `TODOS.md` under `## openui`.
 - Per-package READMEs carry the detail: `html/`, `svg/`, `xml/`, `hx/`,
   `shadcn/`, `highlight/`, `logview/`, `pdf/`, `pdf/pdftable/`, `mcp/`,
-  `stdoptions/` (plus `highlight/DESIGN.md` and `shadcn/RESEARCH.md`).
+  `openui/`, `stdoptions/` (plus `highlight/DESIGN.md` and `shadcn/RESEARCH.md`).
 - Former nested modules now in their own repositories:
   [`go-mx-wordpress`](https://github.com/ungerik/go-mx-wordpress) (the
   WordPress WXR importer) and [`go-mx-fpdf`](https://github.com/ungerik/go-mx-fpdf)
@@ -63,12 +66,12 @@ go -C tools tool go-enum ../...
 
 ## Module path and release tags
 
-The modules are `unger.software/go-mx` and `unger.software/go-mx/mcp` (the
-`tools` module is never tagged). The version of the next release is in
-[`VERSION`](VERSION) (`vMAJOR.MINOR.PATCH`); a release tags it on the root
-module and as `mcp/vX.Y.Z` in lockstep. A Go version is bound to the module path that
-the tagged commit's `go.mod` declares, and the Go checksum database remembers
-that version forever, so:
+The modules are `unger.software/go-mx`, `unger.software/go-mx/mcp` and
+`unger.software/go-mx/openui` (the `tools` module is never tagged). The version
+of the next release is in [`VERSION`](VERSION) (`vMAJOR.MINOR.PATCH`); a release
+tags it on the root module and as `mcp/vX.Y.Z` and `openui/vX.Y.Z` in lockstep.
+A Go version is bound to the module path that the tagged commit's `go.mod`
+declares, and the Go checksum database remembers that version forever, so:
 
 - **Tags are immutable.** A GitHub ruleset ("Immutable tags", no bypass) blocks
   moving, force-pushing or deleting any tag, here and in go-fs and go-enum. Never
@@ -76,9 +79,10 @@ that version forever, so:
   module path. Ship a fix as a new version instead.
 - **Tag only commits on the new path.** Before you create a tag, check that the
   commit's `go.mod` declares `unger.software/go-mx` (`mcp/go.mod`:
-  `unger.software/go-mx/mcp`), e.g. `git show <commit>:go.mod | head -1`. A
-  tag on a commit that still declares `github.com/ungerik/go-mx` would publish
-  that version under the old path, and the ruleset would keep it there.
+  `unger.software/go-mx/mcp`, `openui/go.mod`: `unger.software/go-mx/openui`),
+  e.g. `git show <commit>:go.mod | head -1`. A tag on a commit that still
+  declares `github.com/ungerik/go-mx` would publish that version under the old
+  path, and the ruleset would keep it there.
 - The same rule holds for the dependencies that moved with go-mx: go-fs
   versions up to `v1.0.0-rc.8` and go-enum versions up to `v1.3.0` are
   `github.com/ungerik/…` versions; later ones are `unger.software/…` versions.
@@ -93,7 +97,7 @@ with goldmark into pages built from `html` and `shadcn` in the gallery's
 theme (`internal/shadcntheme`), Go code blocks highlighted by `highlight`:
 `docs/**` at the URLs Jekyll used to serve (`docs/html/tutorial.md` →
 `/html/tutorial`), every other `*.md` below `/repo/` (`html/README.md` →
-`/repo/html/`), except `TODOS.md`, `V1-AUDIT.md`, `AGENTS.md`, `CLAUDE.md`
+`/repo/html/`), except `TODOS.md`, `PLAN.md`, `V1-AUDIT.md`, `AGENTS.md`, `CLAUDE.md`
 and `testdata/`. Links between Markdown files become relative page links,
 links to other repository files go to GitHub, and a link that resolves to
 nothing fails the build. It also writes the component gallery (`go run
@@ -150,6 +154,7 @@ go-mx is a Go library for generating HTML markup programmatically using a compon
 - **pdf/**: Native PDF rendering mirroring the `html` component model, with the `codeberg.org/go-pdf/fpdf` engine inlined as root-module source so there is no external PDF dependency (`Document`, text/vector/image primitives, typed enums in `constants.go`, and a best-effort SVG renderer: `pdf.SVG` draws `svg`-package element trees as native vector graphics, visual reference in `pdf/testdata/svg_reference.pdf`; plus embedded files and document-level XMP metadata via `Document.Attachments`/`Document.XMP` (`XMPMetadata`, `FacturX`, `AFRelationship`) for PDF/A-3 hybrid formats like ZUGFeRD/Factur-X). The previous wrapper around the external fpdf module lives on in its own repository, `github.com/ungerik/go-mx-fpdf`, as a byte-for-byte parity baseline (apart from the intentional divergences listed in `pdf/README.md`, where the inlined engine deliberately behaves better); `pdf/testdata/legacy_reference.pdf` is its reference PDF, which `TestEngineGoldenParity` compares the inlined engine against, and `TestLegacyParity` (`pdf/parity_test.go`) keeps the scenarios of its parity suite against reference PDFs the legacy stack rendered into `pdf/testdata/parity/` (uncompressed; never regenerate them from `pdf` itself). See `pdf/README.md`.
 - **pdf/pdftable/**: Data tables for `pdf` (`Table` is a retained, two-pass `pdf.Component`): fixed/weighted/auto-measured columns, wrapped cells with a cell→row→column→table style cascade, header rows repeated across automatic page breaks, `Grid` rule combinations, and custom-drawn cells via a `Draw` callback. Visual reference in `pdf/pdftable/testdata/table_reference.pdf`. See `pdf/pdftable/README.md`.
 - **mcp/**: Exposes the public pages of a `web.Site` to AI agents as read-only MCP tools (`search_pages`, `list_pages` paged by `limit`/`cursor`, `get_page`) on a caller-owned server of `github.com/modelcontextprotocol/go-sdk`, plus `GuardHandler` (Origin and optional Host allowlists, body limit, JSON-RPC batches rejected unless `AllowBatches`, `Cache-Control: no-store, no-transform`). Its own nested module (in `go.work`) so the SDK never touches the core module; import it as `mxmcp`, since the SDK package is `mcp` too. Tool errors shown to clients are plain `errors.New` values, because a go-errs message carries the call stack; internal errors go to `PageToolsOptions.OnError`. See `mcp/README.md`.
+- **openui/**: Renders user interfaces a language model writes in OpenUI Lang, while the answer streams. `Define`/`DefineData` make a `Component` from a props struct with `openui:"name[,optional]"` tags (field order is the argument order; `*float64` takes `null` for gaps, `mx.Components` takes children, a go-enum type a choice, another component's props struct structured data), `NewLibrary` derives the JSON Schema and the prompt signature from it, `Display()` is the ready-made library on `shadcn` (`display.go`). In `Display`, tables of two or more columns emit both a table and a label/value list switched by `@container` queries (`tableWidthFor`), and row stacks give three-or-more-column tables room or wrap. A `Stream` cuts off programs at 1 MiB (`stream.go`) and renders the whole interface per `Frame`; each component renders into its own buffer (`render.go`) within per-frame limits (4,096 components, 20,000 data values, 4 MiB text, 4 MiB markup, 16 MiB total written across nesting), so one that fails is left out, keeps its last good markup while the program is incomplete, and becomes a `Problem` once complete. `Stream.Problems` adds `unresolved-reference`, `unused-statement` and `incomplete` to the spec's codes and openui-go's limit codes (`too-deep`, plus `too-large` which this package also uses for its own limits), deduplicates up to 100 (`problem.go`), and marks one `Fatal` when nothing renders. Problem text reaches the model, so only an `mx.UserMessage` goes into it; everything else goes to `mx.ReportHiddenError` (also while streaming, once per component name). Display only: queries never run, and no component of `Display` takes a URL (an exfiltration channel). Its own nested module (in `go.work`) for the dependency `github.com/Aniket-508/openui-go`, whose types must stay out of the exported API, because it is young and may be replaced. Worked example in `openui/cmd/example-openui`. See `openui/README.md` and `openui/PLAN.md`.
 - **stdoptions/**: Standard option lists for reflected form fields: ISO 4217 currencies in circulation, ISO 639-1 languages and ISO 3166-1 alpha-2 countries, registered with `mx.RegisterNamedOptions` as `iso4217`, `iso639-1` and `iso3166-1` by an explicit `stdoptions.Register()`. Values are the codes and labels the English or German CLDR names, chosen from the render context (`ContextWithLanguage`, falling back to English) and presorted by CLDR collation. `cldrdata.go` is generated by `tools/gen-stdoptions` from cldr-json at the release pinned in its `cldrRelease` constant (`go generate ./stdoptions`); it is a separate package so only binaries that import it carry the data. See `stdoptions/README.md`.
 - **web/**: Website-level abstractions above `html`: a `Page` (metadata plus content) comes from a `PageSource` and is rendered by a `PageRenderer`, while `Site` holds what all pages share (`BaseURL`, title, language) and derives the site-level files from its pages: a `Sitemap`/`SitemapIndex` (sitemaps.org 0.9, rendered through the `xml` package) and a `Robots` robots.txt pointing at it, plus the per-page head metadata (canonical link, description, Open Graph, `noindex` for drafts) added by `Site.AddPageMetadata`. Pages come from a `GlobPageSource` (a glob matched below its `Dir`, which `Confine` turns into a symlink-proof boundary, markdown front matter parsed, URL paths derived from file paths) or any other `PageSource`; serving the pages themselves is still up to the caller's routes, while `Site.RegisterRoutes` serves robots.txt and the sitemap, and with `Site.LLMsTxtOptions`/`Site.MarkdownAlternates` also llms.txt and the `.md` alternates. The public knowledge layer builds on it, with `Page.Indexable()` as the one predicate for "public" that every surface filters on: `Page.Alternates` (translations get a self hreflang link from `Page.Lang`/`Site.Lang` and an x-default from `Site.DefaultLang`) rendered from one list into both the HTML head (`AddPageMetadata`) and `Link` headers (`Site.PageHeaders`); Markdown alternates (`MarkdownPath`, `Page.HasMarkdownSource`, `Site.MarkdownAlternate`, `Site.ServeMarkdown`, `Site.ServeMarkdownDocument` for an alternate extended with `Sections`, `AcceptsMarkdown`); and `LLMsTxt` with `Site.LLMsTxt`. **web/schemaorg/** is a typed schema.org subset for JSON-LD (prices as `Price(cents)` strings, never floats), embedded with `html.JSONLD`. Nothing in `web` may know what a site sells (prices, offerings, operators): that stays downstream. The package has no README; its guide is `docs/web/knowledge-layer.md`.
 - **logview/**: Streamed log lines rendered as a readable, searchable surface, fed by `mx.SSEResponse`. `Config.Line` parses one raw line: a single JSON object becomes its fields in source order — time and level promoted without labels, everything else `key=value` with the value colored by its JSON type, nested objects in braces, arrays in brackets, and a multi-line string value in a `<pre>` so a stack trace keeps its indentation — while anything else becomes a plain-text line with its leading level word colored. ANSI escape sequences are stripped before parsing unless `Config.KeepANSI`; `Config.OverwriteCR` keeps only what follows a line's last carriage return, as a terminal shows a redrawn progress bar, and `Config.Expandable` wraps each record in a `<details>` whose body pretty-prints it. `Config.View` is the surface: a filter over the received lines that `Config.SearchParam` turns into a server-side search (the view reconnects by swapping its inner `data-mx-log-stream` connecting element, which carries `sse-connect`/`sse-close`; handlers answer with `Config.Matches`), a pause toggle that holds the view without dropping anything, `shadcn.ScrollArea`+`StickToBottom` following the stream, and an `mx.SSEEventError` sink. One inline script drives pause/filter/line-cap through fixed `data-mx-log-*` attributes. A level value never reaches a class attribute: only tokens the `Theme` defines are emitted, everything else is `log-level-undefined`. Worked example in `cmd/example-logstream`. See `logview/README.md`.

@@ -69,7 +69,7 @@ func fileOfPath(p string) string {
 
 // excludedFiles are the Markdown files that are internal planning or agent
 // instructions, not documentation, matched by base name anywhere in the tree.
-var excludedFiles = []string{"TODOS.md", "V1-AUDIT.md", "AGENTS.md", "CLAUDE.md"}
+var excludedFiles = []string{"TODOS.md", "PLAN.md", "V1-AUDIT.md", "AGENTS.md", "CLAUDE.md"}
 
 // excludedDirs are directory names that hold no documentation: test fixtures
 // and dependency trees. Directories beginning with "." are skipped too.

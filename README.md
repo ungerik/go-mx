@@ -24,10 +24,10 @@ see [docs/why-go-mx.md](docs/why-go-mx.md).
 ## Documentation
 
 - **[Documentation site](https://ungerik.github.io/go-mx/)** — overview, the
-  `html`, `shadcn`, `shadcn/magicui` and `hx` tutorials and how-to guides, the
-  public knowledge layer guide, every package README, the rendered component
-  gallery and static snapshots of the example servers. Rendered by go-mx itself
-  from the Markdown in [`docs/`](docs/) and the READMEs by
+  `html`, `shadcn`, `shadcn/magicui`, `hx` and `openui` tutorials and how-to
+  guides, the public knowledge layer guide, every package README, the rendered
+  component gallery and static snapshots of the example servers. Rendered by
+  go-mx itself from the Markdown in [`docs/`](docs/) and the READMEs by
   [`tools/gen-docs-site`](tools/gen-docs-site/main.go), and deployed to GitHub
   Pages from CI.
 - **[Component gallery](https://ungerik.github.io/go-mx/shadcn/gallery/)** — every
@@ -40,6 +40,10 @@ see [docs/why-go-mx.md](docs/why-go-mx.md).
   reference and design notes.
 - **[`shadcn/magicui` package](shadcn/magicui/README.md)** — the Magic UI port:
   animated components and effects on shadcn's tokens, driven by CSS alone.
+- **[`openui` package](docs/openui/index.md)** — LLM-generated OpenUI Lang
+  interfaces rendered on the server with `shadcn` components while streaming
+  (tutorial, how-to guides, explanation, and
+  [package reference](openui/README.md)).
 - **[API reference](https://pkg.go.dev/unger.software/go-mx)** on pkg.go.dev.
 - **[CHANGELOG.md](CHANGELOG.md)** — what changed in each release. go-mx is
   at v0 (the first release is v0.1.0), so the API may still change.
@@ -156,6 +160,12 @@ For streaming output or serving over HTTP, render a `Component` into an
   agents, added to a server of the official Go SDK, plus a guard for the HTTP
   endpoint. Its own nested module, so the SDK stays out of core. See
   [mcp/README.md](mcp/README.md).
+- **`openui`** — user interfaces written by a language model in
+  [OpenUI Lang](https://www.openui.com) and rendered with `shadcn` components
+  while the answer arrives: a library of display components, your own
+  components from Go structs, and the system prompt that teaches both to the
+  model. Display only so far. Its own nested module. See
+  [docs/openui/](docs/openui/index.md) and [openui/README.md](openui/README.md).
 - **`stdoptions`** — ISO 4217 currencies, ISO 639-1 languages and ISO 3166-1
   countries as named option lists for reflected form fields, English and
   German names generated from Unicode CLDR. See

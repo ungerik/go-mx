@@ -29,13 +29,16 @@ html.Div(html.Class("card"),
   server-side in Go and shown next to its source. A static copy of the live
   `cmd/shadcn-gallery` app, written when this site is built.
 - **[Examples](examples/)** — static snapshots of the example servers (a
-  reflected form, a streamed chat, a log viewer, the syntax highlighter) and
-  reference PDFs of the `pdf` packages.
+  reflected form, a streamed chat, a log viewer, an OpenUI interface, the
+  syntax highlighter) and reference PDFs of the `pdf` packages.
 - **[shadcn package docs](shadcn/)** — a tutorial, task-oriented how-to guides,
   and the full component reference for the `shadcn` package.
 - **[Magic UI docs](shadcn/magicui/)** — a tutorial, how-to guides and the
   design rationale for `shadcn/magicui`, the port of Magic UI's animated
   components, animated by CSS alone.
+- **[openui package docs](openui/)** — a tutorial, how-to guides, reference,
+  and design explanation for `openui`: LLM-generated OpenUI Lang interfaces
+  rendered on the server with `shadcn` components while streaming.
 - **[The public knowledge layer](web/knowledge-layer.html)** — the same pages
   for crawlers and AI agents: hreflang alternates, Markdown versions of pages,
   `llms.txt`, schema.org JSON-LD, and MCP tools, all limited to the pages a
@@ -164,6 +167,7 @@ with the same name on one element), and can pretty-print with
 | `logview` | Readable streaming log viewer with JSON formatting, client or server-side search, pause, and scroll-to-bottom anchoring ([streaming docs](hx/)) |
 | `web` | Site layer above `html`: sitemap, `robots.txt`, canonical/hreflang links, Markdown alternates, `llms.txt`, and `web/schemaorg` JSON-LD ([knowledge layer](web/knowledge-layer.html)) |
 | `mcp` | Read-only [MCP](https://modelcontextprotocol.io) tools exposing a `web.Site`'s public pages on the official Go SDK (nested module) |
+| `openui` | User interfaces written by a language model in [OpenUI Lang](https://www.openui.com) and rendered with `shadcn` components while streaming (nested module; [docs](openui/)) |
 | `stdoptions` | ISO 4217 currencies, ISO 639-1 languages, and ISO 3166-1 countries as named form options (English and German CLDR names) |
 | `pdf` | Native PDF rendering on the component model with an inlined fpdf engine, `pdf.SVG` vector rendering, and PDF/A-3 attachments/XMP metadata |
 | `pdf/pdftable` | Data tables for `pdf`: measured columns, wrapped cells with a style cascade, repeated headers across page breaks, and custom-drawn cells |
@@ -194,7 +198,7 @@ documentation for four reader needs:
 
 | Need | Where |
 |------|-------|
-| **Learn** (tutorial) | [Build your first page](html/tutorial.html) · [first shadcn page](shadcn/tutorial.html) · [first Magic UI page](shadcn/magicui/tutorial.html) · [live feed with hx and SSE](hx/tutorial.html) |
-| **Do a task** (how-to) | [html how-to](html/how-to.html) · [shadcn how-to](shadcn/how-to.html) · [Magic UI how-to](shadcn/magicui/how-to.html) · [hx and streaming how-to](hx/how-to.html) · [public knowledge layer](web/knowledge-layer.html) |
-| **Look up** (reference) | [html reference](html/#reference) · [shadcn reference](shadcn/#reference) · [Magic UI reference](shadcn/magicui/#reference) · [hx and streaming reference](hx/#reference) · [pkg.go.dev](https://pkg.go.dev/unger.software/go-mx) |
-| **Understand** (explanation) | [Why go-mx](why-go-mx.html) · [html design notes](html/#explanation) · [shadcn design notes](shadcn/explanation.html) · [Magic UI design notes](shadcn/magicui/explanation.html) · [streaming design notes](hx/#explanation) |
+| **Learn** (tutorial) | [Build your first page](html/tutorial.html) · [first shadcn page](shadcn/tutorial.html) · [first Magic UI page](shadcn/magicui/tutorial.html) · [live feed with hx and SSE](hx/tutorial.html) · [streaming OpenUI interface](openui/tutorial.html) |
+| **Do a task** (how-to) | [html how-to](html/how-to.html) · [shadcn how-to](shadcn/how-to.html) · [Magic UI how-to](shadcn/magicui/how-to.html) · [hx and streaming how-to](hx/how-to.html) · [openui how-to](openui/how-to.html) · [public knowledge layer](web/knowledge-layer.html) |
+| **Look up** (reference) | [html reference](html/#reference) · [shadcn reference](shadcn/#reference) · [Magic UI reference](shadcn/magicui/#reference) · [hx and streaming reference](hx/#reference) · [openui reference](openui/#reference) · [pkg.go.dev](https://pkg.go.dev/unger.software/go-mx) |
+| **Understand** (explanation) | [Why go-mx](why-go-mx.html) · [html design notes](html/#explanation) · [shadcn design notes](shadcn/explanation.html) · [Magic UI design notes](shadcn/magicui/explanation.html) · [streaming design notes](hx/#explanation) · [openui design notes](openui/explanation.html) |

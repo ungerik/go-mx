@@ -5,13 +5,42 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Versions use the Go module scheme, `vMAJOR.MINOR.PATCH`, and a release tags
 every module of the repo in lockstep: the root module as `vX.Y.Z` and each
-submodule with its path as prefix (`mcp/vX.Y.Z`).
+submodule with its path as prefix (`mcp/vX.Y.Z`, `openui/vX.Y.Z`).
 
 This file starts with v0.1.0, the first release; the changes made before it
 are in the commit history. go-mx is at v0, so the API may still change between
 minor versions.
 
 ## [Unreleased]
+
+## [v0.4.0] - 2026-12-27
+
+### Added
+
+- **`openui` module: user interfaces written by a language model.** The nested
+  module `unger.software/go-mx/openui` renders
+  [OpenUI Lang](https://www.openui.com) answers with `shadcn` components while
+  they stream over `mx.SSEResponse`. Display only so far (forms, actions and
+  live data are planned in [`openui/PLAN.md`](openui/PLAN.md)). Install with
+  `go get unger.software/go-mx unger.software/go-mx/openui`, guide the model
+  with `Library.SystemPrompt` and stream with `Stream.SendSSE`
+  (`Library.Render` renders a stored answer), or run
+  `go run ./openui/cmd/example-openui` from a checkout.
+  - **Display library:** `openui.Display` provides layout, text, cards,
+    callouts, tags, responsive tables and charts.
+  - **Own components:** `openui.Define` and `openui.DefineData` turn Go structs
+    into typed components, deriving their schemas and prompt signatures.
+  - **Mistakes of the model:** a failing component is dropped while the rest
+    renders; `Stream.Problems` and `FormatProblems` report mistakes for the
+    model, and unexpected component errors go to `mx.ReportError`.
+  - **Limits and safety:** text is escaped, program and frame sizes are
+    bounded, queries never run and no display component takes a URL.
+  - **Production builds:** Tailwind CSS v4 needs a second `@source` line for
+    this module next to `shadcn` (see [`openui/README.md`](openui/README.md)).
+
+- `shadcn.ChartOptions.RadialMax` sets the value that fills a whole ring of a
+  radial chart, such as 100 for percentages. Leaving it 0 (or below the largest
+  value) still uses the largest value.
 
 ## [v0.3.1] - 2026-12-27
 
@@ -1579,7 +1608,8 @@ minor versions.
   only an explicit `NoIndex` was honored, so a draft served from a preview
   deployment could be indexed.
 
-[Unreleased]: https://github.com/ungerik/go-mx/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/ungerik/go-mx/compare/v0.4.0...HEAD
+[v0.4.0]: https://github.com/ungerik/go-mx/releases/tag/v0.4.0
 [v0.3.1]: https://github.com/ungerik/go-mx/releases/tag/v0.3.1
 [v0.3.0]: https://github.com/ungerik/go-mx/releases/tag/v0.3.0
 [v0.1.0]: https://github.com/ungerik/go-mx/releases/tag/v0.1.0

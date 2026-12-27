@@ -1,0 +1,10 @@
+github.com/Aniket-508/openui-go v0.3.1 h1:YSL711ZL8abw6MPAAKThYF60XTgwzypA425FVH/O7ls=
+github.com/Aniket-508/openui-go v0.3.1/go.mod h1:Ed47j85OUX6WaqBk10oBuHv4XQOeKVb9iptufO5jJLQ=
+github.com/domonda/go-errs v1.3.1 h1:MZmxYcM1Z/mIzUGJ1Vrz1UyQmDd8P1arL8uoFMoOTIM=
+github.com/domonda/go-errs v1.3.1/go.mod h1:yUR9/ElqCwlvY7R1n2/0BzRSXNvk8FoYxMnGQSRw6AI=
+github.com/domonda/go-pretty v1.0.0 h1:58OcAmEgcYEOuMQRXtC0jAndPKqHfV3TVZUttWKnRc4=
+github.com/domonda/go-pretty v1.0.0/go.mod h1:O05JaeEezfZ2ian+t10+JrAZFKadSIsqWdukNtOPEzI=
+github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWDWE=
+github.com/stretchr/testify v1.12.1/go.mod h1:MDEgiDPPsNp5cuIrHPPCyornHKgEVbtFUmoNlxoYthg=
+go.yaml.in/yaml/v3 v3.0.6 h1:zcDfvjXEqTQmpjniUBLc91xYJMB2c4QOFxEF/LCEckM=
+go.yaml.in/yaml/v3 v3.0.6/go.mod h1:HVTZu1O7/Vkt2N+BFy8Zza+lnLsABggaTM2ZpNIGuKg=

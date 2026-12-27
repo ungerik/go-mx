@@ -18,6 +18,6 @@
 //
 //	go -C tools tool go-enum -validate ../...
 //
-// plus one run per nested module (../mcp/...),
+// plus one run per nested module (../mcp/..., ../openui/...),
 // because ../... stops at nested modules.
 package tools

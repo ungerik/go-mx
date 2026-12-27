@@ -1020,7 +1020,8 @@ generate a month grid server-side with Go's `time` package. The zero-value
   categories and the `ChartSeries` (a `Key` naming the `--color-<key>`
   variable, as upstream's ChartConfig does, a `Label`, a `Color` defaulting
   to the theme's `--chart-1…5`, and one value per category). `ChartOptions`
-  stacks the bars or areas, picks the curve (`ChartCurveLinear`,
+  sets the value of a full ring (`RadialMax`, 100 for percentages), stacks
+  the bars or areas, picks the curve (`ChartCurveLinear`,
   `ChartCurveMonotone` — Recharts' "monotone", without overshoot —
   `ChartCurveStep`), adds dots and a legend, hides the grid or an axis,
   and formats values and category labels. The value axis takes round steps
