@@ -209,19 +209,23 @@ type ChartSeries struct {
 	// What a missing value looks like depends on the [ChartKind]:
 	//   - A bar is left out. In a stack, the other bars close up, so the
 	//     height of the stack is the sum of the values that are there.
-	//   - A line or area is interrupted. A value without a neighbor on either
-	//     side is drawn as a dot, also without [ChartOptions].Dots.
+	//   - A line or area is interrupted. In a chart with missing values, a
+	//     value without a neighbor on either side is drawn as a dot, also
+	//     without [ChartOptions].Dots.
 	//   - A stacked area is interrupted too, while the areas above it continue
 	//     and close up as stacked bars do.
 	//   - A radar series becomes an open line that stops on both sides of the
-	//     gap, without a fill, since its area is unknown. A value between two
-	//     gaps is drawn as a dot, as in a line.
+	//     gap, without a fill, since its area is unknown. A lone value is
+	//     drawn as a dot, as in a line.
 	//   - A pie has no slice for it, as for 0.
 	//   - A radial chart leaves the place of its ring empty, where 0 shows the
 	//     ring's empty track.
 	//
-	// The styled tooltip shows "–" for a missing value and the data table an
-	// empty cell. [ChartOptions].FormatValue is never called with NaN.
+	// Missing values do not affect the value axis; a chart without any value
+	// gets an axis from 0 to 1. The legend of a pie or radial chart still
+	// lists the category. A missing value has no native tooltip because it
+	// has no shape; the styled tooltip shows "–" and the data table an empty
+	// cell. [ChartOptions].FormatValue is never called with NaN.
 	Values []float64
 }
 

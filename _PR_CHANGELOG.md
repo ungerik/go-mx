@@ -7,3 +7,8 @@
   `ChartSeries.Values`, in every chart kind. The category stays on the axis,
   the styled tooltip shows "–" and the data table for screen readers an empty
   cell. A NaN failed the render before; infinities still do.
+
+### Fixed
+
+- Line and area charts with no categories no longer emit an empty or invalid
+  SVG path.

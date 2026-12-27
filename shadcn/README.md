@@ -1030,11 +1030,12 @@ generate a month grid server-side with Go's `time` package. The zero-value
   upstream's ChartTooltip card shows on hovering a category, with CSS alone.
   `math.NaN()` in `ChartSeries.Values` marks a missing value, so the chart
   shows a gap instead of 0 and the category keeps its place: a bar is left
-  out, a line or area is interrupted (a value between two gaps becomes a
-  dot), a radar outline opens and loses its fill, a radial ring's place stays
-  empty, and a pie has no slice. Stacks close up, so a stack with a gap is as
-  high as the values that are there. The tooltip card shows "–" and the data
-  table an empty cell. Infinities are an error.
+  out, a line or area is interrupted, a radar outline opens and loses its
+  fill (in lines, areas and radars, a lone value with no neighbor becomes a
+  dot), a radial ring's place stays empty, and a pie has no slice. Stacks
+  close up, so a stack with a gap is as high as the values that are there.
+  The tooltip card shows "–" and the data table an empty cell. Infinities are
+  an error.
   The SVG is hidden from assistive technology, which reads a visually hidden
   table of the same data.
 - **Carousel** — `Carousel` / `CarouselContent` / `CarouselItem` /
