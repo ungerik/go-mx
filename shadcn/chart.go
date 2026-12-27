@@ -6,6 +6,7 @@ import (
 	"cmp"
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -196,8 +197,30 @@ type ChartSeries struct {
 	// "{", "}", a quote, a backslash, "/*" or unbalanced parentheses is
 	// invalid.
 	Color string
-	// Values holds one value per category of the [ChartData]. NaN and
-	// infinities are invalid.
+	// Values holds one value per category of the [ChartData]. NaN
+	// (math.NaN()) marks a missing value: the category keeps its place and
+	// the chart leaves a gap instead of drawing 0. Infinities are invalid.
+	//
+	// NaN is the marker because it is what a calculation without data gives,
+	// such as the average of no readings (0/0). A NaN from a faulty
+	// calculation therefore shows as a gap too, not as an error; check for it
+	// before if that matters.
+	//
+	// What a missing value looks like depends on the [ChartKind]:
+	//   - A bar is left out. In a stack, the other bars close up, so the
+	//     height of the stack is the sum of the values that are there.
+	//   - A line or area is interrupted. A value without a neighbor on either
+	//     side is drawn as a dot, also without [ChartOptions].Dots.
+	//   - A stacked area is interrupted too, while the areas above it continue
+	//     and close up as stacked bars do.
+	//   - A radar series becomes an open line that stops on both sides of the
+	//     gap, without a fill, since its area is unknown.
+	//   - A pie has no slice for it, as for 0.
+	//   - A radial chart leaves the place of its ring empty, where 0 shows the
+	//     ring's empty track.
+	//
+	// The styled tooltip shows "–" for a missing value and the data table an
+	// empty cell. [ChartOptions].FormatValue is never called with NaN.
 	Values []float64
 }
 
@@ -240,7 +263,8 @@ type ChartOptions struct {
 	// round steps. 0 uses 5.
 	Ticks int
 	// FormatValue formats a value for the value axis, the tooltips and the
-	// data table. nil uses the shortest decimal form.
+	// data table. nil uses the shortest decimal form. It is not called for a
+	// missing value.
 	FormatValue func(float64) string
 	// FormatCategory formats a category for the category axis, such as
 	// upstream's examples shortening months to three letters. The tooltips
@@ -268,8 +292,9 @@ const chartClasses = "flex aspect-video flex-col justify-center text-xs"
 
 // Chart renders data as a kind of chart. It returns an [mx.NewErrElement] for
 // data it cannot draw: a series whose value count differs from the category
-// count, a value that is NaN, infinite or beyond ±1e300, values too close
-// together to scale, or a color that is no single CSS value. A Key that is no valid id is
+// count, a value that is infinite or beyond ±1e300, values too close together
+// to scale, or a color that is no single CSS value. NaN is a missing value,
+// not an error (see [ChartSeries].Values). A Key that is no valid id is
 // reported like any other invalid id of this package (see
 // [PanicOnInvalidID]).
 //
@@ -355,7 +380,7 @@ func chartCartesianSVG(kind ChartKind, data ChartData, series []chartSeriesInfo,
 	for i := range n {
 		pos, neg := 0.0, 0.0
 		for _, s := range series {
-			v := s.Values[i]
+			v := chartValueOrZero(s.Values[i])
 			if stacked {
 				if v >= 0 {
 					pos += v
@@ -462,10 +487,13 @@ func chartCartesianSVG(kind ChartKind, data ChartData, series []chartSeriesInfo,
 			g := svg.G(chartFill(s))
 			for i := range n {
 				v := s.Values[i]
+				if math.IsNaN(v) {
+					continue
+				}
 				base := 0.0
 				if stacked {
 					for _, below := range series[:si] {
-						if w := below.Values[i]; (w >= 0) == (v >= 0) {
+						if w := chartValueOrZero(below.Values[i]); (w >= 0) == (v >= 0) {
 							base += w
 						}
 					}
@@ -489,7 +517,7 @@ func chartCartesianSVG(kind ChartKind, data ChartData, series []chartSeriesInfo,
 				rounded := !stacked || v != 0
 				if stacked {
 					for _, above := range series[si+1:] {
-						if w := above.Values[i]; w != 0 && (w >= 0) == (v >= 0) {
+						if w := chartValueOrZero(above.Values[i]); w != 0 && (w >= 0) == (v >= 0) {
 							rounded = false
 						}
 					}
@@ -507,7 +535,7 @@ func chartCartesianSVG(kind ChartKind, data ChartData, series []chartSeriesInfo,
 		for _, s := range series {
 			top := make([]float64, n)
 			for i := range n {
-				top[i] = s.Values[i]
+				top[i] = chartValueOrZero(s.Values[i])
 				if stacked {
 					top[i] += baseline[i]
 				}
@@ -516,26 +544,54 @@ func chartCartesianSVG(kind ChartKind, data ChartData, series []chartSeriesInfo,
 			for i := range n {
 				points[i] = [2]float64{x(i), y(top[i])}
 			}
-			line := chartPath(points, curve)
-			if kind == ChartArea {
-				// The area runs along the line and back along its base, the
-				// series below for a stack, else zero.
-				below := make([][2]float64, n)
-				for i := range n {
-					b := 0.0
-					if stacked {
-						b = baseline[i]
-					}
-					below[n-1-i] = [2]float64{x(i), y(b)}
+			// The area runs along the line and back along its base, the
+			// series below for a stack, else zero.
+			below := make([][2]float64, n)
+			for i := range n {
+				b := 0.0
+				if stacked {
+					b = baseline[i]
 				}
-				back := chartPath(below, curve)
-				area := line + " L" + strings.TrimPrefix(back, "M") + " Z"
-				chart.Children = append(chart.Children, svg.Path(svg.D(area), chartFill(s), mx.NewAttrib("fill-opacity", "0.4")))
+				below[n-1-i] = [2]float64{x(i), y(b)}
 			}
+			// Missing values interrupt the line and the area: each run of
+			// values between them is a subpath of its own.
+			var lines, areas []string
 			g := svg.G(chartStroke(s))
-			g.Children = append(g.Children, svg.Path(svg.D(line), mx.NewAttrib("fill", "none"), mx.NewAttrib("stroke-width", "2")))
+			for _, run := range chartRuns(s.Values) {
+				from, to := run[0], run[1]
+				if to-from == 1 && n > 1 {
+					// A single value between gaps has no line to be seen by.
+					if !opts.Dots {
+						g.Children = append(g.Children, chartLoneDot(s, points[from]))
+					}
+					continue
+				}
+				// The curve of a line sees only the values of its run. In a
+				// stack it is cut out of the curve through all categories,
+				// so that it meets the base of the area above, whose runs
+				// may differ.
+				line := chartPath(points[from:to], 0, to-from, curve)
+				if stacked {
+					line = chartPath(points, from, to, curve)
+				}
+				lines = append(lines, line)
+				if kind == ChartArea {
+					back := chartPath(below, n-to, n-from, curve)
+					areas = append(areas, line+" L"+strings.TrimPrefix(back, "M")+" Z")
+				}
+			}
+			if len(areas) > 0 {
+				chart.Children = append(chart.Children, svg.Path(svg.D(strings.Join(areas, " ")), chartFill(s), mx.NewAttrib("fill-opacity", "0.4")))
+			}
+			if len(lines) > 0 {
+				g.Children = append(g.Children, svg.Path(svg.D(strings.Join(lines, " ")), mx.NewAttrib("fill", "none"), mx.NewAttrib("stroke-width", "2")))
+			}
 			// A dot per point, invisible without Dots, carries the tooltip.
 			for i, p := range points {
+				if math.IsNaN(s.Values[i]) {
+					continue
+				}
 				dot := svg.Circle(chartAttr("cx", p[0]), chartAttr("cy", p[1]), title(i, s))
 				if opts.Dots {
 					dot.Attribs = append(dot.Attribs, chartAttr("r", 4), chartFill(s))
@@ -619,14 +675,14 @@ func chartPolarSVG(kind ChartKind, data ChartData, series []chartSeriesInfo, opt
 		values := series[0].Values
 		total := 0.0
 		for _, v := range values {
-			total += max(v, 0)
+			total += max(chartValueOrZero(v), 0)
 		}
 		outer := min(width, height)/2 - 8
 		inner := outer * min(max(opts.Donut, 0), 0.95)
 		g := svg.G(html.Class("stroke-background"), mx.NewAttrib("stroke", "currentColor"), mx.NewAttrib("stroke-width", "1"))
 		a := 0.0
 		for i, v := range values {
-			if v <= 0 || total == 0 {
+			if math.IsNaN(v) || v <= 0 || total == 0 {
 				continue
 			}
 			sweep := 360 * v / total
@@ -655,13 +711,17 @@ func chartPolarSVG(kind ChartKind, data ChartData, series []chartSeriesInfo, opt
 		values := series[0].Values
 		hi := 0.0
 		for _, v := range values {
-			hi = max(hi, v)
+			hi = max(hi, chartValueOrZero(v))
 		}
 		outer := min(width, height)/2 - 8
 		inner := outer * 0.25
 		band := (outer - inner) / float64(n)
 		thick := band * 0.7
 		for i, v := range values {
+			// Without its track a missing value is told from 0.
+			if math.IsNaN(v) {
+				continue
+			}
 			// The first category is the outer ring, as in upstream's
 			// examples.
 			r := outer - band*(float64(i)+0.5)
@@ -682,7 +742,7 @@ func chartPolarSVG(kind ChartKind, data ChartData, series []chartSeriesInfo, opt
 		hi := 0.0
 		for _, s := range series {
 			for _, v := range s.Values {
-				hi = max(hi, v)
+				hi = max(hi, chartValueOrZero(v))
 			}
 		}
 		ticks := chartTicks(0, hi, cmp.Or(opts.Ticks, 4))
@@ -734,10 +794,35 @@ func chartPolarSVG(kind ChartKind, data ChartData, series []chartSeriesInfo, opt
 		}
 		for _, s := range series {
 			g := svg.G(chartFill(s), chartStroke(s))
-			g.Children = append(g.Children, svg.Polygon(
-				mx.NewAttrib("points", polygon(func(i int) float64 { return outer * max(s.Values[i], 0) / hi })),
-				mx.NewAttrib("fill-opacity", "0.6"), mx.NewAttrib("stroke-width", "2")))
+			if gap := slices.IndexFunc(s.Values, math.IsNaN); gap < 0 {
+				g.Children = append(g.Children, svg.Polygon(
+					mx.NewAttrib("points", polygon(func(i int) float64 { return outer * max(s.Values[i], 0) / hi })),
+					mx.NewAttrib("fill-opacity", "0.6"), mx.NewAttrib("stroke-width", "2")))
+			} else {
+				// Missing values open the polygon. Starting at one of them
+				// keeps the run across the first spoke in one piece.
+				values := slices.Concat(s.Values[gap:], s.Values[:gap])
+				points := make([][2]float64, n)
+				for i, v := range values {
+					x, y := at(outer*max(chartValueOrZero(v), 0)/hi, angle((gap+i)%n))
+					points[i] = [2]float64{x, y}
+				}
+				var lines []string
+				for _, run := range chartRuns(values) {
+					if from, to := run[0], run[1]; to-from > 1 {
+						lines = append(lines, chartPath(points, from, to, ChartCurveLinear))
+					} else if !opts.Dots {
+						g.Children = append(g.Children, chartLoneDot(s, points[from]))
+					}
+				}
+				if len(lines) > 0 {
+					g.Children = append(g.Children, svg.Path(svg.D(strings.Join(lines, " ")), mx.NewAttrib("fill", "none"), mx.NewAttrib("stroke-width", "2")))
+				}
+			}
 			for i := range n {
+				if math.IsNaN(s.Values[i]) {
+					continue
+				}
 				x, y := at(outer*max(s.Values[i], 0)/hi, angle(i))
 				dot := svg.Circle(chartAttr("cx", x), chartAttr("cy", y), svg.Title(data.Categories[i]+": "+s.label+" "+format(s.Values[i])))
 				if opts.Dots {
@@ -760,12 +845,18 @@ func chartPolarSVG(kind ChartKind, data ChartData, series []chartSeriesInfo, opt
 // shows while the band is hovered (group-hover), so it needs no script.
 func chartTooltip(data ChartData, series []chartSeriesInfo, i int, x, lo, hi, top, plotH, width float64, cursor bool, format func(float64) string) *mx.Element {
 	const lineH, pad, fontSize = 18.0, 8.0, 12.0
+	value := func(s chartSeriesInfo) string {
+		if math.IsNaN(s.Values[i]) {
+			return "–"
+		}
+		return format(s.Values[i])
+	}
 	// The card's width is estimated from the longest label and value, as
 	// the SVG text cannot be measured server-side.
 	labelW, valueW := float64(len([]rune(data.Categories[i]))), 0.0
 	for _, s := range series {
 		labelW = max(labelW, float64(len([]rune(s.label)))+2)
-		valueW = max(valueW, float64(len([]rune(format(s.Values[i])))))
+		valueW = max(valueW, float64(len([]rune(value(s)))))
 	}
 	w := (labelW+valueW+2)*fontSize*0.6 + 2*pad
 	h := lineH*float64(len(series)+1) + pad
@@ -789,7 +880,7 @@ func chartTooltip(data ChartData, series []chartSeriesInfo, i int, x, lo, hi, to
 			svg.Rect(chartAttr("x", cardX+pad), chartAttr("y", y+2), chartAttr("width", 8), chartAttr("height", 8), chartAttr("rx", 2), chartFill(s)),
 			svg.Text(chartAttr("x", cardX+pad+14), chartAttr("y", y+fontSize*0.8), html.Class("fill-muted-foreground"), s.label),
 			svg.Text(chartAttr("x", cardX+w-pad), chartAttr("y", y+fontSize*0.8), mx.NewAttrib("text-anchor", "end"),
-				html.Class("fill-foreground font-mono font-medium tabular-nums"), format(s.Values[i])),
+				html.Class("fill-foreground font-mono font-medium tabular-nums"), value(s)),
 		)
 	}
 	return svg.G(html.Class("group/chart-band"),
@@ -833,8 +924,8 @@ func chartSeries(data ChartData) ([]chartSeriesInfo, error) {
 			return nil, fmt.Errorf("shadcn.Chart: series %q has %d values for %d categories", info.key, len(s.Values), len(data.Categories))
 		}
 		for j, v := range s.Values {
-			if math.IsNaN(v) || math.IsInf(v, 0) {
-				return nil, fmt.Errorf("shadcn.Chart: series %q has no number for %q", info.key, data.Categories[j])
+			if math.IsInf(v, 0) {
+				return nil, fmt.Errorf("shadcn.Chart: series %q has an infinite value for %q", info.key, data.Categories[j])
 			}
 			if math.Abs(v) > chartMaxValue {
 				return nil, fmt.Errorf("shadcn.Chart: series %q has a value too large to draw for %q", info.key, data.Categories[j])
@@ -851,7 +942,8 @@ func chartSeries(data ChartData) ([]chartSeriesInfo, error) {
 }
 
 // chartTable renders data as the visually hidden table assistive technology
-// reads instead of the chart's SVG.
+// reads instead of the chart's SVG. The cell of a missing value is empty,
+// which a screen reader announces as such in the user's language.
 func chartTable(data ChartData, series []chartSeriesInfo, caption string, format func(float64) string) *mx.Element {
 	head := html.Element("tr", html.Element("td"))
 	for _, s := range series {
@@ -861,7 +953,11 @@ func chartTable(data ChartData, series []chartSeriesInfo, caption string, format
 	for i, c := range data.Categories {
 		row := html.Element("tr", html.Element("th", mx.NewAttrib("scope", "row"), c))
 		for _, s := range series {
-			row.Children = append(row.Children, html.Element("td", format(s.Values[i])))
+			cell := html.Element("td")
+			if !math.IsNaN(s.Values[i]) {
+				cell.Children = append(cell.Children, mx.Text(format(s.Values[i])))
+			}
+			row.Children = append(row.Children, cell)
 		}
 		body.Children = append(body.Children, row)
 	}
@@ -908,13 +1004,45 @@ func chartTicks(lo, hi float64, count int) []float64 {
 	return ticks
 }
 
-// chartPath returns the SVG path data through points, which are ordered by x
-// (or all reversed), connected as curve says.
-func chartPath(points [][2]float64, curve ChartCurve) string {
-	var b strings.Builder
-	for i, p := range points {
+// chartValueOrZero returns v, or 0 for a missing value, which adds nothing to
+// a sum, a stack or the value range.
+func chartValueOrZero(v float64) float64 {
+	if math.IsNaN(v) {
+		return 0
+	}
+	return v
+}
+
+// chartRuns returns the index ranges, from inclusive to exclusive, of the
+// consecutive values between the missing ones.
+func chartRuns(values []float64) [][2]int {
+	var runs [][2]int
+	for i, v := range values {
 		switch {
-		case i == 0:
+		case math.IsNaN(v):
+		case i == 0 || math.IsNaN(values[i-1]):
+			runs = append(runs, [2]int{i, i + 1})
+		default:
+			runs[len(runs)-1][1] = i + 1
+		}
+	}
+	return runs
+}
+
+// chartLoneDot marks a value between two gaps, which no line leads to.
+func chartLoneDot(s chartSeriesInfo, p [2]float64) *mx.Element {
+	return svg.Circle(chartAttr("cx", p[0]), chartAttr("cy", p[1]), chartAttr("r", 3), chartFill(s))
+}
+
+// chartPath returns the SVG path data through points[from:to], connected as
+// curve says. The points are ordered by x (or all reversed), unless curve is
+// linear. Those outside the range shape a monotone curve at its ends.
+func chartPath(points [][2]float64, from, to int, curve ChartCurve) string {
+	var b strings.Builder
+	for i := from; i < to; i++ {
+		p := points[i]
+		switch {
+		case i == from:
 			fmt.Fprintf(&b, "M%s,%s", chartNum(p[0]), chartNum(p[1]))
 		case curve == ChartCurveStep:
 			mid := (points[i-1][0] + p[0]) / 2
