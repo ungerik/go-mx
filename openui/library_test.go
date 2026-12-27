@@ -102,7 +102,9 @@ func TestRenderKeepsTheRestOfAFaultyProgram(t *testing.T) {
 		{"too many cells", `x = Table([Col("a")], [["1", "2"]])`, "render-error", "row 1 has 2 cells for 1 columns"},
 		{"dropped cell", "x = Table([Col(\"a\"), Col(\"b\")], [[none, 20]])\nnone = null", "render-error", "row 1 has 1 cells for 2 columns"},
 		{"computed child", `x = 1 > 0 ? [1] : null`, "render-error", "item 2 of a list of components"},
-		{"undefined name", `y = 1`, "unresolved-reference", "no statement defines it"},
+		{"undefined name", "", "unresolved-reference", "no statement defines it"},
+		{"undefined name used twice", "x = Stack([y, y])", "unresolved-reference", "no statement defines it"},
+		{"prose below", "x = Separator()\nb = TextContent(\"after\")\n\nThis shows what you're after.", "", ""},
 		{"unused statement", "x = Separator()\ny = Separator()", "unused-statement", "not shown"},
 		{"cut off", "x = TextContent(\"end\")\nb = TextContent(\"after", "incomplete", "in the middle"},
 		{"negative slice", `x = PieChart([Slice("a", -1)])`, "render-error", "negative"},
@@ -120,6 +122,9 @@ func TestRenderKeepsTheRestOfAFaultyProgram(t *testing.T) {
 			}
 			if codes(problems) != tt.codes {
 				t.Fatalf("problems %+v, want %s", problems, tt.codes)
+			}
+			if len(problems) == 0 {
+				return
 			}
 			if !strings.Contains(problems[0].Message, tt.message) {
 				t.Errorf("message %q, want %q", problems[0].Message, tt.message)
@@ -269,6 +274,21 @@ func TestFrameLimits(t *testing.T) {
 			t.Errorf("%d bytes", len(got))
 		}
 	})
+	t.Run("container after", func(t *testing.T) {
+		// The arguments of the root itself still count after the table.
+		row := "[" + strings.TrimSuffix(strings.Repeat("1, ", 200), ", ") + "]"
+		comp, problems := Display().Render(t.Context(), "root = Stack([TextContent(\"before\"), Table([Col(\"a\")], ["+strings.TrimSuffix(strings.Repeat("r, ", 200), ", ")+"]), 1 > 0 ? \"x\" : \"y\"])\nr = "+row+"\n")
+		if got := markup(t, comp); !strings.Contains(got, "before") || !strings.Contains(codes(problems), "too-large") {
+			t.Errorf("rendered %.300s with problems %+v", got, problems)
+		}
+	})
+	t.Run("empty containers", func(t *testing.T) {
+		text := strings.Repeat("x", 800_000)
+		comp, problems := Display().Render(t.Context(), "root = Stack(["+strings.Repeat("a, ", 5)+strings.TrimSuffix(strings.Repeat("c, ", 2000), ", ")+"])\na = TextContent(\""+text+"\")\nc = Card([])\n")
+		if n := len(markup(t, comp)); n > maxFrameBytes+maxContainerBytes || codes(problems) != "too-large" {
+			t.Errorf("%d bytes with problems %+v", n, problems)
+		}
+	})
 	t.Run("components in data", func(t *testing.T) {
 		type tab struct {
 			Title   string        `openui:"title"`
@@ -334,6 +354,31 @@ func TestNothingRenderedIsFatal(t *testing.T) {
 		if comp != nil || fatal != 1 {
 			t.Errorf("%s renders %s with problems %+v, want nothing and one fatal problem", program, markup(t, comp), problems)
 		}
+	}
+}
+
+// TestFatalProblemIsTheOneOfTheRoot: not that of an argument it could do without,
+// and also when there are more problems than are returned.
+func TestFatalProblemIsTheOneOfTheRoot(t *testing.T) {
+	_, problems := Display().Render(t.Context(), `root = RadialChart([], 1 > 0 ? "invalid" : 100)`)
+	if codes(problems) != "type-mismatch render-error" || problems[0].Fatal || !problems[1].Fatal {
+		t.Errorf("problems %+v", problems)
+	}
+	program := "root = Card([" + strings.Repeat("x, ", 200) + "Separator()], 1 > 0 ? [1] : 2, 3)\n"
+	for i := range 200 {
+		program = strings.Replace(program, "x, ", fmt.Sprintf("u%d, ", i), 1)
+	}
+	lib, err := NewLibrary("Card", Define("Card", "", func(struct {
+		Children mx.Components `openui:"children"`
+	}) mx.Component {
+		return invalid("no card")
+	}), Define("Separator", "", func(struct{}) mx.Component { return html.HR() }))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, problems = lib.Render(t.Context(), program)
+	if len(problems) != maxProblems || problems[maxProblems-1].Message != "no card" || !problems[maxProblems-1].Fatal {
+		t.Errorf("%d problems, the last %+v", len(problems), problems[len(problems)-1])
 	}
 }
 

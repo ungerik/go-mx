@@ -65,14 +65,14 @@ func TestMissingChartValueIsAGap(t *testing.T) {
 func TestTableTurnsIntoListsWhereItIsTooNarrow(t *testing.T) {
 	for _, test := range []struct{ name, columns, row, wantTable, wantList string }{
 		{"one column stays a table", `[Col("A")]`, `["x"]`, "", ""},
-		{"two columns", `[Col("A"), Col("B")]`, `["x", 1]`, "@max-3xs:hidden", "@3xs:hidden"},
+		{"two columns", `[Col("A"), Col("B")]`, `["x", 1]`, "@max-[12rem]:hidden", "@min-[12rem]:hidden"},
 		{"no rows", `[Col("A"), Col("B"), Col("C")]`, ``, "", ""},
-		{"short cells", `[Col("A"), Col("B"), Col("C")]`, `["x", "y", "z"]`, "@max-3xs:hidden", "@3xs:hidden"},
-		{"long text wraps", `[Col("A"), Col("B"), Col("C")]`, `["x", "a sentence that is much longer than a cell", "z"]`, "@max-3xs:hidden", "@3xs:hidden"},
+		{"short cells", `[Col("A"), Col("B"), Col("C")]`, `["x", "y", "z"]`, "@max-[12rem]:hidden", "@min-[12rem]:hidden"},
+		{"long text wraps", `[Col("A"), Col("B"), Col("C")]`, `["x", "a sentence that is much longer than a cell", "z"]`, "@max-[12rem]:hidden", "@min-[12rem]:hidden"},
 		{"a long word does not", `[Col("A"), Col("B"), Col("C")]`, `["x", "https://example.com/a/long/path/to/a/page", "z"]`, "@max-sm:hidden", "@sm:hidden"},
 		{"many columns", `[Col("A"), Col("B"), Col("C"), Col("D"), Col("E"), Col("F"), Col("G"), Col("H")]`, `["x", ` + strings.Repeat(`"WWWWWWWWWWWWWWWW", `, 3) + strings.Repeat(`"nnnnnnnnnnnnnnnn", `, 3) + `"z"]`, "@max-6xl:hidden", "@6xl:hidden"},
 		{"Chinese characters are wide", `[Col("A"), Col("B"), Col("C")]`, `["x", "国国国国国国国国国国国国国国国国", "z"]`, "@max-xs:hidden", "@xs:hidden"},
-		{"Chinese text wraps anywhere", `[Col("A"), Col("B"), Col("C")]`, `["x", "` + strings.Repeat("国", 40) + `", "z"]`, "@max-3xs:hidden", "@3xs:hidden"},
+		{"Chinese text wraps anywhere", `[Col("A"), Col("B"), Col("C")]`, `["x", "` + strings.Repeat("国", 40) + `", "z"]`, "@max-[12rem]:hidden", "@min-[12rem]:hidden"},
 		{"wider than every step", `[Col("A"), Col("B"), Col("C")]`, `["x", "` + strings.Repeat("w", 200) + `", "z"]`, "@max-7xl:hidden", "@7xl:hidden"},
 	} {
 		comp, problems := Display().Render(t.Context(), `root = Stack([Table(`+test.columns+`, [`+test.row+`])])`)

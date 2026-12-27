@@ -3,6 +3,7 @@ package openui
 import (
 	"context"
 	"iter"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -115,7 +116,7 @@ func (s *Stream) Frame(ctx context.Context) (frame mx.Component, changed bool) {
 		s.runtime.SetProgram(s.program, true)
 	}
 	tree, _ := s.runtime.Tree()
-	r := &renderer{ctx: ctx, lib: s.lib, streaming: !s.ended, lastGood: s.lastGood, reported: s.reported}
+	r := &renderer{ctx: ctx, lib: s.lib, streaming: !s.ended, lastGood: s.lastGood, good: make(map[string]string), reported: s.reported, known: make(map[Problem]bool)}
 	var markup string
 	if tree != nil {
 		markup, _ = r.element(tree)
@@ -125,6 +126,7 @@ func (s *Stream) Frame(ctx context.Context) (frame mx.Component, changed bool) {
 		// fence makes the parser start over.
 		return s.frame, false
 	}
+	s.lastGood = r.good
 	if r.tooLarge {
 		r.report(frameTooLarge)
 	}
@@ -140,7 +142,7 @@ func (s *Stream) Frame(ctx context.Context) (frame mx.Component, changed bool) {
 	return s.frame, true
 }
 
-// Problems returns what the model got wrong, or nil as long as the program is
+// Problems returns what the model got wrong, each once and at most 100, or nil as long as the program is
 // not complete, when what looks like a mistake may only be unfinished. Problems
 // of rendering are those of the last [Stream.Frame], so call it before.
 func (s *Stream) Problems() []Problem {
@@ -157,15 +159,14 @@ func (s *Stream) Problems() []Problem {
 	for _, p := range s.runtime.Problems() {
 		problems = append(problems, problemFromLang(p))
 	}
-	if s.program.Incomplete && len(s.program.StatementNames()) > 0 {
+	if s.endsInStatement() {
 		problems = append(problems, incomplete)
 	}
 	for _, name := range s.program.Unresolved {
 		problems = append(problems, unresolvedReference(name))
 	}
 	problems = slices.Concat(problems, s.rendered)
-	if len(problems) == 0 {
-		// Next to another problem they are only what that one left out.
+	if !slices.ContainsFunc(problems, dropsStatements) {
 		for _, name := range s.program.Orphans {
 			problems = append(problems, unusedStatement(name))
 		}
@@ -173,7 +174,35 @@ func (s *Stream) Problems() []Problem {
 	if s.frame == nil && !s.stale {
 		markFatal(problems)
 	}
-	return problems
+	return limitProblems(problems)
+}
+
+// statementStart matches the line a statement starts in.
+var statementStart = regexp.MustCompile(`^\s*\$?[A-Za-z_][A-Za-z0-9_]*\s*=[^=]`)
+
+// endsInStatement reports whether the program ends in the middle of a
+// statement, and not in that of a sentence the model added below it, where an
+// apostrophe opens a string.
+func (s *Stream) endsInStatement() bool {
+	if !s.program.Incomplete || len(s.program.StatementNames()) == 0 {
+		return false
+	}
+	text := s.text.String()
+	const maxSentenceLines = 10
+	for range maxSentenceLines {
+		start := strings.LastIndexByte(text, '\n') + 1
+		if statementStart.MatchString(text[start:]) {
+			return true
+		}
+		if start == 0 {
+			return true
+		}
+		text = text[:start-1]
+		if !oui.Parse(text, s.lib.lang).Incomplete {
+			return false
+		}
+	}
+	return true
 }
 
 // SendSSE renders the program while chunks delivers it and sends every frame
@@ -198,11 +227,13 @@ func (s *Stream) SendSSE(ctx context.Context, response *mx.SSEResponse, event st
 	// Parsing starts again at the beginning of the statement for every push,
 	// so the chunks of one frame are pushed together.
 	var arrived strings.Builder
+	const maxArrived = 64 << 10
 	push := func() {
 		s.Push(arrived.String())
 		arrived.Reset()
 	}
 	for chunk, err := range chunks {
+		arrived.WriteString(chunk)
 		if err == nil {
 			// Without a changed frame there is no Send to notice it.
 			err = ctx.Err()
@@ -211,8 +242,10 @@ func (s *Stream) SendSSE(ctx context.Context, response *mx.SSEResponse, event st
 			push()
 			return err
 		}
-		arrived.WriteString(chunk)
 		if time.Since(lastFrame) < interval {
+			if arrived.Len() > maxArrived {
+				push()
+			}
 			continue
 		}
 		push()

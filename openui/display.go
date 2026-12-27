@@ -363,6 +363,8 @@ func renderStack(p stackProps) mx.Component {
 			"*:data-[slot=card]:has-data-[slot=wide-table]:min-w-[min(100%,24rem)]",
 			"*:data-[slot=stack]:has-data-[slot=wide-table]:min-w-[min(100%,24rem)]",
 			"*:data-[slot=wide-table]:min-w-[min(100%,24rem)]",
+			"*:data-[slot=stack]:has-data-[slot=narrow-table]:min-w-[min(100%,16rem)]",
+			"*:data-[slot=narrow-table]:min-w-[min(100%,16rem)]",
 		)
 	} else {
 		// A table takes the width it is given and has none of its own, so
@@ -770,7 +772,7 @@ func renderTable(p tableProps) mx.Component {
 			// The value is on the right of its label, or below it when it
 			// is too long for that.
 			fields[j] = html.DivClass("flex flex-wrap justify-between gap-x-4",
-				html.DT(html.Class("text-muted-foreground"), column.Label),
+				html.DT(html.Class("text-muted-foreground min-w-0 break-words"), column.Label),
 				html.DD(html.Class("min-w-0 break-words tabular-nums"), text),
 			)
 		}
@@ -817,9 +819,10 @@ type tableWidth struct {
 	table, records string
 }
 
-// tableWidths are Tailwind's container sizes, written out because Tailwind
+// tableWidths are Tailwind's container sizes and a smaller one, written out because Tailwind
 // finds only whole class names in the source.
 var tableWidths = []tableWidth{
+	{192, "@max-[12rem]:hidden", "@min-[12rem]:hidden"},
 	{256, "@max-3xs:hidden", "@3xs:hidden"},
 	{288, "@max-2xs:hidden", "@2xs:hidden"},
 	{320, "@max-xs:hidden", "@xs:hidden"},
@@ -870,6 +873,8 @@ func textWidth(text string) int {
 	width := 0
 	for _, r := range text {
 		switch {
+		case isEmoji(r):
+			width += 19
 		case isWide(r):
 			width += 15
 		case strings.ContainsRune("mwMW@%—", r):
@@ -886,9 +891,16 @@ func textWidth(text string) int {
 }
 
 // isWide reports whether r is as wide as two other characters and a line may
-// break next to it, as with Chinese and Japanese ones.
+// break next to it: Chinese, Japanese and Korean ones, their punctuation, and
+// emoji.
 func isWide(r rune) bool {
-	return unicode.In(r, unicode.Han, unicode.Hiragana, unicode.Katakana) || r >= 0x1F300 && r <= 0x1FAFF
+	return unicode.In(r, unicode.Han, unicode.Hiragana, unicode.Katakana, unicode.Hangul) ||
+		r >= 0x3000 && r <= 0x303F || r >= 0xFF01 && r <= 0xFF60 || isEmoji(r)
+}
+
+// isEmoji reports whether r is in one of the blocks that hold most emoji.
+func isEmoji(r rune) bool {
+	return r >= 0x2600 && r <= 0x27BF || r >= 0x2B00 && r <= 0x2BFF || r >= 0x1F000 && r <= 0x1FAFF
 }
 
 func cellText(cell any) string {

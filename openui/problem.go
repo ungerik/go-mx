@@ -2,7 +2,6 @@ package openui
 
 import (
 	"cmp"
-	"slices"
 
 	oui "github.com/Aniket-508/openui-go/openui-lang"
 )
@@ -78,16 +77,53 @@ func unusedStatement(name string) Problem {
 }
 
 // markFatal marks the problem that kept a program from rendering at all: the
-// one of the root statement, or else the last.
+// last one of the root statement, after those of its arguments, or else the last
+// of all.
 func markFatal(problems []Problem) {
-	if len(problems) == 0 || slices.ContainsFunc(problems, func(p Problem) bool { return p.Fatal }) {
-		return
+	fatal := len(problems) - 1
+	for i, p := range problems {
+		if p.Fatal {
+			return
+		}
+		if p.Statement == "root" && !p.Warning {
+			fatal = i
+		}
 	}
-	i := slices.IndexFunc(problems, func(p Problem) bool { return p.Statement == "root" && !p.Warning })
-	if i < 0 {
-		i = len(problems) - 1
+	if fatal >= 0 {
+		problems[fatal].Fatal = true
 	}
-	problems[i].Fatal = true
+}
+
+// maxProblems bounds what [Stream.Problems] returns. A program can repeat a
+// mistake thousands of times, and a model is asked to correct the list.
+const maxProblems = 100
+
+// limitProblems removes repeated problems and those beyond maxProblems, but
+// never the fatal one.
+func limitProblems(problems []Problem) []Problem {
+	var limited []Problem
+	known := make(map[Problem]bool)
+	for _, p := range problems {
+		switch {
+		case known[p]:
+		case len(limited) < maxProblems:
+			known[p] = true
+			limited = append(limited, p)
+		case p.Fatal:
+			limited[maxProblems-1] = p
+		}
+	}
+	return limited
+}
+
+// dropsStatements reports whether p left out a component before its arguments
+// were looked at, so that statements only it uses count as unused.
+func dropsStatements(p Problem) bool {
+	switch p.Code {
+	case "unknown-component", "missing-required", "null-required":
+		return true
+	}
+	return false
 }
 
 // FormatProblems writes problems one per line in the form the OpenUI

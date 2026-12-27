@@ -36,8 +36,8 @@ const (
 	// before there is any markup to count.
 	maxFrameValues = 20_000
 	// maxContainerBytes is what a component around others may still write
-	// itself when the interface is too large, so that what fits into it is
-	// shown.
+	// itself when the interface becomes too large inside of it, so that what
+	// fits is shown.
 	maxContainerBytes = 4096
 )
 
@@ -55,9 +55,9 @@ type renderer struct {
 	lib *Library
 	// streaming is true until the program is complete.
 	streaming bool
-	// lastGood holds the markup every component rendered to last, by its key,
-	// while the program is streaming.
-	lastGood map[string]string
+	// lastGood holds the markup the components of the last frame had, by their
+	// keys, while the program is streaming, and good that of this frame.
+	lastGood, good map[string]string
 	// reported holds the names of the components with an error reported
 	// while the program is streaming, which would come back in every frame.
 	reported map[string]bool
@@ -70,8 +70,9 @@ type renderer struct {
 	textBytes  int
 	bytes      int
 	written    int
-	tooLarge   bool // everything but the components around others is left out
+	tooLarge   bool // the components not begun yet are left out
 	problems   []Problem
+	known      map[Problem]bool // the same problems
 }
 
 // parent is what the components inside of a component need to know about it.
@@ -80,21 +81,23 @@ type parent struct {
 	key     string
 	// depth counts the components around it, and itself.
 	depth int
-	// children counts the components rendered in it, and bytes their markup.
-	children, bytes int
+	// inline counts the components written inside of it, and bytes is the
+	// markup of all components in it.
+	inline, bytes int
 }
 
 // key identifies e from frame to frame: by the name of its statement, or by its
-// place in the component around it when it is written inside of that.
+// place among those written inside of the component around it. Named ones do not
+// count for that, because they are missing until their statement arrives.
 func (r *renderer) key(e *oui.Element) string {
 	if r.current == nil {
 		return cmp.Or(e.Statement, e.Name)
 	}
-	r.current.children++
 	if e.Statement != "" {
 		return e.Statement
 	}
-	return fmt.Sprintf("%s/%d:%s", r.current.key, r.current.children, e.Name)
+	r.current.inline++
+	return fmt.Sprintf("%s/%d:%s", r.current.key, r.current.inline, e.Name)
 }
 
 // depth returns how often the markup of a component inside of the current one is
@@ -133,17 +136,15 @@ func (r *renderer) element(e *oui.Element) (markup string, ok bool) {
 		r.renderError(e, "the component only carries data for another one and shows nothing by itself")
 		return "", false
 	}
-	if r.tooLarge && !c.container {
-		return "", false
-	}
-	if r.components++; r.components > maxFrameComponents || r.written > maxFrameWritten {
+	r.components++
+	if r.tooLarge || r.components > maxFrameComponents || r.room(r.depth()) == 0 {
 		r.tooLarge = true
 		return "", false
 	}
 	markup, err := r.component(c, e, key)
 	if err == nil {
 		if r.streaming {
-			r.lastGood[key] = markup
+			r.good[key] = markup
 		}
 		return markup, true
 	}
@@ -163,6 +164,9 @@ func (r *renderer) element(e *oui.Element) (markup string, ok bool) {
 			r.reported[e.Name] = true
 		}
 		markup, ok = r.lastGood[key]
+		if !ok {
+			return "", false
+		}
 		if len(markup) > r.room(r.depth()) {
 			r.tooLarge = true
 			return "", false
@@ -171,7 +175,8 @@ func (r *renderer) element(e *oui.Element) (markup string, ok bool) {
 		if r.current != nil {
 			r.current.bytes += len(markup)
 		}
-		return markup, ok
+		r.good[key] = markup
+		return markup, true
 	}
 	r.renderError(e, message)
 	return "", false
@@ -188,7 +193,8 @@ func (r *renderer) renderError(e *oui.Element, message string) {
 // report adds a problem, once: a statement used in several places renders in
 // each of them.
 func (r *renderer) report(p Problem) {
-	if !slices.Contains(r.problems, p) {
+	if !r.known[p] {
+		r.known[p] = true
 		r.problems = append(r.problems, p)
 	}
 }
@@ -198,8 +204,13 @@ func (r *renderer) component(c *Component, e *oui.Element, key string) (markup s
 	outer := r.current
 	self := &parent{element: e, key: key, depth: r.depth()}
 	r.current = self
+	values, textBytes := r.values, r.textBytes
 	defer func() {
 		r.current = outer
+		if err == errFrameTooLarge {
+			// Without its data the component around it may fit.
+			r.values, r.textBytes = values, textBytes
+		}
 		if p := recover(); p != nil {
 			err = errs.AsErrorWithDebugStack(p)
 		}

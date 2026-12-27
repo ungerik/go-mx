@@ -3,6 +3,7 @@ package openui
 import (
 	"context"
 	"errors"
+	"fmt"
 	"iter"
 	"net/http/httptest"
 	"strings"
@@ -131,6 +132,32 @@ func TestInlineChartKeepsItsLastGoodFrame(t *testing.T) {
 	}
 	if !shown {
 		t.Error("the chart never showed")
+	}
+}
+
+// TestInlineChartsKeepTheirOwnFrames: a statement that arrives in front of them
+// does not make one show the data of the other.
+func TestInlineChartsKeepTheirOwnFrames(t *testing.T) {
+	stream := Display().NewStream()
+	stream.Push(`root = Stack([x, BarChart(["A", "B"], [Series("Sales", [10])]), BarChart(["C"], [Series("Costs", [20])])])` + "\n")
+	stream.Frame(t.Context())
+	stream.Push("x = Separator()\n")
+	frame, _ := stream.Frame(t.Context())
+	if n := strings.Count(markup(t, frame), `data-chart="bar"`); n != 1 {
+		t.Errorf("%d charts, want only the one of the costs", n)
+	}
+}
+
+// TestStreamForgetsWhatIsGone: only the markup of the last frame is kept.
+func TestStreamForgetsWhatIsGone(t *testing.T) {
+	stream := Display().NewStream()
+	stream.Push("root = Stack([a0])\na0 = TextContent(\"x\")\n")
+	for i := range 20 {
+		stream.Push(fmt.Sprintf("a%d = Stack([a%d])\nroot = Stack([a%d])\n", i+1, 0, i+1))
+		stream.Frame(t.Context())
+	}
+	if n := len(stream.lastGood); n != 3 {
+		t.Errorf("%d entries kept for 3 components", n)
 	}
 }
 
@@ -280,10 +307,11 @@ func TestSendSSEStopsWhenCanceled(t *testing.T) {
 			}
 		}
 	})
+	// The fourth chunk had arrived when it stopped, so it is part of the text.
 	if !errors.Is(err, context.Canceled) || chunks != 3 {
 		t.Errorf("error %v after %d chunks", err, chunks)
 	}
-	if want := strings.Repeat("prose ", 3); stream.Text() != want {
+	if want := strings.Repeat("prose ", 4); stream.Text() != want {
 		t.Errorf("Text is %q, want %q", stream.Text(), want)
 	}
 }
