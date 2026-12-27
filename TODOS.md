@@ -20,7 +20,9 @@ package question under `## doc`.
 freezes every package of every module, and an exception: the root module goes to
 v1.0.0 while new nested modules for `shadcn` (with `cva` and `twmerge`), `pdf`
 (with `pdftable`) and `web` (with `schemaorg` and a renamed `mcp`) keep their own
-v0.x line until they settle. The audit recommends the exception.
+v0.x line until they settle. The audit recommends the exception. The `openui`
+module, added after the audit, should be one of them: its language and its
+dependency are still at v0.x or moving.
 
 **Why:** Nested modules isolate dependencies, not versions: under lockstep a
 breaking change in `shadcn`, such as a Tailwind v5 port, forces `/v2` on every
@@ -818,6 +820,111 @@ after a pick, as a `CalendarMultiple` does.
 **Effort:** M
 **Priority:** P4
 **Depends on:** None
+
+## openui
+
+The way to complete support for OpenUI, the language in which a model writes a
+user interface, is planned in [`openui/PLAN.md`](openui/PLAN.md). Step 1 of the
+plan (rendering programs that only show something) is implemented; each open
+step has an item here, and the plan has the design.
+
+### Check `openui` with small and local models
+
+**What:** Ask a few dozen questions of a small hosted and a local model, and
+count the problems by code.
+
+**Why:** Four hosted models write the language almost without mistakes. Weaker
+models decide how much the correction loop matters.
+
+**Context:** openui/PLAN.md, "Open questions". The prompt comes from
+`go run ./openui/cmd/example-openui -prompt`, the mistakes from
+`Library.Render`. A manual run, not part of CI.
+
+**Effort:** S
+**Priority:** P3
+**Depends on:** None
+
+### Complete the display components of `openui`
+
+**What:** Step 2 of the plan (the remaining components that show content):
+code, steps, tabs, accordion, carousel, images, Markdown, more charts, axis
+labels and number formats.
+
+**Why:** A model asks for them often: of the seven samples of OpenUI's own
+benchmark, five use a component that `openui.Display()` lacks.
+
+**Context:** openui/PLAN.md, step 2. Images and links need an allowlist of URLs,
+because an image address can carry data out of the conversation. Tabs and
+accordions lose their state with every frame until the swap of the interaction
+step exists.
+
+**Effort:** L
+**Priority:** P2
+**Depends on:** None
+
+### Conversations with `openui`: prose, corrections and edits
+
+**What:** Step 3 of the plan (what a chat needs around one answer): prose with
+programs in between, sending problems back to the model, merging an answer that
+holds only the changed statements, and rules for storing answers.
+
+**Why:** Today an answer is either one program or, when the model writes prose,
+nothing that renders.
+
+**Context:** openui/PLAN.md, step 3. openui-go has the merge (`Merge`) and the
+prompt texts for both modes.
+
+**Effort:** M
+**Priority:** P2
+**Depends on:** None
+
+### Interactive `openui` programs
+
+**What:** Step 4 of the plan (state, forms, buttons and actions), with the
+state of an answer kept on the server and one handler for its events.
+
+**Why:** Filters, forms and follow-up buttons are what makes a generated
+interface more than a formatted answer.
+
+**Context:** openui/PLAN.md, step 4. The browser names only the element that was
+clicked, and the server looks up the action in its own copy of the program. The
+swap must keep the focus and the cursor: idiomorph with htmx 2, built in with
+htmx 4.
+
+**Effort:** XL
+**Priority:** P3
+**Depends on:** "Does `hx` target htmx 2 or htmx 4 at v1.0?"
+
+### Live data in `openui` programs
+
+**What:** Step 5 of the plan (queries and mutations): tools the application
+registers as Go functions, which a program can call.
+
+**Why:** Without it, a program shows only what the model wrote into it, and
+cannot refresh or change anything.
+
+**Context:** openui/PLAN.md, step 5. A tool acts with the rights of the user, and
+a mutation asks the user first, because the model wrote the button's label.
+
+**Effort:** L
+**Priority:** P3
+**Depends on:** "Interactive `openui` programs"
+
+### Conformance and the dependency of `openui`
+
+**What:** Step 6 of the plan (stability): the official conformance fixtures in
+CI, and the decisions whether to stay with openui-go and whether to offer a
+library with the official component signatures.
+
+**Why:** openui-go is new, at v0.x and essentially maintained by one person. Its
+types are kept out of the exported API so that it can be replaced.
+
+**Context:** openui/PLAN.md, step 6 and decisions 2 and 3 (build on openui-go,
+keep it out of the API).
+
+**Effort:** M
+**Priority:** P3
+**Depends on:** "Interactive `openui` programs" for the interaction fixtures
 
 ## web
 

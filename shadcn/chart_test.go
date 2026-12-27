@@ -252,6 +252,18 @@ func TestChartPolar(t *testing.T) {
 	if !strings.Contains(radial, `stroke-linecap="round"`) || !strings.Contains(radial, `<title>Chrome: 275</title>`) {
 		t.Errorf("radial: %s", radial)
 	}
+	// 50 of 100 ends at the bottom of the ring, 50 as the largest value next
+	// to its start at the top.
+	half := ChartData{Categories: []string{"a"}, Series: []ChartSeries{{Values: []float64{50}}}}
+	for _, tt := range []struct {
+		max  float64
+		half bool
+	}{{0, false}, {100, true}, {20, false}} {
+		got := render(t, Chart(ChartRadial, half, ChartOptions{RadialMax: tt.max}))
+		if strings.Contains(got, " 0 0 1 150,") != tt.half {
+			t.Errorf("RadialMax %v: want half a ring %v: %s", tt.max, tt.half, got)
+		}
+	}
 	radar := render(t, Chart(ChartRadar, chartSample, ChartOptions{Dots: true}))
 	if c := strings.Count(radar, "<polygon "); c < 3 {
 		t.Errorf("want grid and series polygons, got %d: %s", c, radar)

@@ -156,6 +156,12 @@ For streaming output or serving over HTTP, render a `Component` into an
   agents, added to a server of the official Go SDK, plus a guard for the HTTP
   endpoint. Its own nested module, so the SDK stays out of core. See
   [mcp/README.md](mcp/README.md).
+- **`openui`** — user interfaces written by a language model in
+  [OpenUI Lang](https://www.openui.com) and rendered with `shadcn` components
+  while the answer arrives: a library of display components, your own
+  components from Go structs, and the system prompt that teaches both to the
+  model. Display only so far. Its own nested module. See
+  [openui/README.md](openui/README.md).
 - **`stdoptions`** — ISO 4217 currencies, ISO 639-1 languages and ISO 3166-1
   countries as named option lists for reflected form fields, English and
   German names generated from Unicode CLDR. See

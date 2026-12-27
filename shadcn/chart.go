@@ -52,7 +52,8 @@ const (
 	// ChartRadar draws a polygon per series over a spoke per category.
 	ChartRadar ChartKind = "radar"
 	// ChartRadial draws the first series as concentric rings, one per
-	// category, each filled by its share of the largest value.
+	// category, each filled by its share of the largest value or of
+	// [ChartOptions.RadialMax].
 	ChartRadial ChartKind = "radial"
 )
 
@@ -288,6 +289,11 @@ type ChartOptions struct {
 	// Donut is the inner radius of a pie chart as a fraction of its radius,
 	// making it a donut: 0.6 is upstream's donut. 0 draws a full pie.
 	Donut float64
+
+	// RadialMax is the value that fills a whole ring of a radial chart, such
+	// as 100 for percentages. 0 uses the largest value, and so does a
+	// RadialMax below it.
+	RadialMax float64
 }
 
 // chartClasses are the styles of the chart container, upstream's
@@ -716,7 +722,7 @@ func chartPolarSVG(kind ChartKind, data ChartData, series []chartSeriesInfo, opt
 		chart.Children = append(chart.Children, g)
 	case ChartRadial:
 		values := series[0].Values
-		hi := 0.0
+		hi := max(0, opts.RadialMax)
 		for _, v := range values {
 			hi = max(hi, chartValueOrZero(v))
 		}

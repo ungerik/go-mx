@@ -1,0 +1,192 @@
+package openui
+
+import (
+	"errors"
+	"iter"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"testing/synctest"
+	"time"
+
+	"unger.software/go-mx"
+)
+
+// report uses every component of the display library.
+const report = `root = Stack([head, note, row, charts, Separator(), tags, tbl], "column", "l")
+head = CardHeader("Quarterly report", "Third quarter")
+note = Callout("success", "Revenue is up", "8% more than in the second quarter")
+row = Stack([kpi, kpi2], "row", "m", "stretch", "between", true)
+kpi = Card([CardHeader("Revenue"), TextContent("€1.42M", "large-heavy")])
+kpi2 = Card([CardHeader("Unpaid"), TextContent("41", "large-heavy")], "sunk")
+charts = Stack([bars, lines, areas, radar, pie, rings], "row", "m", "stretch", "start", true)
+months = ["Jul", "Aug", "Sep"]
+bars = BarChart(months, [Series("Net", [410, 480.5, 530]), Series("Tax", [82, 96, 106])], "stacked")
+lines = LineChart(months, [Series("Net", [410, 480.5, 530])], "natural")
+areas = AreaChart(months, [Series("Net", [410, 480.5, 530])], "step")
+radar = RadarChart(months, [Series("Net", [410, 480.5, 530])])
+pie = PieChart([Slice("Acme", 41), Slice("Globex", 28)], "donut")
+rings = RadialChart([Slice("Acme", 41), Slice("Globex", 28)])
+tags = TagBlock(["finance", "q3"])
+tbl = Table([Col("Customer"), Col("Net", "number"), Col("Paid")], [["Acme", 582000.5, true], ["Globex", 397600, null]])
+`
+
+func TestReportHasNoProblems(t *testing.T) {
+	comp, problems := Display().Render(t.Context(), report)
+	if len(problems) > 0 {
+		t.Errorf("problems:\n%s", FormatProblems(problems))
+	}
+	got := markup(t, comp)
+	for _, want := range []string{"Quarterly report", "€1.42M", `data-chart="bar"`, `data-chart="line"`, `data-chart="area"`, `data-chart="radar"`, `data-chart="pie"`, `data-chart="radial"`, ">582000.5<", ">true<", `role="separator"`, `role="note"`} {
+		if !strings.Contains(got, want) {
+			t.Errorf("%q is missing", want)
+		}
+	}
+}
+
+// TestStreamEqualsRender pushes a program in chunks of different sizes and
+// renders a frame after each: no frame may fail, and the last one is what
+// Render gives for the whole text.
+func TestStreamEqualsRender(t *testing.T) {
+	whole, _ := Display().Render(t.Context(), report)
+	want := markup(t, whole)
+	for _, size := range []int{1, 7, 64} {
+		stream := Display().NewStream()
+		frames := 0
+		for rest := report; rest != ""; {
+			n := min(size, len(rest))
+			stream.Push(rest[:n])
+			rest = rest[n:]
+			if frame, changed := stream.Frame(t.Context()); changed {
+				frames++
+				markup(t, frame)
+			}
+			if problems := stream.Problems(); problems != nil {
+				t.Fatalf("problems of an unfinished program: %+v", problems)
+			}
+		}
+		stream.End()
+		stream.Push("ignored = 1")
+		frame, _ := stream.Frame(t.Context())
+		if markup(t, frame) != want {
+			t.Errorf("chunks of %d bytes end in another interface than the whole program", size)
+		}
+		if frames < 10 {
+			t.Errorf("only %d frames for chunks of %d bytes", frames, size)
+		}
+		if stream.Text() != report {
+			t.Error("Text is not the program")
+		}
+		if _, changed := stream.Frame(t.Context()); changed {
+			t.Error("a frame without news counts as changed")
+		}
+	}
+}
+
+// TestIncompleteChartKeepsItsLastGoodFrame checks that data arriving in part
+// neither removes a chart that already showed nor fails the frame.
+func TestIncompleteChartKeepsItsLastGoodFrame(t *testing.T) {
+	stream := Display().NewStream()
+	push := func(chunk string) string {
+		stream.Push(chunk)
+		frame, _ := stream.Frame(t.Context())
+		return markup(t, frame)
+	}
+	if got := push("root = Stack([title, chart])\ntitle = TextContent(\"Sales\")\nchart = BarChart([\"a\", \"b\"], [one, two])\n"); !strings.Contains(got, "Sales") || strings.Contains(got, "<svg") {
+		t.Fatalf("frame without data: %s", got)
+	}
+	if got := push("one = Series(\"First\", [1, 2])\n"); !strings.Contains(got, "First") {
+		t.Fatalf("frame with one series: %s", got)
+	}
+	if got := push("two = Series(\"Second\", [3"); !strings.Contains(got, "First") || strings.Contains(got, "Second") {
+		t.Errorf("frame with half a series: %s", got)
+	}
+	// The program ends there: the chart is wrong now, not unfinished.
+	stream.End()
+	frame, changed := stream.Frame(t.Context())
+	if got := markup(t, frame); !changed || strings.Contains(got, "<svg") || !strings.Contains(got, "Sales") {
+		t.Errorf("last frame: %s", got)
+	}
+	if codes(stream.Problems()) != "render-error" {
+		t.Errorf("problems %+v", stream.Problems())
+	}
+}
+
+func TestFencedProgram(t *testing.T) {
+	stream := Display().NewStream()
+	for chunk := range strings.SplitAfterSeq("Here it is:\n```openui\nroot = Stack([TextContent(\"Hi\")])\n```\n", "\n") {
+		stream.Push(chunk)
+		stream.Frame(t.Context())
+	}
+	stream.End()
+	frame, _ := stream.Frame(t.Context())
+	if got := markup(t, frame); !strings.Contains(got, "Hi") || strings.Contains(got, "Here") {
+		t.Errorf("rendered %q", got)
+	}
+}
+
+// chunksOf yields text in chunks of size bytes, one every interval, then err
+// if it is not nil.
+func chunksOf(text string, size int, interval time.Duration, err error) iter.Seq2[string, error] {
+	return func(yield func(string, error) bool) {
+		for rest := text; rest != ""; {
+			n := min(size, len(rest))
+			time.Sleep(interval)
+			if !yield(rest[:n], nil) {
+				return
+			}
+			rest = rest[n:]
+		}
+		if err != nil {
+			yield("", err)
+		}
+	}
+}
+
+func TestSendSSE(t *testing.T) {
+	send := func(t *testing.T, interval time.Duration, chunkErr error) (body string, stream *Stream, err error) {
+		t.Helper()
+		recorder := httptest.NewRecorder()
+		response, err := mx.NewSSEResponse(recorder, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer response.Close()
+		stream = Display().NewStream()
+		stream.FrameInterval = interval
+		err = stream.SendSSE(t.Context(), response, "ui", chunksOf(report, 16, 10*time.Millisecond, chunkErr))
+		return recorder.Body.String(), stream, err
+	}
+	synctest.Test(t, func(t *testing.T) {
+		every, _, err := send(t, -1, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		start := time.Now()
+		some, stream, err := send(t, 0, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		most := int(time.Since(start)/DefaultFrameInterval) + 2
+		if n := strings.Count(some, "event: ui\n"); n < 5 || n > most || n >= strings.Count(every, "event: ui\n") {
+			t.Errorf("%d frames, want at most %d and fewer than the %d without an interval", n, most, strings.Count(every, "event: ui\n"))
+		}
+		if len(stream.Problems()) > 0 {
+			t.Errorf("problems %+v", stream.Problems())
+		}
+		whole, _ := Display().Render(t.Context(), report)
+		last := strings.TrimSpace(some[strings.LastIndex(some, "event: ui\n")+len("event: ui\n"):])
+		if last != "data: "+markup(t, whole) {
+			t.Error("the last event is not the whole interface")
+		}
+
+		broken := errors.New("connection to the model lost")
+		body, stream, err := send(t, 0, broken)
+		if !errors.Is(err, broken) || !strings.Contains(body, "Quarterly report") {
+			t.Errorf("error %v after %d bytes", err, len(body))
+		}
+		if stream.Problems() != nil {
+			t.Error("an interrupted answer is reported as the model's mistake")
+		}
+	})
+}
