@@ -531,8 +531,8 @@ func TestChartMissingTexts(t *testing.T) {
 	}
 }
 
-// A series without any value draws nothing, and the others are drawn as they
-// are without it. A category without any value keeps its label.
+// A series without any value draws nothing, and the others show all of theirs.
+// A category without any value keeps its label.
 func TestChartMissingWholeSeriesAndCategory(t *testing.T) {
 	nan := math.NaN()
 	shape := regexp.MustCompile(`<(?:path|polygon|rect|circle) [^>]*var\(--color-t\)`)
@@ -571,6 +571,13 @@ func TestChartMissingOneCategory(t *testing.T) {
 		out := render(t, Chart(kind, data, ChartOptions{}))
 		if !strings.Contains(out, `r="3" fill="var(--color-u)"`) {
 			t.Errorf("%s: the only value is invisible: %s", kind, out)
+		}
+		if out := render(t, Chart(kind, data, ChartOptions{Dots: true})); strings.Contains(out, `r="3"`) || strings.Count(out, `r="4"`) != 1 {
+			t.Errorf("%s: Dots draws the dot: %s", kind, out)
+		}
+		// Without a missing value nothing is added.
+		if out := render(t, Chart(kind, oneSeries(5), ChartOptions{})); strings.Contains(out, `r="3"`) {
+			t.Errorf("%s: a chart without gaps has a lone dot: %s", kind, out)
 		}
 	}
 }
