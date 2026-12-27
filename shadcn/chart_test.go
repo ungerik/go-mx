@@ -567,7 +567,7 @@ func TestChartMissingWholeSeriesAndCategory(t *testing.T) {
 func TestChartMissingOneCategory(t *testing.T) {
 	data := oneSeries(math.NaN())
 	data.Series = append(data.Series, ChartSeries{Key: "u", Values: []float64{5}})
-	for _, kind := range []ChartKind{ChartLine, ChartArea} {
+	for _, kind := range []ChartKind{ChartLine, ChartArea, ChartRadar} {
 		out := render(t, Chart(kind, data, ChartOptions{}))
 		if !strings.Contains(out, `r="3" fill="var(--color-u)"`) {
 			t.Errorf("%s: the only value is invisible: %s", kind, out)

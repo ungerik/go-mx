@@ -214,7 +214,8 @@ type ChartSeries struct {
 	//   - A stacked area is interrupted too, while the areas above it continue
 	//     and close up as stacked bars do.
 	//   - A radar series becomes an open line that stops on both sides of the
-	//     gap, without a fill, since its area is unknown.
+	//     gap, without a fill, since its area is unknown. A value between two
+	//     gaps is drawn as a dot, as in a line.
 	//   - A pie has no slice for it, as for 0.
 	//   - A radial chart leaves the place of its ring empty, where 0 shows the
 	//     ring's empty track.
@@ -531,9 +532,7 @@ func chartCartesianSVG(kind ChartKind, data ChartData, series []chartSeriesInfo,
 		}
 	case ChartLine, ChartArea:
 		curve := opts.Curve.ValidOr(ChartCurveLinear)
-		gaps := slices.ContainsFunc(series, func(s chartSeriesInfo) bool {
-			return slices.ContainsFunc(s.Values, math.IsNaN)
-		})
+		gaps := chartHasGaps(series)
 		baseline := make([]float64, n)
 		for _, s := range series {
 			top := make([]float64, n)
@@ -796,9 +795,17 @@ func chartPolarSVG(kind ChartKind, data ChartData, series []chartSeriesInfo, opt
 			}
 			chart.Children = append(chart.Children, labels)
 		}
+		// The outline of a single category is a point, which would leave the
+		// value invisible beside another series' gap.
+		loneCategory := n == 1 && chartHasGaps(series)
 		for _, s := range series {
 			g := svg.G(chartFill(s), chartStroke(s))
-			if gap := slices.IndexFunc(s.Values, math.IsNaN); gap < 0 {
+			if gap := slices.IndexFunc(s.Values, math.IsNaN); gap < 0 && loneCategory {
+				if !opts.Dots {
+					x, y := at(outer*max(s.Values[0], 0)/hi, angle(0))
+					g.Children = append(g.Children, chartLoneDot(s, [2]float64{x, y}))
+				}
+			} else if gap < 0 {
 				g.Children = append(g.Children, svg.Polygon(
 					mx.NewAttrib("points", polygon(func(i int) float64 { return outer * max(s.Values[i], 0) / hi })),
 					mx.NewAttrib("fill-opacity", "0.6"), mx.NewAttrib("stroke-width", "2")))
@@ -1019,6 +1026,13 @@ func chartValueOrZero(v float64) float64 {
 	return v
 }
 
+// chartHasGaps reports whether any of the series misses a value.
+func chartHasGaps(series []chartSeriesInfo) bool {
+	return slices.ContainsFunc(series, func(s chartSeriesInfo) bool {
+		return slices.ContainsFunc(s.Values, math.IsNaN)
+	})
+}
+
 // chartRuns returns the index ranges, from inclusive to exclusive, of the
 // consecutive values between the missing ones.
 func chartRuns(values []float64) [][2]int {
@@ -1035,7 +1049,8 @@ func chartRuns(values []float64) [][2]int {
 	return runs
 }
 
-// chartLoneDot marks a value between two gaps, which no line leads to.
+// chartLoneDot marks a value that no line leads to: one between two gaps, or
+// the only category's beside a gap of another series.
 func chartLoneDot(s chartSeriesInfo, p [2]float64) *mx.Element {
 	return svg.Circle(chartAttr("cx", p[0]), chartAttr("cy", p[1]), chartAttr("r", 3), chartFill(s))
 }
