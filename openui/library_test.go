@@ -3,6 +3,7 @@ package openui
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -17,7 +18,8 @@ func markup(t *testing.T, comp mx.Component) string {
 		return ""
 	}
 	var b strings.Builder
-	if err := comp.Render(t.Context(), mx.NewCheckedWriter(&b)); err != nil {
+	err := comp.Render(t.Context(), mx.NewCheckedWriter(&b))
+	if err != nil {
 		t.Fatal(err)
 	}
 	return b.String()
@@ -61,7 +63,7 @@ func TestSystemPrompt(t *testing.T) {
 }
 
 func TestRenderEscapesModelText(t *testing.T) {
-	const attack = `<img src=x onerror=alert(1)>\"'`
+	const attack = /*html*/ `<img src=x onerror=alert(1)>\"'`
 	comp, problems := Display().Render(t.Context(), `root = Stack([a, b, c, d, e, f])
 a = Card([CardHeader("`+attack+`", "`+attack+`")])
 b = TextContent("`+attack+`")
@@ -135,6 +137,18 @@ func TestRenderDropsAnInvalidOptionalArgument(t *testing.T) {
 		t.Errorf("the component is missing in %q", got)
 	}
 	if codes(problems) != "type-mismatch" || problems[0].Path != "/size" {
+		t.Errorf("problems %+v", problems)
+	}
+}
+
+// TestRenderDropsAnInvalidOptionalArgumentOfData: the table stays when only the
+// type of a column is wrong.
+func TestRenderDropsAnInvalidOptionalArgumentOfData(t *testing.T) {
+	comp, problems := Display().Render(t.Context(), `root = Stack([Table([Col("kept", 1 > 0 ? "numeric" : "number")], [["x"]])])`)
+	if got := markup(t, comp); !strings.Contains(got, "kept") {
+		t.Errorf("the table is missing in %q", got)
+	}
+	if codes(problems) != "type-mismatch" || problems[0].Component != "Col" || problems[0].Path != "/type" {
 		t.Errorf("problems %+v", problems)
 	}
 }
@@ -225,6 +239,69 @@ func TestFrameLimits(t *testing.T) {
 		}
 		if n := len(markup(t, comp)); n > maxFrameBytes {
 			t.Errorf("%d bytes", n)
+		}
+	})
+	t.Run("text", func(t *testing.T) {
+		// 200 MB of text for the cells of a table, which would take seconds
+		// to measure. The label shows whether the table was built.
+		row := "[" + strings.TrimSuffix(strings.Repeat("r, ", 1000), ", ") + "]"
+		comp, problems := Display().Render(t.Context(), "root = Stack([TextContent(\"before\"), Table([Col(\"a\"), Col(\"b\")], "+row+")])\nr = [x, x]\nx = \""+strings.Repeat("w", 100_000)+"\"\n")
+		if codes(problems) != "too-large" {
+			t.Errorf("problems %.300v", problems)
+		}
+		if got := markup(t, comp); !strings.Contains(got, "before") || strings.Contains(got, "<table") {
+			t.Errorf("rendered %.300s", got)
+		}
+	})
+	t.Run("nesting", func(t *testing.T) {
+		// Every level writes the markup inside of it again.
+		var program strings.Builder
+		program.WriteString("root = Stack([TextContent(\"before\"), s0])\n")
+		for i := range 50 {
+			fmt.Fprintf(&program, "s%d = Stack([s%d])\n", i, i+1)
+		}
+		program.WriteString("s50 = TextContent(\"" + strings.Repeat("w", 900_000) + "\")\n")
+		comp, problems := Display().Render(t.Context(), program.String())
+		if codes(problems) != "too-large" {
+			t.Errorf("problems %.300v", problems)
+		}
+		if got := markup(t, comp); !strings.Contains(got, "before") || len(got) > maxFrameWritten/50 {
+			t.Errorf("%d bytes", len(got))
+		}
+	})
+	t.Run("components in data", func(t *testing.T) {
+		type tab struct {
+			Title   string        `openui:"title"`
+			Content mx.Components `openui:"content"`
+		}
+		type tabs struct {
+			Tabs []tab `openui:"tabs"`
+		}
+		lib, err := NewLibrary("Tabs",
+			DefineData[tab]("Tab", ""),
+			Define("Tabs", "", func(p tabs) mx.Component {
+				var panels mx.Components
+				for _, tab := range p.Tabs {
+					panels = append(panels, html.Div(tab.Title, tab.Content))
+				}
+				return html.Div(panels)
+			}),
+			Define("Text", "", func(p struct {
+				Text string `openui:"text"`
+			}) mx.Component {
+				return mx.Text(p.Text)
+			}),
+		)
+		if err != nil {
+			t.Fatal(err)
+		}
+		// The texts fill the frame to the last byte, so that nothing is left
+		// for the markup of the tabs themselves.
+		size := maxFrameBytes / 16
+		row := strings.TrimSuffix(strings.Repeat("big, ", 16), ", ")
+		comp, _ := lib.Render(t.Context(), "root = Tabs([Tab(\"title\", ["+row+"])])\nbig = Text(\""+strings.Repeat("w", size)+"\")\n")
+		if got := markup(t, comp); !strings.Contains(got, "title") {
+			t.Errorf("the tabs are missing: %d bytes", len(got))
 		}
 	})
 	t.Run("program", func(t *testing.T) {

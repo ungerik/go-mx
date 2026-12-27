@@ -86,6 +86,9 @@ func NewLibrary(root string, components ...Component) (*Library, error) {
 			"description", oui.String(c.description),
 		))
 	}
+	for _, c := range lib.components {
+		c.container = c.holdsComponents(lib.components, make(map[*Component]bool))
+	}
 	var err error
 	lib.lang, err = oui.NewLibrary(object(
 		"root", oui.String(root),

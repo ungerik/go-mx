@@ -53,7 +53,8 @@ func answer(w http.ResponseWriter, r *http.Request) {
 	defer response.Close()
 
 	stream := library.NewStream()
-	if err := stream.SendSSE(r.Context(), response, "ui", chunks); err != nil {
+	err = stream.SendSSE(r.Context(), response, "ui", chunks)
+	if err != nil {
 		_ = response.SendError(r.Context(), err)
 	}
 	log.Print(openui.FormatProblems(stream.Problems()))
@@ -162,6 +163,7 @@ visits: [render-error] series "Visits" has 3 values for 5 labels
 - The display library has no component that loads or links a URL. A model misled
   by text it has read could otherwise send data from the conversation to another
   server in the address of an image.
-- A program is cut off at 1 MiB, and a frame at 4,096 components or 16 MiB of
-  markup written.
+- A program is cut off at 1 MiB, and a frame at 4,096 components, 20,000
+  data values, such as table cells, and 4 MiB of markup, less when it is deeply
+  nested.
 - Queries and mutations in a program never run.

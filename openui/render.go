@@ -24,6 +24,13 @@ const (
 	maxFrameComponents = 4096
 	// maxFrameBytes bounds the markup of the whole interface.
 	maxFrameBytes = 4 << 20
+	// maxFrameTextBytes bounds the texts passed to components, which work on
+	// them before there is any markup to count, such as a table that measures
+	// its cells.
+	maxFrameTextBytes = maxFrameBytes
+	// maxFrameWritten bounds the markup written for all components together.
+	// That of a component is written again for every component around it.
+	maxFrameWritten = 16 << 20
 	// maxFrameValues bounds the values in lists of data, such as the cells
 	// of tables and the points of charts. Each becomes several elements
 	// before there is any markup to count.
@@ -37,8 +44,8 @@ const (
 // The errors of this file are sentinels and texts for the model. They come from
 // the standard library because the text of a go-errs error holds the call stack.
 
-// errFrameTooLarge stops the rendering of a component past maxFrameBytes or
-// maxFrameValues.
+// errFrameTooLarge stops the rendering of a component past one of the limits
+// for bytes and values.
 var errFrameTooLarge = errors.New("openui: frame too large")
 
 // renderer renders one frame. Every component is rendered into a buffer of
@@ -60,7 +67,9 @@ type renderer struct {
 
 	components int
 	values     int
+	textBytes  int
 	bytes      int
+	written    int
 	tooLarge   bool // everything but the components around others is left out
 	problems   []Problem
 }
@@ -69,6 +78,8 @@ type renderer struct {
 type parent struct {
 	element *oui.Element
 	key     string
+	// depth counts the components around it, and itself.
+	depth int
 	// children counts the components rendered in it, and bytes their markup.
 	children, bytes int
 }
@@ -84,6 +95,26 @@ func (r *renderer) key(e *oui.Element) string {
 		return e.Statement
 	}
 	return fmt.Sprintf("%s/%d:%s", r.current.key, r.current.children, e.Name)
+}
+
+// depth returns how often the markup of a component inside of the current one is
+// written: for itself and for every component around it.
+func (r *renderer) depth() int {
+	if r.current == nil {
+		return 1
+	}
+	return r.current.depth + 1
+}
+
+// room returns how many bytes of markup a component at depth may still add.
+func (r *renderer) room(depth int) int {
+	return max(0, min(maxFrameBytes-r.bytes, (maxFrameWritten-r.written)/depth))
+}
+
+// count adds the n bytes of markup that a component at depth added itself.
+func (r *renderer) count(n, depth int) {
+	r.bytes += n
+	r.written += n * depth
 }
 
 // element renders e and reports whether it has any markup.
@@ -102,10 +133,10 @@ func (r *renderer) element(e *oui.Element) (markup string, ok bool) {
 		r.renderError(e, "the component only carries data for another one and shows nothing by itself")
 		return "", false
 	}
-	if r.tooLarge && !c.holdsComponents() {
+	if r.tooLarge && !c.container {
 		return "", false
 	}
-	if r.components++; r.components > maxFrameComponents {
+	if r.components++; r.components > maxFrameComponents || r.written > maxFrameWritten {
 		r.tooLarge = true
 		return "", false
 	}
@@ -132,6 +163,14 @@ func (r *renderer) element(e *oui.Element) (markup string, ok bool) {
 			r.reported[e.Name] = true
 		}
 		markup, ok = r.lastGood[key]
+		if len(markup) > r.room(r.depth()) {
+			r.tooLarge = true
+			return "", false
+		}
+		r.count(len(markup), r.depth())
+		if r.current != nil {
+			r.current.bytes += len(markup)
+		}
 		return markup, ok
 	}
 	r.renderError(e, message)
@@ -157,7 +196,7 @@ func (r *renderer) report(p Problem) {
 // component renders e with c, turning a panic into an error.
 func (r *renderer) component(c *Component, e *oui.Element, key string) (markup string, err error) {
 	outer := r.current
-	self := &parent{element: e, key: key}
+	self := &parent{element: e, key: key, depth: r.depth()}
 	r.current = self
 	defer func() {
 		r.current = outer
@@ -167,21 +206,12 @@ func (r *renderer) component(c *Component, e *oui.Element, key string) (markup s
 	}()
 	props := reflect.New(c.propsType).Elem()
 	for _, p := range c.props {
-		field := props.Field(p.field)
-		err := r.decode(p.typ, e.Prop(p.name), field)
-		if err == nil {
-			continue
-		}
+		err := r.decodeArgument(p, e, props)
 		if err == errFrameTooLarge {
 			return "", err
 		}
-		message := fmt.Sprintf("argument %q %s", p.name, err)
-		if !p.optional {
-			return "", mx.FormMessage(message)
-		}
-		field.SetZero()
-		if err != errNull && err != errLeftOut && !r.streaming {
-			r.report(Problem{Code: "type-mismatch", Statement: e.Statement, Component: e.Name, Path: "/" + p.name, Message: message})
+		if err != nil {
+			return "", mx.FormMessage(argumentMessage(p, err))
 		}
 	}
 	comp := c.render(props)
@@ -189,8 +219,8 @@ func (r *renderer) component(c *Component, e *oui.Element, key string) (markup s
 		return "", nil
 	}
 	// The markup of the components inside has been counted already.
-	room := maxFrameBytes - r.bytes
-	if c.holdsComponents() {
+	room := r.room(self.depth)
+	if c.container {
 		room = max(room, maxContainerBytes)
 	}
 	buf := limitedBuffer{limit: self.bytes + room}
@@ -198,7 +228,7 @@ func (r *renderer) component(c *Component, e *oui.Element, key string) (markup s
 	if err != nil {
 		return "", err
 	}
-	r.bytes += max(0, buf.Len()-self.bytes)
+	r.count(max(0, buf.Len()-self.bytes), self.depth)
 	if outer != nil {
 		outer.bytes += buf.Len()
 	}
@@ -228,6 +258,32 @@ var (
 	errType    = errors.New("has the wrong type")
 )
 
+func argumentMessage(p prop, err error) string {
+	return fmt.Sprintf("argument %q %s", p.name, err)
+}
+
+// decodeArgument stores the argument p of e in its field of props. An optional
+// one that cannot be stored is left out, which is no error but a problem.
+func (r *renderer) decodeArgument(p prop, e *oui.Element, props reflect.Value) error {
+	field := props.Field(p.field)
+	err := r.decode(p.typ, e.Prop(p.name), field)
+	if err == nil || err == errFrameTooLarge || !p.optional {
+		return err
+	}
+	field.SetZero()
+	if err != errNull && err != errLeftOut && !r.streaming {
+		r.report(Problem{Code: "type-mismatch", Statement: e.Statement, Component: e.Name, Path: "/" + p.name, Message: argumentMessage(p, err)})
+	}
+	return nil
+}
+
+// countText counts a text passed to a component and reports whether it is
+// within the limit.
+func (r *renderer) countText(text string) bool {
+	r.textBytes += len(text)
+	return r.textBytes <= maxFrameTextBytes
+}
+
 // decode stores v in dst, a value of the Go type t was derived from. The
 // language runtime has checked literal arguments already; a computed one can
 // still have any type.
@@ -243,6 +299,9 @@ func (r *renderer) decode(t propType, v oui.Value, dst reflect.Value) error {
 		text, ok := scalarText(v)
 		if !ok {
 			return errType
+		}
+		if !r.countText(text) {
+			return errFrameTooLarge
 		}
 		dst.SetString(text)
 	case propEnum:
@@ -276,6 +335,9 @@ func (r *renderer) decode(t propType, v oui.Value, dst reflect.Value) error {
 	case propScalar:
 		switch v := v.(type) {
 		case oui.String:
+			if !r.countText(string(v)) {
+				return errFrameTooLarge
+			}
 			dst.Set(reflect.ValueOf(string(v)))
 		case oui.Number:
 			dst.Set(reflect.ValueOf(float64(v)))
@@ -297,6 +359,9 @@ func (r *renderer) decode(t propType, v oui.Value, dst reflect.Value) error {
 		if !ok {
 			return errType
 		}
+		if !r.countText(text) {
+			return errFrameTooLarge
+		}
 		dst.Set(reflect.ValueOf(mx.Text(text)))
 	case propData:
 		e, ok := v.(*oui.Element)
@@ -304,14 +369,11 @@ func (r *renderer) decode(t propType, v oui.Value, dst reflect.Value) error {
 			return fmt.Errorf("is not a %s", t.names[0])
 		}
 		for _, p := range r.lib.components[e.Name].props {
-			err := r.decode(p.typ, e.Prop(p.name), dst.Field(p.field))
+			err := r.decodeArgument(p, e, dst)
 			if err == errFrameTooLarge {
 				return err
 			}
 			if err != nil {
-				if p.optional && (err == errNull || err == errLeftOut) {
-					continue
-				}
 				return fmt.Errorf("has a %s whose %q %w", e.Name, p.name, err)
 			}
 		}

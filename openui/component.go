@@ -22,8 +22,11 @@ type Component struct {
 	// render is nil for a data component.
 	render func(props reflect.Value) mx.Component
 
-	// props is filled in by NewLibrary, which knows the other components.
-	props []prop
+	// props and container are filled in by NewLibrary, which knows the other
+	// components. container reports whether other components can be inside of
+	// this one.
+	props     []prop
+	container bool
 }
 
 // Define returns a component that a program calls by name with the fields of
@@ -86,14 +89,22 @@ func DefineData[P any](name, description string) Component {
 // Name returns the name programs call the component by.
 func (c Component) Name() string { return c.name }
 
-// holdsComponents reports whether other components can be inside of c.
-func (c *Component) holdsComponents() bool {
+// holdsComponents reports whether other components can be inside of c, also in
+// the props of a data component it takes, such as the content of a tab.
+// visited holds the components looked at already, since data can hold data of
+// its own type.
+func (c *Component) holdsComponents(components map[string]*Component, visited map[*Component]bool) bool {
+	if visited[c] {
+		return false
+	}
+	visited[c] = true
 	return slices.ContainsFunc(c.props, func(p prop) bool {
 		typ := p.typ
 		for typ.kind == propList {
 			typ = *typ.elem
 		}
-		return typ.kind == propComponent
+		return typ.kind == propComponent ||
+			typ.kind == propData && components[typ.names[0]].holdsComponents(components, visited)
 	})
 }
 

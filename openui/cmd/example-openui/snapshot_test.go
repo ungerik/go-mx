@@ -9,7 +9,8 @@ import (
 
 func TestWriteSnapshot(t *testing.T) {
 	snap := &snapshot.Options{Dir: t.TempDir(), Command: "openui/cmd/example-openui"}
-	if err := writeSnapshot(snap, newHandler()); err != nil {
+	err := writeSnapshot(snap, newHandler())
+	if err != nil {
 		t.Fatal(err)
 	}
 	for file, want := range map[string]string{
