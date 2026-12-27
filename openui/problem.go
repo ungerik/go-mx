@@ -2,6 +2,8 @@ package openui
 
 import (
 	"cmp"
+	"slices"
+	"strings"
 
 	oui "github.com/Aniket-508/openui-go/openui-lang"
 )
@@ -77,21 +79,34 @@ func unusedStatement(name string) Problem {
 }
 
 // markFatal marks the problem that kept a program from rendering at all: the
-// last one of the root statement, after those of its arguments, or else the last
-// of all.
-func markFatal(problems []Problem) {
-	fatal := len(problems) - 1
+// last one that left out the root component, after those of its arguments, or
+// else the last one that left out any.
+func (l *Library) markFatal(problems []Problem) {
+	fatal, ofRoot := len(problems)-1, false
 	for i, p := range problems {
 		if p.Fatal {
 			return
 		}
-		if p.Statement == "root" && !p.Warning {
-			fatal = i
+		if root := p.Statement == "root"; l.leavesOutComponent(p) && (root || !ofRoot) {
+			fatal, ofRoot = i, root
 		}
 	}
 	if fatal >= 0 {
 		problems[fatal].Fatal = true
 	}
+}
+
+// leavesOutComponent reports whether the component p concerns is left out for
+// it, rather than only an argument or nothing.
+func (l *Library) leavesOutComponent(p Problem) bool {
+	switch {
+	case p.Warning, p.Code == "excess-args", p.Code == "unused-statement", p.Code == "incomplete":
+		return false
+	case p.Path == "" || l.components[p.Component] == nil:
+		return true
+	}
+	name, _, _ := strings.Cut(strings.TrimPrefix(p.Path, "/"), "/")
+	return !slices.ContainsFunc(l.components[p.Component].props, func(arg prop) bool { return arg.name == name && arg.optional })
 }
 
 // maxProblems bounds what [Stream.Problems] returns. A program can repeat a

@@ -357,9 +357,9 @@ func renderStack(p stackProps) mx.Component {
 			"*:data-[slot=card]:has-data-[slot=chart]:min-w-72",
 			"*:data-[slot=chart]:min-w-56 *:data-[slot=chart]:flex-1",
 			"*:data-[slot=stack]:flex-1 *:data-[slot=narrow-table]:flex-1 *:data-[slot=wide-table]:flex-1",
-			// What holds a table of several columns needs more room, so the
-			// row wraps where the screen does not have it.
-			"has-data-[slot=wide-table]:flex-wrap",
+			// What holds a table needs room, more for one of several
+			// columns, so the row wraps where the screen does not have it.
+			"has-data-[slot=narrow-table]:flex-wrap has-data-[slot=wide-table]:flex-wrap",
 			"*:data-[slot=card]:has-data-[slot=wide-table]:min-w-[min(100%,24rem)]",
 			"*:data-[slot=stack]:has-data-[slot=wide-table]:min-w-[min(100%,24rem)]",
 			"*:data-[slot=wide-table]:min-w-[min(100%,24rem)]",

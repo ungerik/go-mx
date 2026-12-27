@@ -142,9 +142,10 @@ func (s *Stream) Frame(ctx context.Context) (frame mx.Component, changed bool) {
 	return s.frame, true
 }
 
-// Problems returns what the model got wrong, each once and at most 100, or nil as long as the program is
-// not complete, when what looks like a mistake may only be unfinished. Problems
-// of rendering are those of the last [Stream.Frame], so call it before.
+// Problems returns what the model got wrong, each once and at most 100, or nil
+// as long as the program is not complete, when what looks like a mistake may
+// only be unfinished. Problems of rendering are those of the last
+// [Stream.Frame], so call it before.
 func (s *Stream) Problems() []Problem {
 	if !s.ended {
 		return nil
@@ -172,13 +173,14 @@ func (s *Stream) Problems() []Problem {
 		}
 	}
 	if s.frame == nil && !s.stale {
-		markFatal(problems)
+		s.lib.markFatal(problems)
 	}
 	return limitProblems(problems)
 }
 
-// statementStart matches the line a statement starts in.
-var statementStart = regexp.MustCompile(`^\s*\$?[A-Za-z_][A-Za-z0-9_]*\s*=[^=]`)
+// statementLine matches a line a statement starts in, or continues in with an
+// operator.
+var statementLine = regexp.MustCompile(`^\s*(\$?[A-Za-z_][A-Za-z0-9_]*\s*=[^=]|[?:+.]|&&|\|\|)`)
 
 // endsInStatement reports whether the program ends in the middle of a
 // statement, and not in that of a sentence the model added below it, where an
@@ -191,10 +193,7 @@ func (s *Stream) endsInStatement() bool {
 	const maxSentenceLines = 10
 	for range maxSentenceLines {
 		start := strings.LastIndexByte(text, '\n') + 1
-		if statementStart.MatchString(text[start:]) {
-			return true
-		}
-		if start == 0 {
+		if start == 0 || statementLine.MatchString(text[start:]) {
 			return true
 		}
 		text = text[:start-1]

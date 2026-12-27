@@ -844,6 +844,27 @@ models decide how much the correction loop matters.
 **Priority:** P3
 **Depends on:** None
 
+### Rare wrong reports and a flicker while `openui` streams
+
+**What:** Three known faults that need an unusual program: (1) a chart written
+inside another component shows the data of its neighbour for a moment, when a
+named sibling before it turns out to be a condition, because the condition has
+no name in the result of openui-go; (2) prose below a finished program counts
+as an unfinished statement when it is longer than ten lines or has a line that
+looks like an assignment; (3) one component that is left out hides the report
+of every unused statement.
+
+**Why:** The finished interface is right in all three cases. (2) can make an
+application ask the model for a correction it does not need, and (3) reports
+less than there is.
+
+**Context:** `renderer.key` in `openui/render.go`, `Stream.endsInStatement` and
+`dropsStatements` in `openui/stream.go` and `openui/problem.go`.
+
+**Effort:** S
+**Priority:** P4
+**Depends on:** None
+
 ### Complete the display components of `openui`
 
 **What:** Step 2 of the plan (the remaining components that show content):

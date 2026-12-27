@@ -72,6 +72,7 @@ func TestTableTurnsIntoListsWhereItIsTooNarrow(t *testing.T) {
 		{"a long word does not", `[Col("A"), Col("B"), Col("C")]`, `["x", "https://example.com/a/long/path/to/a/page", "z"]`, "@max-sm:hidden", "@sm:hidden"},
 		{"many columns", `[Col("A"), Col("B"), Col("C"), Col("D"), Col("E"), Col("F"), Col("G"), Col("H")]`, `["x", ` + strings.Repeat(`"WWWWWWWWWWWWWWWW", `, 3) + strings.Repeat(`"nnnnnnnnnnnnnnnn", `, 3) + `"z"]`, "@max-6xl:hidden", "@6xl:hidden"},
 		{"Chinese characters are wide", `[Col("A"), Col("B"), Col("C")]`, `["x", "国国国国国国国国国国国国国国国国", "z"]`, "@max-xs:hidden", "@xs:hidden"},
+		{"Korean and emoji", `[Col("A"), Col("B"), Col("C")]`, `["x", "서울특별시강남구역삼동", "⭐⭐⭐⭐⭐"]`, "@max-xs:hidden", "@xs:hidden"},
 		{"Chinese text wraps anywhere", `[Col("A"), Col("B"), Col("C")]`, `["x", "` + strings.Repeat("国", 40) + `", "z"]`, "@max-[12rem]:hidden", "@min-[12rem]:hidden"},
 		{"wider than every step", `[Col("A"), Col("B"), Col("C")]`, `["x", "` + strings.Repeat("w", 200) + `", "z"]`, "@max-7xl:hidden", "@7xl:hidden"},
 	} {
@@ -102,7 +103,7 @@ func TestTableTurnsIntoListsWhereItIsTooNarrow(t *testing.T) {
 func TestStackMakesRoomForTables(t *testing.T) {
 	for args, want := range map[string]string{
 		`"column", "m", "start"`: "*:has-data-[slot=wide-table]:w-full",
-		`"row"`:                  "has-data-[slot=wide-table]:flex-wrap",
+		`"row"`:                  "has-data-[slot=narrow-table]:flex-wrap has-data-[slot=wide-table]:flex-wrap",
 	} {
 		comp, _ := Display().Render(t.Context(), `root = Stack([Card([Table([Col("A"), Col("B"), Col("C")], [[1, 2, 3]])])], `+args+`)`)
 		if got := markup(t, comp); !strings.Contains(got, want) || !strings.Contains(got, `data-slot="wide-table"`) {

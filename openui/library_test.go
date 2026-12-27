@@ -106,6 +106,9 @@ func TestRenderKeepsTheRestOfAFaultyProgram(t *testing.T) {
 		{"undefined name used twice", "x = Stack([y, y])", "unresolved-reference", "no statement defines it"},
 		{"prose below", "x = Separator()\nb = TextContent(\"after\")\n\nThis shows what you're after.", "", ""},
 		{"unused statement", "x = Separator()\ny = Separator()", "unused-statement", "not shown"},
+		{"unused next to an extra argument", "x = Separator(1)\ny = Separator()", "excess-args unused-statement", ""},
+		{"unused because of a dropped component", "x = Video(y)\ny = Separator()", "unknown-component", ""},
+		{"cut off in a continuation", "x = Separator()\nb = 1 > 0\n? TextContent(\"after\")\n: TextContent(\"other", "incomplete", ""},
 		{"cut off", "x = TextContent(\"end\")\nb = TextContent(\"after", "incomplete", "in the middle"},
 		{"negative slice", `x = PieChart([Slice("a", -1)])`, "render-error", "negative"},
 		{"empty chart", `x = RadialChart([])`, "render-error", "at least one slice"},
@@ -274,12 +277,26 @@ func TestFrameLimits(t *testing.T) {
 			t.Errorf("%d bytes", len(got))
 		}
 	})
-	t.Run("container after", func(t *testing.T) {
-		// The arguments of the root itself still count after the table.
-		row := "[" + strings.TrimSuffix(strings.Repeat("1, ", 200), ", ") + "]"
-		comp, problems := Display().Render(t.Context(), "root = Stack([TextContent(\"before\"), Table([Col(\"a\")], ["+strings.TrimSuffix(strings.Repeat("r, ", 200), ", ")+"]), 1 > 0 ? \"x\" : \"y\"])\nr = "+row+"\n")
-		if got := markup(t, comp); !strings.Contains(got, "before") || !strings.Contains(codes(problems), "too-large") {
+	t.Run("argument after", func(t *testing.T) {
+		// The table uses up the text, but as it is left out, the texts of the
+		// container around it and of what is open still count from before.
+		row := "[" + strings.TrimSuffix(strings.Repeat("r, ", 100), ", ") + "]"
+		comp, problems := Display().Render(t.Context(), "root = Stack([TextContent(\"before\"), Table([Col(\"a\")], "+row+"), 1 > 0 ? \"after\" : \"y\"])\nr = [x]\nx = \""+strings.Repeat("w", 100_000)+"\"\n")
+		if got := markup(t, comp); !strings.Contains(got, "before") || !strings.Contains(got, "after") || strings.Contains(got, "<table") || codes(problems) != "too-large" {
 			t.Errorf("rendered %.300s with problems %+v", got, problems)
+		}
+	})
+	t.Run("component after", func(t *testing.T) {
+		// Nothing new begins once something was too large, so that a program
+		// cannot try again and again.
+		text := strings.Repeat("w", 900_000)
+		comp, _ := Display().Render(t.Context(), "root = Stack([x, x, TextContent(\"after\")])\nx = TextContent(\""+text+"\")\n")
+		if !strings.Contains(markup(t, comp), "after") {
+			t.Error("the text within the limit is missing")
+		}
+		comp, _ = Display().Render(t.Context(), "root = Stack([x, x, x, x, x, TextContent(\"after\")])\nx = TextContent(\""+text+"\")\n")
+		if strings.Contains(markup(t, comp), "after") {
+			t.Error("a component begins after one that was too large")
 		}
 	})
 	t.Run("empty containers", func(t *testing.T) {
@@ -363,6 +380,18 @@ func TestFatalProblemIsTheOneOfTheRoot(t *testing.T) {
 	_, problems := Display().Render(t.Context(), `root = RadialChart([], 1 > 0 ? "invalid" : 100)`)
 	if codes(problems) != "type-mismatch render-error" || problems[0].Fatal || !problems[1].Fatal {
 		t.Errorf("problems %+v", problems)
+	}
+	for program, fatal := range map[string]string{
+		`root = Stack(5, "diagonal")`:                                                              "type-mismatch /children",
+		"root = bad\nbad = Stack(5)\nextra = Separator()":                                          "type-mismatch /children",
+		"root = 1 > 0 ? a : b\na = PieChart([Slice(\"a\", -1)])\nb = Separator()\nx = Separator()": "render-error ",
+	} {
+		_, problems := Display().Render(t.Context(), program)
+		for _, p := range problems {
+			if got := p.Code + " " + p.Path; p.Fatal != (got == fatal) {
+				t.Errorf("%s: want only %s to be fatal: %+v", program, fatal, problems)
+			}
+		}
 	}
 	program := "root = Card([" + strings.Repeat("x, ", 200) + "Separator()], 1 > 0 ? [1] : 2, 3)\n"
 	for i := range 200 {
