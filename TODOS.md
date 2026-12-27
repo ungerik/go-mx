@@ -915,7 +915,8 @@ htmx 4.
 
 **Effort:** XL
 **Priority:** P3
-**Depends on:** "Does `hx` target htmx 2 or htmx 4 at v1.0?", "Complete the display components of `openui`" (for the URL allowlist)
+**Depends on:** "Does `hx` target htmx 2 or htmx 4 at v1.0?",
+"Complete the display components of `openui`" (for the URL allowlist)
 
 ### Live data in `openui` programs
 

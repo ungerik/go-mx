@@ -163,9 +163,10 @@ visits: [render-error] series "Visits" has 3 values for 5 labels
 ```
 
 Besides the codes of the OpenUI Lang specification (`unknown-component`,
-`type-mismatch`, `render-error`, `too-large`, …), this package adds
-`unresolved-reference` (a name no statement defines), `unused-statement` (a
-statement shown nowhere) and `incomplete` (a program cut off mid-statement).
+`type-mismatch`, `render-error`, …) and openui-go's limit codes (`too-deep`,
+and `too-large`, which this package also uses for its own limits), this package
+adds `unresolved-reference` (a name no statement defines), `unused-statement`
+(a statement shown nowhere) and `incomplete` (a program cut off mid-statement).
 
 - When nothing renders at all, for example because the model answered in prose
   or the root component failed, `Stream.Frame` returns nil, `Stream.Text` has
