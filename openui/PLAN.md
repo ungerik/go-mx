@@ -39,7 +39,7 @@ components, `mx.SSEResponse` for streaming and `hx` for interaction.
    Therefore:
 3. **No type of openui-go appears in the exported API.** It can be replaced by a
    fork or an own parser without breaking a caller. What it does for us is
-   about 12,000 lines without tests.
+   about 12,000 lines of code (excluding its tests).
 4. **Components are Go functions with typed props.** `Define` derives the schema
    that checks a program, and the signature the model reads, from one Go struct,
    so they cannot disagree.
@@ -61,9 +61,9 @@ interactive. A `Query` keeps its defaults and is reported as `tool-not-found`.
 ## Step 2: complete the display components
 
 The components of the official library that show content and need no server
-round trip: `CodeBlock` (with the `highlight` package), `Steps`, `Tabs`,
-`Accordion`, `Carousel`, `Image` and `ImageGallery`, a Markdown text, scatter and
-horizontal bar charts, and axis labels.
+round trip: `CodeBlock` (with the `highlight` package), `TextCallout`, `Steps`,
+`Tabs`, `Accordion`, `Carousel`, `Image` and `ImageGallery`, a Markdown text,
+scatter and horizontal bar charts, and axis labels.
 
 - **Images and links need an allowlist.** A model that was tricked by text it
   read can put data from the conversation into the URL of an image, and the
@@ -177,8 +177,9 @@ mutation with its confirmation.
   matters: "Markdown is shown as typed" made it write more Markdown, not less.
   One of the four drew missing readings as 0; since a `Series` takes `null`, all
   four leave a gap. Of the 101 tables in the 120 answers none is cut off at 360,
-  768 or 1024 pixels, since a table that is too wide for its place turns into
-  lists.
+  768 or 1024 pixels (down from 21 cut off at 360 px before, checked in Chrome),
+  since a card with a wide table gets room or wraps and any table of two or more
+  columns that still does not fit turns each row into a list.
   Open: small and local models, long conversations, and programs larger than one
   page. The questions went through the command line tools of the providers, which
   add between 1,000 and 27,000 tokens of their own to the prompt.

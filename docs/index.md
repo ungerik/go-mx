@@ -29,8 +29,8 @@ html.Div(html.Class("card"),
   server-side in Go and shown next to its source. A static copy of the live
   `cmd/shadcn-gallery` app, written when this site is built.
 - **[Examples](examples/)** — static snapshots of the example servers (a
-  reflected form, a streamed chat, a log viewer, the syntax highlighter) and
-  reference PDFs of the `pdf` packages.
+  reflected form, a streamed chat, a log viewer, an OpenUI interface, the
+  syntax highlighter) and reference PDFs of the `pdf` packages.
 - **[shadcn package docs](shadcn/)** — a tutorial, task-oriented how-to guides,
   and the full component reference for the `shadcn` package.
 - **[Magic UI docs](shadcn/magicui/)** — a tutorial, how-to guides and the
@@ -164,6 +164,7 @@ with the same name on one element), and can pretty-print with
 | `logview` | Readable streaming log viewer with JSON formatting, client or server-side search, pause, and scroll-to-bottom anchoring ([streaming docs](hx/)) |
 | `web` | Site layer above `html`: sitemap, `robots.txt`, canonical/hreflang links, Markdown alternates, `llms.txt`, and `web/schemaorg` JSON-LD ([knowledge layer](web/knowledge-layer.html)) |
 | `mcp` | Read-only [MCP](https://modelcontextprotocol.io) tools exposing a `web.Site`'s public pages on the official Go SDK (nested module) |
+| `openui` | User interfaces written by a language model in [OpenUI Lang](https://www.openui.com) and rendered with `shadcn` components while streaming (nested module; [README](../openui/README.md)) |
 | `stdoptions` | ISO 4217 currencies, ISO 639-1 languages, and ISO 3166-1 countries as named form options (English and German CLDR names) |
 | `pdf` | Native PDF rendering on the component model with an inlined fpdf engine, `pdf.SVG` vector rendering, and PDF/A-3 attachments/XMP metadata |
 | `pdf/pdftable` | Data tables for `pdf`: measured columns, wrapped cells with a style cascade, repeated headers across page breaks, and custom-drawn cells |

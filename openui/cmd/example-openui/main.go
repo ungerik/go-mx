@@ -1,9 +1,9 @@
 // Command example-openui shows a user interface that a language model writes,
 // rendered with go-mx while the answer is still arriving.
 //
-// It needs no model and no API key: it replays recorded answers in small
-// chunks, the way a model streams them. The left side shows the OpenUI Lang
-// program as it arrives, the right side the interface the openui package
+// It needs no model and no API key: it replays built-in sample answers in
+// small chunks, the way a model streams them. The left side shows the OpenUI
+// Lang program as it arrives, the right side the interface the openui package
 // renders from it.
 //
 //	go run ./openui/cmd/example-openui
@@ -55,7 +55,7 @@ const chunkBytes = 6
 
 var chunkInterval = 15 * time.Millisecond
 
-// replay yields the recorded answer in chunks. The error is there for a real
+// replay yields the sample answer in chunks. The error is there for a real
 // model, whose connection can fail.
 func replay(ctx context.Context, answer string) iter.Seq2[string, error] {
 	return func(yield func(string, error) bool) {
@@ -174,7 +174,7 @@ func page(selected recording) mx.Component {
 				html.Header(
 					html.H1Class("text-2xl font-semibold tracking-tight", "An interface written by a language model"),
 					html.PClass("mt-1 text-muted-foreground",
-						"The model answers in OpenUI Lang, and go-mx renders its answer while it arrives. The answers are recordings."),
+						"The model answers in OpenUI Lang, and go-mx renders its answer while it arrives. These are built-in sample answers."),
 				),
 				html.Nav(html.Attrib("aria-label", "Questions"), html.Class("flex flex-wrap gap-2"), links),
 				html.Div(
@@ -220,7 +220,7 @@ func newHandler() http.Handler {
 
 func main() {
 	addr := flag.String("addr", ":8080", "listen address")
-	prompt := flag.Bool("prompt", false, "print the system prompt that teaches a model to answer like the recordings, and exit")
+	prompt := flag.Bool("prompt", false, "print the system prompt that teaches a model to answer like the samples, and exit")
 	snap := snapshot.RegisterFlags(flag.CommandLine, "openui/cmd/example-openui")
 	flag.Parse()
 

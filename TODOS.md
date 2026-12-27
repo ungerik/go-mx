@@ -21,8 +21,8 @@ freezes every package of every module, and an exception: the root module goes to
 v1.0.0 while new nested modules for `shadcn` (with `cva` and `twmerge`), `pdf`
 (with `pdftable`) and `web` (with `schemaorg` and a renamed `mcp`) keep their own
 v0.x line until they settle. The audit recommends the exception. The `openui`
-module, added after the audit, should be one of them: its language and its
-dependency are still at v0.x or moving.
+module, added after the audit, should stay on a v0.x line too: OpenUI Lang is
+still evolving and its `openui-go` dependency is at v0.x.
 
 **Why:** Nested modules isolate dependencies, not versions: under lockstep a
 breaking change in `shadcn`, such as a Tailwind v5 port, forces `/v2` on every
@@ -868,11 +868,12 @@ less than there is.
 ### Complete the display components of `openui`
 
 **What:** Step 2 of the plan (the remaining components that show content):
-code, steps, tabs, accordion, carousel, images, Markdown, more charts, axis
-labels and number formats.
+code, text callout, steps, tabs, accordion, carousel, images, Markdown, more
+charts, axis labels and number formats.
 
 **Why:** A model asks for them often: of the seven samples of OpenUI's own
-benchmark, five use a component that `openui.Display()` lacks.
+benchmark, five use a component that `openui.Display()` lacks — three need
+display components from step 2, and the other two need interaction from step 4.
 
 **Context:** openui/PLAN.md, step 2. Images and links need an allowlist of URLs,
 because an image address can carry data out of the conversation. Tabs and
@@ -914,7 +915,7 @@ htmx 4.
 
 **Effort:** XL
 **Priority:** P3
-**Depends on:** "Does `hx` target htmx 2 or htmx 4 at v1.0?"
+**Depends on:** "Does `hx` target htmx 2 or htmx 4 at v1.0?", "Complete the display components of `openui`" (for the URL allowlist)
 
 ### Live data in `openui` programs
 

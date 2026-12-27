@@ -1,6 +1,6 @@
 package main
 
-// recording is a question and the answer a model could give to it.
+// recording is a question and a sample OpenUI Lang answer written by hand.
 type recording struct {
 	name, question, answer string
 }

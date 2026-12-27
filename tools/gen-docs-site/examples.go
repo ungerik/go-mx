@@ -62,7 +62,7 @@ var examples = []example{
 		Name:        "openui",
 		Command:     "openui/cmd/example-openui",
 		Title:       "Interface written by a model",
-		Description: "Recorded answers of a language model in OpenUI Lang, rendered by the openui package with shadcn cards, tables and charts while they arrive. The snapshot shows the program next to the finished interface, once with mistakes in it.",
+		Description: "Sample answers in OpenUI Lang, streamed like a language model's output and rendered by the openui package with shadcn cards, tables and charts while they arrive. The snapshot shows the program next to the finished interface, once with mistakes in it.",
 		Pages:       []navItem{{"Revenue", "index.html"}, {"Customers", "customers.html"}, {"An answer with mistakes", "mistakes.html"}},
 	},
 	{

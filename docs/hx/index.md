@@ -77,12 +77,14 @@ The complete reference lives next to the code, so it can't drift:
   [logview](https://pkg.go.dev/unger.software/go-mx/logview) ·
   [shadcn.ScrollArea](https://pkg.go.dev/unger.software/go-mx/shadcn#ScrollArea)
 
-Two worked commands in the repository run everything end to end:
+Three worked commands in the repository run streaming end to end:
 [`cmd/example-sse`](https://github.com/ungerik/go-mx/tree/main/cmd/example-sse)
 streams a chat transcript that grows token by token (with `-drop` to cut the
-connection and watch it resume, and `-fail` for an in-band error), and
+connection and watch it resume, and `-fail` for an in-band error),
 [`cmd/example-logstream`](https://github.com/ungerik/go-mx/tree/main/cmd/example-logstream)
-streams a simulated production log into a searchable `logview`.
+streams a simulated production log into a searchable `logview`, and
+[`openui/cmd/example-openui`](https://github.com/ungerik/go-mx/tree/main/openui/cmd/example-openui)
+streams an OpenUI Lang interface rendered with `openui`.
 
 ## Explanation
 
