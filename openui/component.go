@@ -44,14 +44,16 @@ type Component struct {
 // type of a field is one of:
 //
 //   - string, bool or float64;
-//   - *float64: a number, or nil for null, such as a missing measurement;
+//   - *float64: a number, or nil for null, such as a missing measurement, or
+//     when the argument is left out;
 //   - a string type with an EnumStrings method, as go-enum generates it: the
 //     model may pass only one of its values;
 //   - [mx.Component]: any component of the library, already rendered, and
 //     [mx.Components] for a list of them;
 //   - the props struct of another component of the library: the model writes
 //     that component, and render gets its props instead of its markup;
-//   - any: a string, a bool or a float64, or nil for null;
+//   - any: a string, a bool or a float64, or nil for null or when the argument
+//     is left out;
 //   - a slice of one of these, or of a slice.
 //
 // The description is part of the system prompt, so it should tell the model
@@ -62,7 +64,8 @@ type Component struct {
 // returns an [mx.NewErrElement] with an [mx.FormMessage], whose text becomes
 // the message of the [Problem]. Any other error, and a panic, is
 // reported through [mx.ReportError] and described to the model only in general
-// terms. A component that fails is left out; the rest renders.
+// terms; while the program is streaming, only the first such error of each
+// component is reported. A component that fails is left out; the rest renders.
 func Define[P any](name, description string, render func(props P) mx.Component) Component {
 	return Component{
 		name:        name,
@@ -82,6 +85,17 @@ func DefineData[P any](name, description string) Component {
 
 // Name returns the name programs call the component by.
 func (c Component) Name() string { return c.name }
+
+// holdsComponents reports whether other components can be inside of c.
+func (c *Component) holdsComponents() bool {
+	return slices.ContainsFunc(c.props, func(p prop) bool {
+		typ := p.typ
+		for typ.kind == propList {
+			typ = *typ.elem
+		}
+		return typ.kind == propComponent
+	})
+}
 
 // prop is one argument of a component.
 type prop struct {
@@ -199,6 +213,11 @@ func propTypeOf(t reflect.Type, renderable []string, byProps map[reflect.Type][]
 		}
 	}
 	return propType{}, errs.Errorf("type %s is not supported", t)
+}
+
+// nullable reports whether null is a value of the type.
+func (t propType) nullable() bool {
+	return t.kind == propScalar || t.kind == propNullableNumber
 }
 
 // schema returns the JSON Schema of the type, which programs are checked

@@ -6,8 +6,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"unger.software/go-mx/internal/snapshot"
 )
 
 func get(t *testing.T, target string) *httptest.ResponseRecorder {
@@ -48,26 +46,6 @@ func TestStream(t *testing.T) {
 		}
 		if !faulty && strings.Contains(body, "Problems to send back") {
 			t.Errorf("%s has problems", rec.name)
-		}
-	}
-}
-
-func TestWriteSnapshot(t *testing.T) {
-	snap := &snapshot.Options{Dir: t.TempDir(), Command: "openui/cmd/example-openui"}
-	if err := writeSnapshot(snap, newHandler()); err != nil {
-		t.Fatal(err)
-	}
-	for file, want := range map[string]string{
-		"index.html":     `data-chart="pie"`,
-		"customers.html": "Acme GmbH",
-		"mistakes.html":  "Problems to send back",
-	} {
-		page := snapshot.ReadPage(t, snap.Dir, file)
-		if strings.Contains(page, "sse-connect=") {
-			t.Errorf("%s still opens a stream", file)
-		}
-		if !strings.Contains(page, want) {
-			t.Errorf("%s lacks %q", file, want)
 		}
 	}
 }

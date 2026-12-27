@@ -25,8 +25,8 @@ const DefaultFrameInterval = 100 * time.Millisecond
 // [Library.NewStream] per answer. It is not safe for concurrent use.
 type Stream struct {
 	// FrameInterval is the shortest time between two frames of
-	// [Stream.SendSSE], which bounds how often the whole interface is
-	// rendered and sent. 0 uses [DefaultFrameInterval], a negative value
+	// [Stream.SendSSE], which bounds how often the program is parsed and the
+	// whole interface rendered and sent. 0 uses [DefaultFrameInterval], a negative value
 	// sends a frame for every chunk that changes something.
 	FrameInterval time.Duration
 
@@ -39,6 +39,7 @@ type Stream struct {
 	ended    bool
 	stale    bool // the program changed since the last frame
 	lastGood map[string]string
+	reported map[string]bool
 	markup   string
 	frame    mx.Component
 	rendered []Problem // of the last frame
@@ -51,6 +52,7 @@ func (l *Library) NewStream() *Stream {
 		parser:   oui.NewStream(l.lang),
 		runtime:  oui.NewRuntime(l.lang),
 		lastGood: make(map[string]string),
+		reported: make(map[string]bool),
 	}
 }
 
@@ -113,10 +115,10 @@ func (s *Stream) Frame(ctx context.Context) (frame mx.Component, changed bool) {
 		s.runtime.SetProgram(s.program, true)
 	}
 	tree, _ := s.runtime.Tree()
-	r := &renderer{ctx: ctx, lib: s.lib, lastGood: s.lastGood}
-	markup, ok := "", true
+	r := &renderer{ctx: ctx, lib: s.lib, streaming: !s.ended, lastGood: s.lastGood, reported: s.reported}
+	var markup string
 	if tree != nil {
-		markup, ok = r.element(tree)
+		markup, _ = r.element(tree)
 	}
 	if markup == "" && !s.ended {
 		// Nothing to show yet, or for a moment no longer, as when a code
@@ -125,10 +127,6 @@ func (s *Stream) Frame(ctx context.Context) (frame mx.Component, changed bool) {
 	}
 	if r.tooLarge {
 		r.report(frameTooLarge)
-	}
-	if !ok && len(r.problems) > 0 {
-		// The root component's problem comes last, after its children's.
-		r.problems[len(r.problems)-1].Fatal = true
 	}
 	s.rendered = r.problems
 	if markup == s.markup {
@@ -159,7 +157,23 @@ func (s *Stream) Problems() []Problem {
 	for _, p := range s.runtime.Problems() {
 		problems = append(problems, problemFromLang(p))
 	}
-	return slices.Concat(problems, s.rendered)
+	if s.program.Incomplete && len(s.program.StatementNames()) > 0 {
+		problems = append(problems, incomplete)
+	}
+	for _, name := range s.program.Unresolved {
+		problems = append(problems, unresolvedReference(name))
+	}
+	problems = slices.Concat(problems, s.rendered)
+	if len(problems) == 0 {
+		// Next to another problem they are only what that one left out.
+		for _, name := range s.program.Orphans {
+			problems = append(problems, unusedStatement(name))
+		}
+	}
+	if s.frame == nil && !s.stale {
+		markFatal(problems)
+	}
+	return problems
 }
 
 // SendSSE renders the program while chunks delivers it and sends every frame
@@ -180,22 +194,39 @@ func (s *Stream) SendSSE(ctx context.Context, response *mx.SSEResponse, event st
 	if interval == 0 {
 		interval = DefaultFrameInterval
 	}
-	var lastSent time.Time
+	var lastFrame time.Time
+	// Parsing starts again at the beginning of the statement for every push,
+	// so the chunks of one frame are pushed together.
+	var arrived strings.Builder
+	push := func() {
+		s.Push(arrived.String())
+		arrived.Reset()
+	}
 	for chunk, err := range chunks {
+		if err == nil {
+			// Without a changed frame there is no Send to notice it.
+			err = ctx.Err()
+		}
+		if err != nil {
+			push()
+			return err
+		}
+		arrived.WriteString(chunk)
+		if time.Since(lastFrame) < interval {
+			continue
+		}
+		push()
+		frame, changed := s.Frame(ctx)
+		lastFrame = time.Now()
+		if !changed {
+			continue
+		}
+		err = response.Send(ctx, event, frame)
 		if err != nil {
 			return err
 		}
-		s.Push(chunk)
-		if time.Since(lastSent) < interval {
-			continue
-		}
-		if frame, changed := s.Frame(ctx); changed {
-			if err := response.Send(ctx, event, frame); err != nil {
-				return err
-			}
-			lastSent = time.Now()
-		}
 	}
+	push()
 	s.End()
 	if frame, changed := s.Frame(ctx); changed {
 		return response.Send(ctx, event, frame)

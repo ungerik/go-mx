@@ -58,7 +58,8 @@ func writeSnapshot(snap *snapshot.Options, handler http.Handler) error {
 				return err
 			}
 		}
-		if err := snap.Write(snapshotFile(rec), page); err != nil {
+		err = snap.Write(snapshotFile(rec), page)
+		if err != nil {
 			return err
 		}
 	}

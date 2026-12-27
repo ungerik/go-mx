@@ -108,7 +108,8 @@ func streamHandler(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
-	if err := stream.SendSSE(ctx, response, eventUI, chunks); err != nil {
+	err = stream.SendSSE(ctx, response, eventUI, chunks)
+	if err != nil {
 		// Shown as a generic text; the error itself goes to mx.ReportError.
 		_ = response.SendError(ctx, err)
 	} else {
@@ -228,7 +229,8 @@ func main() {
 		fmt.Println(openui.Display().SystemPrompt(openui.PromptOptions{Examples: []string{recordings[0].answer}}))
 		return
 	case snap.Enabled():
-		if err := writeSnapshot(snap, newHandler()); err != nil {
+		err := writeSnapshot(snap, newHandler())
+		if err != nil {
 			log.Fatal(err)
 		}
 		return

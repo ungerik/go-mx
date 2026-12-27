@@ -1,6 +1,7 @@
 package openui
 
 import (
+	"context"
 	"errors"
 	"iter"
 	"net/http/httptest"
@@ -10,6 +11,7 @@ import (
 	"time"
 
 	"unger.software/go-mx"
+	"unger.software/go-mx/html"
 )
 
 // report uses every component of the display library.
@@ -107,8 +109,77 @@ func TestIncompleteChartKeepsItsLastGoodFrame(t *testing.T) {
 	if got := markup(t, frame); !changed || strings.Contains(got, "<svg") || !strings.Contains(got, "Sales") {
 		t.Errorf("last frame: %s", got)
 	}
-	if codes(stream.Problems()) != "render-error" {
+	if codes(stream.Problems()) != "incomplete render-error" {
 		t.Errorf("problems %+v", stream.Problems())
+	}
+}
+
+// TestInlineChartKeepsItsLastGoodFrame: the same for a chart without a statement of
+// its own.
+func TestInlineChartKeepsItsLastGoodFrame(t *testing.T) {
+	const program = `root = Stack([Card([CardHeader("Rev"), BarChart(["a", "b"], [Series("One", [1, 2]), Series("Two", [3, 4])])]), LineChart(["a"], [Series("Three", [5])])])`
+	stream := Display().NewStream()
+	shown := false
+	for i := range program {
+		stream.Push(program[i : i+1])
+		frame, _ := stream.Frame(t.Context())
+		chart := strings.Contains(markup(t, frame), `data-chart="bar"`)
+		if shown && !chart {
+			t.Fatalf("the chart is gone after %s", program[:i+1])
+		}
+		shown = shown || chart
+	}
+	if !shown {
+		t.Error("the chart never showed")
+	}
+}
+
+// TestTooLargeDataIsLeftOut renders short programs that ask for enormous interfaces: what is
+// too large is left out before it is built, and the rest stays.
+func TestTooLargeDataIsLeftOut(t *testing.T) {
+	columns := "[" + strings.TrimSuffix(strings.Repeat(`Col(""), `, 200), ", ") + "]"
+	row := "[" + strings.TrimSuffix(strings.Repeat("1, ", 200), ", ") + "]"
+	for name, large := range map[string]string{
+		"cells":  "x = Table(" + columns + ", [" + strings.TrimSuffix(strings.Repeat("r, ", 200), ", ") + "])\nr = " + row,
+		"points": "x = LineChart(l, [" + strings.TrimSuffix(strings.Repeat(`Series("", v), `, 200), ", ") + "])\nl = [" + strings.TrimSuffix(strings.Repeat(`"", `, 200), ", ") + "]\nv = " + row,
+		"markup": "x = Stack([" + strings.TrimSuffix(strings.Repeat("big, ", 60), ", ") + "])\nbig = TextContent(\"" + strings.Repeat("w", 100_000) + "\")",
+	} {
+		t.Run(name, func(t *testing.T) {
+			comp, problems := Display().Render(t.Context(), "root = Stack([Card([a]), x, b])\na = TextContent(\"before\")\n"+large+"\nb = TextContent(\"after\")\n")
+			got := markup(t, comp)
+			if !strings.Contains(got, "before") || len(got) > maxFrameBytes+1<<20 {
+				t.Errorf("%d bytes of markup, with what came before: %v", len(got), strings.Contains(got, "before"))
+			}
+			if codes(problems) != "too-large" || problems[0].Fatal {
+				t.Errorf("problems %+v", problems)
+			}
+		})
+	}
+}
+
+// TestErrorWhileStreamingIsReportedOnce: a panic is a bug even when only unfinished
+// data triggers it, but every frame would repeat it.
+func TestErrorWhileStreamingIsReportedOnce(t *testing.T) {
+	defer func(report func(context.Context, error)) { mx.ReportError = report }(mx.ReportError)
+	reports := 0
+	mx.ReportError = func(context.Context, error) { reports++ }
+	lib, err := NewLibrary("Box", Define("Box", "", func(p struct {
+		Items []string `openui:"items"`
+	}) mx.Component {
+		return html.Span(p.Items[2])
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	stream := lib.NewStream()
+	for _, chunk := range []string{`root = Box(["a"`, `, "b"`, `, "c"`, `])`} {
+		stream.Push(chunk)
+		stream.Frame(t.Context())
+	}
+	stream.End()
+	frame, _ := stream.Frame(t.Context())
+	if got := markup(t, frame); got != "<span>c</span>" || reports != 1 || len(stream.Problems()) > 0 {
+		t.Errorf("rendered %s after %d reports with problems %+v", got, reports, stream.Problems())
 	}
 }
 
@@ -187,6 +258,55 @@ func TestSendSSE(t *testing.T) {
 		}
 		if stream.Problems() != nil {
 			t.Error("an interrupted answer is reported as the model's mistake")
+		}
+	})
+}
+
+// TestSendSSEStopsWhenCanceled: a model that answers in prose never gives a frame
+// whose sending would fail.
+func TestSendSSEStopsWhenCanceled(t *testing.T) {
+	response, err := mx.NewSSEResponse(httptest.NewRecorder(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Close()
+	ctx, cancel := context.WithCancel(t.Context())
+	chunks := 0
+	stream := Display().NewStream()
+	err = stream.SendSSE(ctx, response, "ui", func(yield func(string, error) bool) {
+		for chunks < 100 && yield("prose ", nil) {
+			if chunks++; chunks == 3 {
+				cancel()
+			}
+		}
+	})
+	if !errors.Is(err, context.Canceled) || chunks != 3 {
+		t.Errorf("error %v after %d chunks", err, chunks)
+	}
+	if want := strings.Repeat("prose ", 3); stream.Text() != want {
+		t.Errorf("Text is %q, want %q", stream.Text(), want)
+	}
+}
+
+// TestSendSSERendersOncePerInterval: also while the answer shows nothing new.
+func TestSendSSERendersOncePerInterval(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		renders := 0
+		lib, err := NewLibrary("Box", Define("Box", "", func(struct{}) mx.Component { renders++; return html.Span() }))
+		if err != nil {
+			t.Fatal(err)
+		}
+		response, err := mx.NewSSEResponse(httptest.NewRecorder(), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer response.Close()
+		err = lib.NewStream().SendSSE(t.Context(), response, "ui", chunksOf("root = Box()\n"+strings.Repeat("# still writing\n", 100), 8, 10*time.Millisecond, nil))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if most := 200*10/100 + 3; renders < 2 || renders > most {
+			t.Errorf("%d renders, want at most %d", renders, most)
 		}
 	})
 }

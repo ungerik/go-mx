@@ -2,6 +2,7 @@ package openui
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -21,12 +22,23 @@ import (
 const (
 	// maxFrameComponents bounds the components rendered.
 	maxFrameComponents = 4096
-	// maxFrameBytes bounds the markup written for all components together. A
-	// component's markup counts again in every component around it.
-	maxFrameBytes = 16 << 20
+	// maxFrameBytes bounds the markup of the whole interface.
+	maxFrameBytes = 4 << 20
+	// maxFrameValues bounds the values in lists of data, such as the cells
+	// of tables and the points of charts. Each becomes several elements
+	// before there is any markup to count.
+	maxFrameValues = 20_000
+	// maxContainerBytes is what a component around others may still write
+	// itself when the interface is too large, so that what fits into it is
+	// shown.
+	maxContainerBytes = 4096
 )
 
-// errFrameTooLarge stops the rendering of a component past maxFrameBytes.
+// The errors of this file are sentinels and texts for the model. They come from
+// the standard library because the text of a go-errs error holds the call stack.
+
+// errFrameTooLarge stops the rendering of a component past maxFrameBytes or
+// maxFrameValues.
 var errFrameTooLarge = errors.New("openui: frame too large")
 
 // renderer renders one frame. Every component is rendered into a buffer of
@@ -34,14 +46,44 @@ var errFrameTooLarge = errors.New("openui: frame too large")
 type renderer struct {
 	ctx context.Context
 	lib *Library
-	// lastGood holds the markup every named statement rendered to last, while
-	// the program is streaming, and is nil once it is complete.
+	// streaming is true until the program is complete.
+	streaming bool
+	// lastGood holds the markup every component rendered to last, by its key,
+	// while the program is streaming.
 	lastGood map[string]string
+	// reported holds the names of the components with an error reported
+	// while the program is streaming, which would come back in every frame.
+	reported map[string]bool
+
+	// current is the component whose props are being decoded.
+	current *parent
 
 	components int
+	values     int
 	bytes      int
-	tooLarge   bool
+	tooLarge   bool // everything but the components around others is left out
 	problems   []Problem
+}
+
+// parent is what the components inside of a component need to know about it.
+type parent struct {
+	element *oui.Element
+	key     string
+	// children counts the components rendered in it, and bytes their markup.
+	children, bytes int
+}
+
+// key identifies e from frame to frame: by the name of its statement, or by its
+// place in the component around it when it is written inside of that.
+func (r *renderer) key(e *oui.Element) string {
+	if r.current == nil {
+		return cmp.Or(e.Statement, e.Name)
+	}
+	r.current.children++
+	if e.Statement != "" {
+		return e.Statement
+	}
+	return fmt.Sprintf("%s/%d:%s", r.current.key, r.current.children, e.Name)
 }
 
 // element renders e and reports whether it has any markup.
@@ -51,42 +93,57 @@ type renderer struct {
 // keeps the markup it had, and is not reported. In a complete program it is
 // left out: what it showed before may be wrong.
 func (r *renderer) element(e *oui.Element) (markup string, ok bool) {
+	key := r.key(e)
 	c := r.lib.components[e.Name]
 	if c == nil {
 		return "", false // the language runtime reports it
 	}
 	if c.render == nil {
-		if r.lastGood == nil {
-			r.report(Problem{Code: "render-error", Statement: e.Statement, Component: e.Name,
-				Message: "the component only carries data for another one and shows nothing by itself"})
-		}
+		r.renderError(e, "the component only carries data for another one and shows nothing by itself")
+		return "", false
+	}
+	if r.tooLarge && !c.holdsComponents() {
 		return "", false
 	}
 	if r.components++; r.components > maxFrameComponents {
 		r.tooLarge = true
 		return "", false
 	}
-	markup, err := r.component(c, e)
-	switch {
-	case err == nil:
-		if r.lastGood != nil && e.Statement != "" {
-			r.lastGood[e.Statement] = markup
+	markup, err := r.component(c, e, key)
+	if err == nil {
+		if r.streaming {
+			r.lastGood[key] = markup
 		}
 		return markup, true
-	case errors.Is(err, errFrameTooLarge):
+	}
+	if errors.Is(err, errFrameTooLarge) {
 		r.tooLarge = true
 		return "", false
-	case r.lastGood != nil:
-		markup, ok = r.lastGood[e.Statement]
+	}
+	message, forModel := mx.UserMessage(err)
+	if !forModel {
+		message = "the component could not be rendered"
+		if !r.streaming || !r.reported[e.Name] {
+			mx.ReportHiddenError(r.ctx, err)
+		}
+	}
+	if r.streaming {
+		if !forModel {
+			r.reported[e.Name] = true
+		}
+		markup, ok = r.lastGood[key]
 		return markup, ok
 	}
-	message, ok := mx.UserMessage(err)
-	if !ok {
-		message = "the component could not be rendered"
-		mx.ReportHiddenError(r.ctx, err)
-	}
-	r.report(Problem{Code: "render-error", Statement: e.Statement, Component: e.Name, Message: message})
+	r.renderError(e, message)
 	return "", false
+}
+
+// renderError adds the problem that e could not be rendered, unless the program
+// is streaming, when e may only be unfinished.
+func (r *renderer) renderError(e *oui.Element, message string) {
+	if !r.streaming {
+		r.report(Problem{Code: "render-error", Statement: e.Statement, Component: e.Name, Message: message})
+	}
 }
 
 // report adds a problem, once: a statement used in several places renders in
@@ -98,8 +155,12 @@ func (r *renderer) report(p Problem) {
 }
 
 // component renders e with c, turning a panic into an error.
-func (r *renderer) component(c *Component, e *oui.Element) (markup string, err error) {
+func (r *renderer) component(c *Component, e *oui.Element, key string) (markup string, err error) {
+	outer := r.current
+	self := &parent{element: e, key: key}
+	r.current = self
 	defer func() {
+		r.current = outer
 		if p := recover(); p != nil {
 			err = errs.AsErrorWithDebugStack(p)
 		}
@@ -111,12 +172,15 @@ func (r *renderer) component(c *Component, e *oui.Element) (markup string, err e
 		if err == nil {
 			continue
 		}
+		if err == errFrameTooLarge {
+			return "", err
+		}
 		message := fmt.Sprintf("argument %q %s", p.name, err)
 		if !p.optional {
 			return "", mx.FormMessage(message)
 		}
 		field.SetZero()
-		if err != errNull && r.lastGood == nil {
+		if err != errNull && err != errLeftOut && !r.streaming {
 			r.report(Problem{Code: "type-mismatch", Statement: e.Statement, Component: e.Name, Path: "/" + p.name, Message: message})
 		}
 	}
@@ -124,22 +188,31 @@ func (r *renderer) component(c *Component, e *oui.Element) (markup string, err e
 	if comp == nil {
 		return "", nil
 	}
-	buf := limitedBuffer{renderer: r}
-	if err := comp.Render(r.ctx, mx.DefaultWriterFactory.NewWriter(&buf)); err != nil {
+	// The markup of the components inside has been counted already.
+	room := maxFrameBytes - r.bytes
+	if c.holdsComponents() {
+		room = max(room, maxContainerBytes)
+	}
+	buf := limitedBuffer{limit: self.bytes + room}
+	err = comp.Render(r.ctx, mx.DefaultWriterFactory.NewWriter(&buf))
+	if err != nil {
 		return "", err
+	}
+	r.bytes += max(0, buf.Len()-self.bytes)
+	if outer != nil {
+		outer.bytes += buf.Len()
 	}
 	return buf.String(), nil
 }
 
-// limitedBuffer collects the markup of one component and counts it against
-// the renderer's maxFrameBytes.
+// limitedBuffer collects the markup of one component up to a limit.
 type limitedBuffer struct {
 	bytes.Buffer
-	renderer *renderer
+	limit int
 }
 
 func (b *limitedBuffer) Write(p []byte) (int, error) {
-	if b.renderer.bytes += len(p); b.renderer.bytes > maxFrameBytes {
+	if b.Len()+len(p) > b.limit {
 		return 0, errFrameTooLarge
 	}
 	return b.Buffer.Write(p)
@@ -147,10 +220,12 @@ func (b *limitedBuffer) Write(p []byte) (int, error) {
 
 // The errors of decode complete the sentence `argument "name" …`. errNull is
 // returned unwrapped for a value that is null itself, and wrapped for one that
-// has a null inside.
+// has a null inside. errLeftOut is a component that could not be rendered,
+// which has a problem of its own.
 var (
-	errNull = errors.New("is null")
-	errType = errors.New("has the wrong type")
+	errNull    = errors.New("is null")
+	errLeftOut = errors.New("could not be rendered")
+	errType    = errors.New("has the wrong type")
 )
 
 // decode stores v in dst, a value of the Go type t was derived from. The
@@ -158,7 +233,7 @@ var (
 // still have any type.
 func (r *renderer) decode(t propType, v oui.Value, dst reflect.Value) error {
 	if v == nil {
-		if t.kind == propScalar || t.kind == propNullableNumber {
+		if t.nullable() {
 			return nil
 		}
 		return errNull
@@ -213,7 +288,7 @@ func (r *renderer) decode(t propType, v oui.Value, dst reflect.Value) error {
 		if e, ok := v.(*oui.Element); ok {
 			markup, ok := r.element(e)
 			if !ok {
-				return errNull // left out, and reported where it matters
+				return errLeftOut
 			}
 			dst.Set(reflect.ValueOf(mx.Raw(markup)))
 			return nil
@@ -229,8 +304,12 @@ func (r *renderer) decode(t propType, v oui.Value, dst reflect.Value) error {
 			return fmt.Errorf("is not a %s", t.names[0])
 		}
 		for _, p := range r.lib.components[e.Name].props {
-			if err := r.decode(p.typ, e.Prop(p.name), dst.Field(p.field)); err != nil {
-				if err == errNull && p.optional {
+			err := r.decode(p.typ, e.Prop(p.name), dst.Field(p.field))
+			if err == errFrameTooLarge {
+				return err
+			}
+			if err != nil {
+				if p.optional && (err == errNull || err == errLeftOut) {
 					continue
 				}
 				return fmt.Errorf("has a %s whose %q %w", e.Name, p.name, err)
@@ -243,9 +322,21 @@ func (r *renderer) decode(t propType, v oui.Value, dst reflect.Value) error {
 		}
 		items := reflect.MakeSlice(dst.Type(), 0, len(list))
 		for i, item := range list {
+			if t.elem.kind != propComponent {
+				if r.values++; r.values > maxFrameValues {
+					return errFrameTooLarge
+				}
+			}
 			value := reflect.New(dst.Type().Elem()).Elem()
 			err := r.decode(*t.elem, item, value)
-			if err == errNull && t.elem.kind == propComponent {
+			if err == errFrameTooLarge {
+				return err
+			}
+			if err != nil && t.elem.kind == propComponent {
+				// The others render without it.
+				if err == errType {
+					r.renderError(r.current.element, fmt.Sprintf("item %d of a list of components is no component", i+1))
+				}
 				continue
 			}
 			if err != nil {

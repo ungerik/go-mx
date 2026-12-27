@@ -2,6 +2,7 @@ package openui
 
 import (
 	"cmp"
+	"slices"
 
 	oui "github.com/Aniket-508/openui-go/openui-lang"
 )
@@ -14,8 +15,10 @@ import (
 type Problem struct {
 	// Code is one of the error codes of section 8.2 of the OpenUI Lang
 	// specification, such as "unknown-component", "type-mismatch" or
-	// "render-error", or "too-deep" or "too-large" for a program beyond a
-	// limit.
+	// "render-error", "too-deep" or "too-large" for a program beyond a limit,
+	// or one of this package: "unresolved-reference" for a name without a
+	// statement, "unused-statement" for a statement that is shown nowhere and
+	// "incomplete" for a program that ends in the middle of a statement.
 	Code string
 	// Statement is the name of the statement the problem is in, Component the
 	// component it concerns and Path the place in the component's props. Each
@@ -24,7 +27,8 @@ type Problem struct {
 	// Message describes the problem, and Hint, when there is one, how to
 	// avoid it, such as the signature of the component.
 	Message, Hint string
-	// Fatal reports that nothing renders because of the problem.
+	// Fatal reports that nothing renders because of the problem. When
+	// nothing renders, one problem is fatal.
 	Fatal bool
 	// Warning reports that the program renders completely in spite of the
 	// problem.
@@ -48,7 +52,43 @@ var (
 		Message: "the interface is too large and parts of it were left out",
 		Hint:    "Show less data, or summarize it",
 	}
+	incomplete = Problem{
+		Code:    "incomplete",
+		Message: "the program ends in the middle of a statement",
+		Hint:    "Write a shorter program",
+	}
 )
+
+func unresolvedReference(name string) Problem {
+	return Problem{
+		Code:      "unresolved-reference",
+		Statement: name,
+		Message:   "the name is used, but no statement defines it, or it is part of itself",
+		Hint:      "Define every name that is used",
+	}
+}
+
+func unusedStatement(name string) Problem {
+	return Problem{
+		Code:      "unused-statement",
+		Statement: name,
+		Message:   "the statement is not shown, because nothing that is shown uses it",
+		Hint:      "Use every statement, starting from root",
+	}
+}
+
+// markFatal marks the problem that kept a program from rendering at all: the
+// one of the root statement, or else the last.
+func markFatal(problems []Problem) {
+	if len(problems) == 0 || slices.ContainsFunc(problems, func(p Problem) bool { return p.Fatal }) {
+		return
+	}
+	i := slices.IndexFunc(problems, func(p Problem) bool { return p.Statement == "root" && !p.Warning })
+	if i < 0 {
+		i = len(problems) - 1
+	}
+	problems[i].Fatal = true
+}
 
 // FormatProblems writes problems one per line in the form the OpenUI
 // specification has for the model that wrote the program, to ask it for a

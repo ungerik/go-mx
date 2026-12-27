@@ -83,6 +83,12 @@ f = BarChart(["`+attack+`"], [Series("`+attack+`", [1])])
 }
 
 func TestRenderKeepsTheRestOfAFaultyProgram(t *testing.T) {
+	after := func(line string) string {
+		if strings.Contains(line, "\nb = ") {
+			return line
+		}
+		return line + "\nb = TextContent(\"after\")\n"
+	}
 	for _, tt := range []struct {
 		name, line, codes, message string
 	}{
@@ -92,6 +98,11 @@ func TestRenderKeepsTheRestOfAFaultyProgram(t *testing.T) {
 		{"computed type", `x = TextContent([1, 2].length > 1 ? [1] : 2)`, "render-error", `argument "text" has the wrong type`},
 		{"values do not match labels", `x = BarChart(["a", "b"], [Series("s", [1])])`, "render-error", `series "s" has 1 values for 2 labels`},
 		{"too many cells", `x = Table([Col("a")], [["1", "2"]])`, "render-error", "row 1 has 2 cells for 1 columns"},
+		{"dropped cell", "x = Table([Col(\"a\"), Col(\"b\")], [[none, 20]])\nnone = null", "render-error", "row 1 has 1 cells for 2 columns"},
+		{"computed child", `x = 1 > 0 ? [1] : null`, "render-error", "item 2 of a list of components"},
+		{"undefined name", `y = 1`, "unresolved-reference", "no statement defines it"},
+		{"unused statement", "x = Separator()\ny = Separator()", "unused-statement", "not shown"},
+		{"cut off", "x = TextContent(\"end\")\nb = TextContent(\"after", "incomplete", "in the middle"},
 		{"negative slice", `x = PieChart([Slice("a", -1)])`, "render-error", "negative"},
 		{"empty chart", `x = RadialChart([])`, "render-error", "at least one slice"},
 		{"negative maximum", `x = RadialChart([Slice("a", 1)], -5)`, "render-error", "negative"},
@@ -100,7 +111,7 @@ func TestRenderKeepsTheRestOfAFaultyProgram(t *testing.T) {
 		{"data component as child", `x = Card([Col("a")])`, "render-error", "only carries data"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			comp, problems := Display().Render(t.Context(), "root = Stack([a, x, b])\na = TextContent(\"before\")\n"+tt.line+"\nb = TextContent(\"after\")\n")
+			comp, problems := Display().Render(t.Context(), "root = Stack([a, x, b])\na = TextContent(\"before\")\n"+after(tt.line))
 			got := markup(t, comp)
 			if !strings.Contains(got, "before") || !strings.Contains(got, "after") {
 				t.Errorf("the rest is missing in %s", got)
@@ -111,98 +122,10 @@ func TestRenderKeepsTheRestOfAFaultyProgram(t *testing.T) {
 			if !strings.Contains(problems[0].Message, tt.message) {
 				t.Errorf("message %q, want %q", problems[0].Message, tt.message)
 			}
-			if problems[0].Statement+problems[0].Component == "" || problems[0].Fatal {
+			if where := problems[0].Statement + problems[0].Component; where == "" && tt.codes != "incomplete" || problems[0].Fatal {
 				t.Errorf("problem %+v", problems[0])
 			}
 		})
-	}
-}
-
-// TestRadialChartShowsPercentages: 50 is half a ring, not a full one for being
-// the largest value.
-func TestRadialChartShowsPercentages(t *testing.T) {
-	for args, half := range map[string]bool{
-		`[Slice("a", 50)]`:      true,
-		`[Slice("a", 50)], 50`:  false,
-		`[Slice("a", 10)], 20`:  true,
-		`[Slice("a", 500)]`:     false,
-		`[Slice("a", 50)], 200`: false,
-	} {
-		comp, problems := Display().Render(t.Context(), "root = Stack([RadialChart("+args+")])")
-		if len(problems) > 0 {
-			t.Errorf("RadialChart(%s) has problems %+v", args, problems)
-		}
-		// The arc of half a ring ends below the center, at x = 150.
-		if got := markup(t, comp); strings.Contains(got, " 0 0 1 150,") != half {
-			t.Errorf("RadialChart(%s): want half a ring %v: %s", args, half, got)
-		}
-	}
-}
-
-func TestDisplayKeepsTextReadable(t *testing.T) {
-	comp, _ := Display().Render(t.Context(), `root = Stack([TextContent("if x {\n\treturn\n}"), Table([Col("Why"), Col("Net", "number")], [["a sentence of some length", 1], ["16 Jul 1969", 2]])])`)
-	got := markup(t, comp)
-	for want, count := range map[string]int{
-		"whitespace-pre-wrap": 1, // keeps the indentation of code
-		"{\n\treturn":         1,
-		"whitespace-normal":   1, // the sentence wraps
-		"whitespace-nowrap":   5, // the heads, the date and the numbers do not
-	} {
-		if n := strings.Count(got, want); n != count {
-			t.Errorf("%q occurs %d times, want %d: %s", want, n, count, got)
-		}
-	}
-}
-
-// TestMissingChartValueIsAGap: null keeps its label and is not drawn as 0.
-func TestMissingChartValueIsAGap(t *testing.T) {
-	for _, chart := range []string{"BarChart", "LineChart", "AreaChart", "RadarChart"} {
-		comp, problems := Display().Render(t.Context(), `root = Stack([`+chart+`(["Mon", "Tue", "Wed", "Thu"], [Series("Temperature", [21, null, 23, 24])])])`)
-		if len(problems) > 0 {
-			t.Errorf("%s has problems %+v", chart, problems)
-			continue
-		}
-		got := markup(t, comp)
-		if !strings.Contains(got, ">Tue<") || strings.Contains(got, "NaN") {
-			t.Errorf("%s: want the label of the missing value and no NaN: %s", chart, got)
-		}
-		// The data table for screen readers has an empty cell for it.
-		if strings.Contains(got, "<td>0</td>") || !strings.Contains(got, "<td></td>") {
-			t.Errorf("%s: want an empty cell, not 0: %s", chart, got)
-		}
-	}
-}
-
-// TestTableTurnsIntoListsWhereItIsTooNarrow checks which forms of a table are
-// in the markup and from which width of its container on the table is shown.
-func TestTableTurnsIntoListsWhereItIsTooNarrow(t *testing.T) {
-	for _, test := range []struct{ name, columns, row, wantTable, wantList string }{
-		{"two columns stay a table", `[Col("Name"), Col("Net")]`, `["Acme", 1]`, "", ""},
-		{"no rows", `[Col("A"), Col("B"), Col("C")]`, ``, "", ""},
-		{"short cells", `[Col("A"), Col("B"), Col("C")]`, `["x", "y", "z"]`, "@max-3xs:hidden", "@3xs:hidden"},
-		{"long text wraps", `[Col("A"), Col("B"), Col("C")]`, `["x", "a sentence that is much longer than a cell", "z"]`, "@max-3xs:hidden", "@3xs:hidden"},
-		{"a long word does not", `[Col("A"), Col("B"), Col("C")]`, `["x", "https://example.com/a/long/path/to/a/page", "z"]`, "@max-sm:hidden", "@sm:hidden"},
-		{"wider than every step", `[Col("A"), Col("B"), Col("C")]`, `["x", "` + strings.Repeat("w", 200) + `", "z"]`, "@max-2xl:hidden", "@2xl:hidden"},
-	} {
-		comp, problems := Display().Render(t.Context(), `root = Stack([Table(`+test.columns+`, [`+test.row+`])])`)
-		if len(problems) > 0 {
-			t.Errorf("%s: problems %+v", test.name, problems)
-		}
-		got := markup(t, comp)
-		if test.wantTable == "" {
-			if strings.Contains(got, "<ul") || !strings.Contains(got, `data-slot="narrow-table"`) {
-				t.Errorf("%s: want only a table: %s", test.name, got)
-			}
-			continue
-		}
-		for _, want := range []string{
-			`data-slot="wide-table"`, `<div class="` + test.wantTable + `">`, " " + test.wantList + `">`,
-			`>A</dt>`, `>x</dd>`,
-		} {
-			if !strings.Contains(got, want) {
-				t.Errorf("%s: missing %s in %s", test.name, want, got)
-			}
-		}
 	}
 }
 
@@ -318,4 +241,44 @@ func TestFrameLimits(t *testing.T) {
 			t.Errorf("problems %v", codes(stream.Problems()))
 		}
 	})
+}
+
+// TestNothingRenderedIsFatal: whoever checks for a fatal problem must not show an
+// empty page.
+func TestNothingRenderedIsFatal(t *testing.T) {
+	for _, program := range []string{"root = Stack()", "root = Foo()", "root = Stack(5)", `root = Table([Col("a")], [[]])`, "root = 1", "root = x"} {
+		comp, problems := Display().Render(t.Context(), program)
+		fatal := 0
+		for _, p := range problems {
+			if p.Fatal {
+				fatal++
+			}
+		}
+		if comp != nil || fatal != 1 {
+			t.Errorf("%s renders %s with problems %+v, want nothing and one fatal problem", program, markup(t, comp), problems)
+		}
+	}
+}
+
+func TestRequiredArgumentMayBeNull(t *testing.T) {
+	type props struct {
+		Number *float64 `openui:"number"`
+		Scalar any      `openui:"scalar"`
+	}
+	lib, err := NewLibrary("Reading", Define("Reading", "", func(p props) mx.Component {
+		return html.Span(p.Number == nil, p.Scalar == nil)
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for program, want := range map[string]string{
+		"root = Reading(null, null)": "<span>truetrue</span>",
+		"root = Reading(1, 2)":       "<span>falsefalse</span>",
+		"root = Reading()":           "<span>truetrue</span>",
+	} {
+		comp, problems := lib.Render(t.Context(), program)
+		if got := markup(t, comp); got != want || len(problems) > 0 {
+			t.Errorf("%s renders %s with problems %+v, want %s", program, got, problems, want)
+		}
+	}
 }

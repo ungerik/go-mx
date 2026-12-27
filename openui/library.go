@@ -60,14 +60,17 @@ func NewLibrary(root string, components ...Component) (*Library, error) {
 	specs := oui.NewMap(len(components))
 	for i := range components {
 		c := lib.components[components[i].name]
-		if err := c.resolveProps(renderable, byProps); err != nil {
+		err := c.resolveProps(renderable, byProps)
+		if err != nil {
 			return nil, err
 		}
 		properties := oui.NewMap(len(c.props))
 		required := oui.List{}
 		for _, p := range c.props {
 			properties.Set(p.name, p.typ.schema())
-			if !p.optional {
+			// The language runtime refuses null for a required argument,
+			// whatever its type.
+			if !p.optional && !p.typ.nullable() {
 				required = append(required, oui.String(p.name))
 			}
 		}

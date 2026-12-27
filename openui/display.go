@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"unicode"
 	"unicode/utf8"
 
 	"unger.software/go-mx"
@@ -40,7 +41,7 @@ func DisplayComponents() []Component {
 		Define("Callout", "Highlighted note. The title has to say what it is about, since the variant only sets the color", renderCallout),
 		Define("TagBlock", "Row of short labels", renderTagBlock),
 		Define("Separator", "Horizontal line between sections", renderSeparator),
-		Define("Table", "Data table. Every row has one cell per column", renderTable),
+		Define("Table", "Data table. Every row has one cell per column, null for an empty one", renderTable),
 		DefineData[columnProps]("Col", `Column of a Table. type "number" aligns its cells to the right`),
 		Define("BarChart", "Vertical bars that compare values across categories. Every series has one value per label", renderBarChart),
 		Define("LineChart", "Lines that show a trend over ordered labels such as months. Every series has one value per label", renderLineChart),
@@ -348,9 +349,10 @@ func renderStack(p stackProps) mx.Component {
 	classes := []any{"flex min-w-0", gapClasses[p.Gap.ValidOr(gapM)], alignClasses[p.Align], justifyClasses[p.Justify]}
 	if p.Direction == directionRow {
 		// Cards, charts, tables and nested stacks share the width of a row. A
-		// row wraps on a phone even when the model did not ask for it.
+		// row wraps on a phone, and where its cards and charts do not fit,
+		// even when the model did not ask for it.
 		classes = append(classes,
-			"flex-row max-sm:flex-wrap",
+			"flex-row max-sm:flex-wrap has-[>[data-slot=card]]:flex-wrap has-[>[data-slot=chart]]:flex-wrap",
 			"*:data-[slot=card]:min-w-56 *:data-[slot=card]:flex-1",
 			"*:data-[slot=card]:has-data-[slot=chart]:min-w-72",
 			"*:data-[slot=chart]:min-w-56 *:data-[slot=chart]:flex-1",
@@ -363,7 +365,11 @@ func renderStack(p stackProps) mx.Component {
 			"*:data-[slot=wide-table]:min-w-[min(100%,24rem)]",
 		)
 	} else {
-		classes = append(classes, "flex-col")
+		// A table takes the width it is given and has none of its own, so
+		// what holds one must not shrink to its content.
+		classes = append(classes, "flex-col",
+			"*:has-data-[slot=narrow-table]:w-full *:has-data-[slot=wide-table]:w-full",
+		)
 	}
 	if p.Wrap {
 		classes = append(classes, "flex-wrap")
@@ -750,15 +756,15 @@ func renderTable(p tableProps) mx.Component {
 		if len(row) > len(p.Columns) {
 			return invalid("row %d has %d cells for %d columns", i+1, len(row), len(p.Columns))
 		}
-		// A short row, such as one still arriving, leaves its last cells
-		// empty.
+		// The language drops a name without a value from a row, so there is
+		// no telling which cells of a short row are missing.
+		if len(row) < len(p.Columns) {
+			return invalid("row %d has %d cells for %d columns, write null for an empty cell", i+1, len(row), len(p.Columns))
+		}
 		cells := make(mx.Components, len(p.Columns))
 		fields := make(mx.Components, len(p.Columns))
 		for j, column := range p.Columns {
-			var text string
-			if j < len(row) {
-				text = cellText(row[j])
-			}
+			text := cellText(row[j])
 			columns[j] = append(columns[j], text)
 			cells[j] = shadcn.TableCell(class(j, text), text)
 			// The value is on the right of its label, or below it when it
@@ -775,8 +781,12 @@ func renderTable(p tableProps) mx.Component {
 		shadcn.TableHeader(shadcn.TableRow(head)),
 		shadcn.TableBody(rows),
 	)
-	if len(p.Columns) < minWideTableColumns || len(p.Rows) == 0 {
+	if len(p.Columns) < 2 || len(p.Rows) == 0 {
 		return shadcn.StyleSlot(html.Div(table), "narrow-table", "w-full")
+	}
+	slot := "narrow-table"
+	if len(p.Columns) >= minWideTableColumns {
+		slot = "wide-table"
 	}
 	// Both forms are in the markup and CSS shows one of them, because only
 	// the browser knows the width. The hidden one is hidden from screen
@@ -785,16 +795,18 @@ func renderTable(p tableProps) mx.Component {
 	return shadcn.StyleSlot(html.Div(
 		html.DivClass(width.table, table),
 		html.UL(html.Class("divide-y text-sm "+width.records), records),
-	), "wide-table", "@container w-full")
+	), slot, "@container w-full")
 }
 
 const (
 	// maxUnwrappedCell is the longest text, in characters, that stays on one
 	// line in a cell of a table.
 	maxUnwrappedCell = 16
+	// minWrappedColumn is the width in pixels below which a column of longer
+	// texts is hard to read.
+	minWrappedColumn = 112
 	// minWideTableColumns is the number of columns from which on a table
-	// gets more room in a row and turns its rows into lists where even that
-	// is too narrow. A list of two columns would only repeat their labels.
+	// gets more room in a row, see renderStack.
 	minWideTableColumns = 3
 )
 
@@ -816,28 +828,33 @@ var tableWidths = []tableWidth{
 	{512, "@max-lg:hidden", "@lg:hidden"},
 	{576, "@max-xl:hidden", "@xl:hidden"},
 	{672, "@max-2xl:hidden", "@2xl:hidden"},
+	{768, "@max-3xl:hidden", "@3xl:hidden"},
+	{896, "@max-4xl:hidden", "@4xl:hidden"},
+	{1024, "@max-5xl:hidden", "@5xl:hidden"},
+	{1152, "@max-6xl:hidden", "@6xl:hidden"},
+	{1280, "@max-7xl:hidden", "@7xl:hidden"},
 }
 
 // tableWidthFor returns the smallest of tableWidths that fits a table with
 // the given texts per column, or the largest one if none does.
 func tableWidthFor(columns [][]string) tableWidth {
-	// Averages for the text-sm of a table; the padding is that of a cell.
-	const pixelsPerCharacter, padding = 7, 16
+	const padding = 16 // of a cell
 	pixels := 0
 	for _, texts := range columns {
 		longest := 0
 		for _, text := range texts {
-			if n := utf8.RuneCountInString(text); n <= maxUnwrappedCell {
-				longest = max(longest, n)
+			if utf8.RuneCountInString(text) <= maxUnwrappedCell {
+				longest = max(longest, textWidth(text))
 				continue
 			}
-			// A longer text wraps, but not inside of a word.
-			longest = max(longest, maxUnwrappedCell)
-			for word := range strings.FieldsSeq(text) {
-				longest = max(longest, utf8.RuneCountInString(word))
+			// A longer text wraps, but not inside of a word. In a column
+			// narrower than this it would be hard to read.
+			longest = max(longest, minWrappedColumn)
+			for word := range strings.FieldsFuncSeq(text, func(r rune) bool { return unicode.IsSpace(r) || isWide(r) }) {
+				longest = max(longest, textWidth(word))
 			}
 		}
-		pixels += longest*pixelsPerCharacter + padding
+		pixels += longest + padding
 	}
 	for _, width := range tableWidths {
 		if pixels <= width.pixels {
@@ -845,6 +862,33 @@ func tableWidthFor(columns [][]string) tableWidth {
 		}
 	}
 	return tableWidths[len(tableWidths)-1]
+}
+
+// textWidth estimates the width of text in the text-sm of a table, in pixels, for
+// a usual sans-serif font.
+func textWidth(text string) int {
+	width := 0
+	for _, r := range text {
+		switch {
+		case isWide(r):
+			width += 15
+		case strings.ContainsRune("mwMW@%—", r):
+			width += 12
+		case strings.ContainsRune("fijlrtI .,:;!|'()[]/-", r):
+			width += 5
+		case unicode.IsUpper(r) || unicode.IsDigit(r):
+			width += 9
+		default:
+			width += 8
+		}
+	}
+	return width
+}
+
+// isWide reports whether r is as wide as two other characters and a line may
+// break next to it, as with Chinese and Japanese ones.
+func isWide(r rune) bool {
+	return unicode.In(r, unicode.Han, unicode.Hiragana, unicode.Katakana) || r >= 0x1F300 && r <= 0x1FAFF
 }
 
 func cellText(cell any) string {
