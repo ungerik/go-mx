@@ -876,11 +876,11 @@ benchmark, five use a component that `openui.Display()` lacks — three need
 display components from step 2, and the other two needed the interaction of
 step 4.
 
-**Context:** openui/PLAN.md, step 2. Images and links need an allowlist of URLs,
-because an image address can carry data out of the conversation. Tabs and
-accordions keep their state with the morphing swap of the interaction step
-(`openui.SwapFrames`). `Library.WithURLs` and `Library.checkURL` are the
-allowlist to use for images and links.
+**Context:** openui/PLAN.md, step 2 (complete the display components). Use
+`Library.WithURLs` and `Library.checkURL` for images and links because a URL
+can carry data out of the conversation. Tabs, accordions and carousels still
+need to preserve the user's choices across frames. `openui.SwapFrames`
+protects unsent edits, but an update can close a `<details>` the user opened.
 
 **Effort:** L
 **Priority:** P2
@@ -962,11 +962,13 @@ real model get wrong?".
 **What:** Step 5 of the plan (queries and mutations): tools the application
 registers as Go functions, which a program can call.
 
-**Why:** Without it, a program shows only what the model wrote into it, and
-cannot refresh or change anything.
+**Why:** Buttons can already call registered actions. The program still needs
+a way to query live data and refresh it when an input changes.
 
-**Context:** openui/PLAN.md, step 5. A tool acts with the rights of the user, and
-a mutation asks the user first, because the model wrote the button's label.
+**Context:** openui/PLAN.md, step 5 (live data). A tool acts with the rights of
+the user, and a mutation asks the user first, because the model wrote the
+button's label. Keep query results with the answer so restoring it for each
+event does not repeat the query.
 
 **Effort:** L
 **Priority:** P3
@@ -1122,10 +1124,10 @@ state of an answer kept on the server and one handler for its events.
 **Why:** Filters, forms and follow-up buttons are what makes a generated
 interface more than a formatted answer.
 
-**Context:** openui/PLAN.md, step 4. The browser names only the element that was
-clicked, and the server looks up the action in its own copy of the program. The
-swap must keep the focus and the cursor: idiomorph with htmx 2, built in with
-htmx 4.
+**Context:** openui/PLAN.md, step 4 (interaction). A button that only opens
+an allowed URL is a plain link. For other buttons the browser sends a token
+and the server looks up the action in its own copy of the program. Idiomorph
+updates the interface in place to keep focus and cursor position.
 
 **Effort:** XL
 **Priority:** P3

@@ -21,7 +21,7 @@ type FieldValue interface {
 
 // Field is the value of an input, as a field of the props of a component made
 // with [Define]. What the user entered is kept on the server: in the variable
-// the program binds the input to, as in Input("search", "Search", $query), or
+// the program binds it to, as in Input("search", "Search", "text", null, $query), or
 // else as a field of the form around it.
 //
 // An input that is a single element takes [Field.Attribs], such as a text input
@@ -329,9 +329,9 @@ func (s *fieldState) parse(sent []string) (oui.Value, bool) {
 }
 
 // Rules are the validation rules of an input, as a field of its props: an object
-// the model writes, such as {required: true, minLength: 3}. The server checks
-// them when a button sends the form around the input, not outside of a form, and
-// [Field.Error] and [Control].Error have the message.
+// the model writes, such as {required: true, minLength: 3}. Only a primary
+// button in a Form checks them before sending a message or calling an
+// application action. [Field.Error] and [Control].Error have the message.
 type Rules struct {
 	// Required reports whether the input needs a value.
 	Required bool

@@ -20,7 +20,8 @@ import (
 )
 
 // Interactive returns the library of [Display] with buttons, forms and inputs.
-// Its programs need a [Handler]; without one, buttons and inputs are disabled.
+// Without a [Handler], inputs and buttons are disabled. A button that only
+// opens an allowed URL becomes a plain link once the program is complete.
 //
 // An @OpenUrl of a program opens nothing until [Library.WithURLs] allows URLs.
 var Interactive = sync.OnceValue(func() *Library {

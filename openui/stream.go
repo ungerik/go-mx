@@ -282,8 +282,9 @@ func (s *Stream) endsInStatement() bool {
 // Frames are at least [Stream.FrameInterval] apart. What arrives in between is
 // part of the next frame, sent with the next chunk or at the end.
 //
-// A stream of a [Handler] stores the complete program before it sends the last
-// frame, the first one whose buttons and inputs work.
+// A stream of a [Handler] calls [Handler.SaveProgram] after [Stream.End].
+// If saving fails, SendSSE returns that error without sending the frame
+// that enables the buttons and inputs.
 func (s *Stream) SendSSE(ctx context.Context, response *mx.SSEResponse, event string, chunks iter.Seq2[string, error]) error {
 	interval := s.FrameInterval
 	if interval == 0 {

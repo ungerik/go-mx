@@ -3,26 +3,21 @@
 
 ### Added
 
-- **`openui`: forms, buttons and state.** A program of a language model can now
-  be used, not only looked at: variables, inputs, forms with validation rules,
-  and buttons with `@Set`, `@Reset`, `@ToAssistant` and `@OpenUrl`. Try it with
-  `go run ./openui/cmd/example-openui` and the team lunch.
-  - `openui.Interactive` is the `Display` library with `Button`, `Buttons`,
-    `Form`, `FormControl`, `Input`, `TextArea`, `Select`, `RadioGroup`,
-    `CheckBoxGroup`, `SwitchGroup`, `Slider` and `DatePicker`.
-  - `openui.NewHandler` takes the clicks and inputs of all interfaces at one
-    path. It keeps programs and state in a `Store` of the application
-    (`NewMemoryStore` for development), asks `Authorize` whose answer it is,
-    refuses requests of other sites, and hands messages for the model to
-    `OnMessage`. What a button does never reaches the browser, except for the
-    address of a plain link.
-  - `openui.Script` and `openui.SwapFrames` update the page in place, so that the
-    focus, the cursor and what the user is typing are kept. They need htmx 2 and
-    Idiomorph.
-  - `Define` takes the new field types `Action`, `Field`, `Rules` and `Control`
-    for clickable components and inputs of your own, and `DefineAction` adds
-    actions of the application that a button can run.
-  - `Library.WithURLs` decides which URLs a program may open. Without it, none.
-    A refused one is reported with the new problem code `not-allowed`.
-  - `openui.Labels` translates the few texts the package shows by itself.
+- **Forms and buttons in `openui`.** Users can now fill in a form, change a
+  calculation with a slider and send a follow-up message from an interface
+  written by a language model. Try **Help me plan a team lunch** with
+  `go run ./openui/cmd/example-openui`. Existing `Display()` programs work as before.
+  - Use [`openui.Interactive()`](openui/README.md#forms-buttons-and-state) for
+    both the model prompt and `openui.NewHandler`. The handler checks access,
+    saves each answer in your `Store` and calls `OnMessage` for messages to
+    the model. Use `NewMemoryStore()` for development.
+  - `@Set` and `@Reset` update variables without calling the model.
+    `@ToAssistant` sends a message with the form values. `@OpenUrl` requires
+    approval from `Library.WithURLs`. A refused URL disables the button and
+    produces a `not-allowed` problem.
+  - `openui.Script()` and `openui.SwapFrames` use htmx 2 and Idiomorph to update
+    the interface in place while preserving unsent edits.
+  - Build custom controls with `Action`, `Field`, `Rules` and `Control`. Register
+    application actions with `DefineAction` and translate validation messages
+    and notices with `Labels`.
 - `hx.ScriptIdiomorphFromCDN` loads Idiomorph 0.9.0 with its integrity hash.

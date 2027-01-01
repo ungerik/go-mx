@@ -17,16 +17,21 @@ dependency stays out of programs that do not import it:
 go get unger.software/go-mx unger.software/go-mx/openui
 ```
 
-```go
-import "unger.software/go-mx/openui"
+For a display-only stream, pass the model's chunks to `SendSSE`.
 
-stream := openui.Display().NewStream()
-err := stream.SendSSE(ctx, response, "ui", chunks)
+```go
+func sendAnswer(ctx context.Context, response *mx.SSEResponse, chunks iter.Seq2[string, error]) error {
+    stream := openui.Display().NewStream()
+    return stream.SendSSE(ctx, response, "ui", chunks)
+}
 ```
 
-See a live static snapshot of the built-in example in the
-**[Examples](../examples/)** section, or run `go run ./openui/cmd/example-openui`
-from a checkout of this repository without an API key.
+For buttons and forms, use [an interactive handler](how-to.html#how-to-make-interfaces-interactive)
+to save the program and process clicks.
+
+The **[Examples](../examples/)** section shows static snapshots with inputs
+and buttons disabled. To try the team lunch form, run
+`go run ./openui/cmd/example-openui` from a checkout. No API key is needed.
 
 This documentation follows the [Diátaxis](https://diataxis.fr) framework.
 
@@ -45,7 +50,8 @@ Task-oriented recipes for integrating `openui` into an application.
 - **[How to use `openui`](how-to.html)** — production Tailwind v4 setup,
   streaming over SSE with `hx.SSESwap`, defining custom and data components,
   customizing `Display`, handling model mistakes with `FormatProblems`, storing
-  and re-rendering answers, making interfaces interactive, rendering without SSE,
+  and re-rendering answers, making interfaces interactive, allowing links,
+  registering application actions, translating labels, rendering without SSE,
   and tuning prompts and frame intervals.
 
 ## Reference
@@ -53,10 +59,9 @@ Task-oriented recipes for integrating `openui` into an application.
 The complete API and component reference lives in the package README, kept next
 to the code so it stays accurate:
 
-- **[`openui` package reference](../../openui/README.md)** — every exported
-  type, function, method, and constant; `Define`/`DefineData` prop type rules;
-  the `Display` and `Interactive` components with their signatures; problem
-  codes; and safety limits.
+- **[`openui` package reference](../../openui/README.md)** — exported API,
+  prop rules for `Define`, `DefineData` and `DefineAction`, the `Display` and
+  `Interactive` component signatures, problem codes and safety limits.
 - **[Roadmap (`PLAN.md`)](https://github.com/ungerik/go-mx/blob/main/openui/PLAN.md)** —
   planned steps toward full OpenUI Lang 1.1 support (images/Markdown,
   multi-turn conversations, and live queries/mutations).

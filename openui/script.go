@@ -23,11 +23,11 @@ var scriptJS string
 //	hx.ScriptIdiomorphFromCDN,
 //	openui.Script(),
 //
-// It sends clicks and inputs to the handler, one after the other, and
-// puts the new interface into the page without touching what stays the same, so
-// that the focus, the cursor and what the user is typing are kept. The script is
-// inline: under a Content-Security-Policy it needs the hash of its text or a
-// nonce.
+// It sends one request at a time per interface. Each click keeps the values
+// from the time of the click. When the response arrives, the script updates
+// the page in place and leaves matching inputs with unsent edits alone.
+// Under a Content-Security-Policy the inline script needs the hash of its
+// text or a nonce.
 func Script() *mx.Element { return html.ScriptJS(scriptJS) }
 
 // SwapFrames returns the attributes of the element that shows the frames

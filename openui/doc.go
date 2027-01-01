@@ -28,15 +28,20 @@
 //
 // A [Handler] makes interfaces interactive. It keeps each program and what the
 // user did to it in a [Store], takes the clicks and inputs at one path,
-// and answers with the changed interface, which [Script] puts into the page. The
-// browser only learns which component can be clicked; what a click does is looked
-// up on the server. A click can change a variable, which needs no model, send a
-// message to the model ([HandlerOptions].OnMessage), run an action of the
-// application ([DefineAction]) or open a URL ([Library.WithURLs]).
+// and answers with the changed interface, which [Script] puts into the page.
+// A button that only opens an allowed URL is a plain link. For other buttons
+// the browser sends a token and the server looks up the action. A click can
+// change a variable without calling the model, send a message to the model
+// ([HandlerOptions.OnMessage]), run an application action ([DefineAction])
+// or open a URL ([Library.WithURLs]).
 //
-// A program cannot load data yet: one that declares a Query keeps the defaults it
-// names and gets a problem saying that the tool does not exist. PLAN.md in this
-// directory describes the steps that are left.
+// Use the same library for [Library.SystemPrompt] and [HandlerOptions].Library.
+// [Handler.NewStream] creates a stream whose [Stream.SendSSE] saves the program
+// before sending the final frame. Put [SwapFrames] on a child of the element
+// with the SSE connection. Use [Handler.Render] to restore a saved answer.
+//
+// A Query keeps its defaults and reports that the tool does not exist.
+// PLAN.md in this directory describes the steps that are left.
 //
 // # Model output is untrusted
 //

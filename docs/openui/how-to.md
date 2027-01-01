@@ -16,6 +16,9 @@ component signature, see the [package reference](../../openui/README.md).
 - [How to handle model mistakes and request a correction](#how-to-handle-model-mistakes-and-request-a-correction)
 - [How to store and re-render a finished answer](#how-to-store-and-re-render-a-finished-answer)
 - [How to make interfaces interactive](#how-to-make-interfaces-interactive)
+- [How to allow a link](#how-to-allow-a-link)
+- [How to register an application action](#how-to-register-an-application-action)
+- [How to translate labels and validation messages](#how-to-translate-labels-and-validation-messages)
 - [How to render frames without SSE](#how-to-render-frames-without-sse)
 - [How to tune the system prompt and frame rate](#how-to-tune-the-system-prompt-and-frame-rate)
 
@@ -360,8 +363,9 @@ renders, `problems` contains `unknown-component` with `Fatal: false`, and
 
 ## How to store and re-render a finished answer
 
-Save the compact OpenUI Lang source rather than rendered HTML, then re-render
-it on demand.
+For a display-only answer, save the OpenUI Lang source and render it on demand.
+For an interactive answer, use the [handler and store](#how-to-make-interfaces-interactive)
+so you also restore what the user entered.
 
 ### Steps
 
@@ -405,8 +409,9 @@ kept on your server.
 1. Create one handler at startup, from the `Interactive` library:
 
    ```go
+   library := openui.Interactive()
    handler, err := openui.NewHandler(openui.HandlerOptions{
-       Library:   openui.Interactive(),
+       Library:   library,
        Store:     openui.NewMemoryStore(), // development only
        Path:      "/openui",
        Authorize: mayUseAnswer, // func(*http.Request, string) (bool, error)
@@ -421,16 +426,22 @@ kept on your server.
    `mayUseAnswer` has to look up whom the answer belongs to: anybody can send any
    id.
 
-2. Use `openui.Interactive().SystemPrompt(…)` for the model, and the handler's
-   stream for the answer:
+2. Generate the prompt from the same library you passed to the handler.
+   In the SSE handler, use a fresh answer ID for each new program.
 
    ```go
+   system := library.SystemPrompt(openui.PromptOptions{})
+   chunks := askModel(r.Context(), system, r.FormValue("question"))
    stream := handler.NewStream(answerID)
-   err = stream.SendSSE(r.Context(), resp, "ui", chunks)
+   if err := stream.SendSSE(r.Context(), resp, "ui", chunks); err != nil {
+       _ = resp.SendError(r.Context(), err)
+   }
+   _ = resp.Send(r.Context(), "done", nil)
    ```
 
-3. Load Idiomorph and the script of the package after htmx, and receive the frames
-   with `openui.SwapFrames`:
+3. Load Idiomorph and the package script once in the page head. If your
+   Content Security Policy restricts inline scripts, allow `openui.Script()`
+   with a nonce or a hash of its text.
 
    ```go
    HeadCustom: mx.Components{
@@ -441,9 +452,23 @@ kept on your server.
    },
    ```
 
+   Both `hx.Ext("sse")` and `openui.SwapFrames` set `hx-ext`. Put
+   `SwapFrames` on its own element inside the one with the connection.
+
    ```go
-   html.Div(openui.SwapFrames("ui")), // instead of html.Div(hx.SSESwap("ui"))
+   html.Div(
+       hx.Ext("sse"), hx.SSEConnect("/answer?question="+url.QueryEscape(question)),
+       hx.SSEClose("done"),
+       html.Div(openui.SwapFrames("ui")),
+       html.Div(html.Role("alert"), hx.SSESwap(mx.SSEEventError)),
+   )
    ```
+
+   An OpenUI `Form` renders as a group. If the interface sits inside a page
+   `<form>`, only that form's hidden inputs, such as a CSRF token, accompany
+   the interface values. Enter in a text input never submits the surrounding
+   form. It activates the first enabled primary send button of the OpenUI
+   form, if there is one.
 
 4. Continue the conversation in `OnMessage`. What it returns is put elsewhere on the
    page by htmx:
@@ -461,35 +486,157 @@ kept on your server.
    }
    ```
 
-5. Implement `openui.Store` on your database. `SaveAnswer` is one statement:
+5. In production, replace `NewMemoryStore()` with a concurrency-safe
+   `openui.Store`. Use a unique `id`, a text `program`, a nullable JSON
+   `state` and a 64-bit integer `version`. Preserve the state as supplied.
+   Read SQL `NULL` as a nil `Answer.State`.
+
+   `LoadAnswer` must return an error wrapping `openui.ErrAnswerNotFound`
+   for a missing ID. When `replaces` is nonzero, `SaveAnswer` must check
+   and replace that version in one operation.
 
    ```sql
    UPDATE answer SET program = $2, state = $3, version = $4
    WHERE id = $1 AND version = $5 -- replaces
    ```
 
-   When it changes no row, return `openui.ErrAnswerChanged`. For a `replaces` of 0,
-   insert the answer or overwrite the old one.
+   If no row changes, return an error wrapping `openui.ErrAnswerChanged`.
+   The handler reloads the answer and retries the event. When `replaces`
+   is zero, insert or overwrite the answer, including its state.
 
 6. To show a conversation again, render each answer with
    `handler.Render(ctx, answerID)`, after checking that the user may see it.
 
 ### Verification
 
-Run `go run ./openui/cmd/example-openui`, choose the team lunch and move a slider:
-the total changes. Send the empty form: the first required input gets the focus.
+Run `go run ./openui/cmd/example-openui` and choose **Help me plan a team lunch**.
+Change the guest count from 8 to 10 at €25 each. The total goes from €200 to
+€250. Click **Send request** with the form empty. The first required input
+gets focus. Fill in the required fields and send again to see the message and
+form values below the interface.
 
 ### Troubleshooting
 
 - **Buttons stay disabled after the answer is complete:** the stream came from
   `library.NewStream()` or the page from `library.Render`, which have no handler.
-- **A click does nothing, and the console names `mx-openui` or `Idiomorph`:** a
-  script is missing, or `openui.Script()` comes before htmx.
+- **A click silently does nothing.** Check that `openui.Script()` loaded and
+  was allowed to run. If it loads before htmx it registers the extension on
+  `DOMContentLoaded`. A console error mentioning `morph` points to missing
+  Idiomorph.
+- **The request succeeded but the interface reports failure.** Check for a
+  redirect to a login page. The script expects an interface in the response,
+  even on HTTP 200. It keeps unsent edits and discards queued clicks.
+- **A click worked only in part.** State is saved before callbacks run.
+  If a later step or rendering the callback's result fails, check what
+  already happened before retrying. The notice includes `Labels.Partly`
+  alongside any user message from the error.
 - **A button that opens a page is disabled:** no URL is allowed until you pass a
   function to `Library.WithURLs`. `Stream.Problems` has a `not-allowed` problem.
 - **403 for every click:** the request counts as coming from another site, for
   instance because a proxy changes the `Host` header. Add your origin with
   `http.CrossOriginProtection.AddTrustedOrigin` in `HandlerOptions.CrossOrigin`.
+
+---
+
+## How to allow a link
+
+By default, `@OpenUrl` disables the button and reports `not-allowed`.
+Use the copy returned by `WithURLs` as the library in the
+[handler setup](#how-to-make-interfaces-interactive). With `context` and
+`net/url` imported, this example accepts one exact path.
+
+```go
+library := openui.Interactive().WithURLs(func(_ context.Context, u *url.URL) bool {
+    return u.String() == "/help"
+})
+```
+
+Tell the model which destinations it can use in `PromptOptions.Rules`.
+The callback sees only HTTP or HTTPS URLs with a host, or local paths starting
+with a single slash. Check the whole destination, including query parameters,
+because a URL can carry conversation data.
+
+`Button("Help", @OpenUrl("/help"))` renders as a plain link once the answer
+is complete. If the button also changes state or sends a message, the browser
+opens the URL after the server replies. A popup blocker can prevent that.
+
+---
+
+## How to register an application action
+
+Use `DefineAction` to let a button call Go code. The example below adds a note
+to a page element with `id="notes"` using an out-of-band htmx swap. Use the
+same `mayUseAnswer` and `onMessage` callbacks as in the
+[handler setup](#how-to-make-interfaces-interactive).
+
+```go
+type noteParams struct {
+    Text string `openui:"text"`
+}
+
+addNote := openui.DefineAction("AddNote", "Show a note below the conversation",
+    func(r *http.Request, event openui.Event, p noteParams) (mx.Component, error) {
+        if p.Text == "" {
+            return nil, mx.FormMessage("Enter a note.")
+        }
+        return html.Div(hx.SwapOOB(hx.SwapBeforeEnd, "#notes"), html.P(p.Text)), nil
+    })
+components := append(openui.InteractiveComponents(), addNote)
+library, err := openui.NewLibrary("Stack", components...)
+if err != nil {
+    log.Fatal(err)
+}
+handler, err := openui.NewHandler(openui.HandlerOptions{
+    Library: library, Store: openui.NewMemoryStore(), Path: "/openui",
+    Authorize: mayUseAnswer, OnMessage: onMessage,
+})
+if err != nil {
+    log.Fatal(err)
+}
+http.Handle("POST /openui", handler)
+```
+
+Check that `library.SystemPrompt(openui.PromptOptions{})` includes
+`@AddNote(text: string)`. Try `root = Button("Note", @AddNote("Bring a pen"))`.
+The note appears without another model request. The callback can also return
+`nil, nil` when it has no markup to add.
+
+The model supplies both the button label and the arguments. Before changing
+application data, check the arguments and the user's permission for that
+operation. `Authorize` only checks access to the answer.
+
+---
+
+## How to translate labels and validation messages
+
+Apply the labels to the request context for the stream, the event handler and
+any page that restores an answer. For example, wrap the mux serving those routes
+in this middleware.
+
+```go
+func germanLabels(next http.Handler) http.Handler {
+    labels := openui.Labels{
+        Choose: "Bitte wählen…",
+        Failed: "Bitte versuchen Sie es erneut.",
+        Partly: "Bitte prüfen Sie vor einem neuen Versuch, was bereits passiert ist.",
+        Changed: "Die Auswahl hat sich geändert. Bitte prüfen Sie sie erneut.",
+        Validation: func(message string) string {
+            if message == "This field is required" {
+                return "Dies ist ein Pflichtfeld."
+            }
+            return message
+        },
+    }
+    return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+        ctx := openui.ContextWithLabels(r.Context(), labels)
+        next.ServeHTTP(w, r.WithContext(ctx))
+    })
+}
+```
+
+For one language across all requests, set `openui.DefaultLabels` at startup.
+`openui.LabelsFromContext` fills in omitted labels. Ask the model separately
+to write its own text in the user's language.
 
 ---
 
@@ -519,6 +666,16 @@ transports.
    }
    problems := stream.Problems()
    ```
+
+For an interactive answer, start with `handler.NewStream(answerID)`. After
+`stream.End()`, save the program before sending the final frame. If saving
+fails, return the error so the page never enables controls for a missing answer.
+
+```go
+if err := handler.SaveProgram(ctx, answerID, stream.Text()); err != nil {
+    return err
+}
+```
 
 ### Verification
 

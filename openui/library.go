@@ -24,8 +24,8 @@ type Library struct {
 
 // NewLibrary returns a library of components in the order the system prompt
 // lists them. root names the default root component shown in the system
-// prompt, usually a container (any component of the library can be root at
-// render time).
+// prompt, usually a container. Any component made with [Define] can be the
+// root. Data components and actions have no markup of their own.
 //
 // It returns an error for a component the language cannot call or whose props
 // struct does not follow the rules of [Define].

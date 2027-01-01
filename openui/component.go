@@ -67,12 +67,13 @@ type Component struct {
 //
 //   - [Action]: what a click does, for a button;
 //   - [Field]: the value of an input, named value and optional. The component
-//     also needs a string field named name;
+//     also needs a required string field tagged openui:"name";
 //   - [Rules]: the validation rules of an input, named rules and optional;
 //   - [Control]: an input together with what its label needs to know.
 //
 // A component named Form with a string field named name groups the inputs inside
-// of it: a button in it that sends something checks their rules first.
+// of it. A primary button in the form checks their rules before sending a
+// message or calling an application action. Rules only run inside a form.
 //
 // The description is part of the system prompt, so it should tell the model
 // what the names and types do not: when to use the component, and the units or
@@ -80,9 +81,9 @@ type Component struct {
 //
 // To refuse props that have valid types but make no sense together, render
 // returns an [mx.NewErrElement] with an [mx.FormMessage], whose text becomes
-// the message of the [Problem]. Any other error, and a panic, is
+// the message of the [Problem]. An error without an [mx.UserMessage] is
 // reported through [mx.ReportError] and described to the model only in general
-// terms; while the program is streaming, only the first such error of each
+// terms. While the program is streaming, only the first such error of each
 // component is reported. A component that fails is left out; the rest renders.
 func Define[P any](name, description string, render func(props P) mx.Component) Component {
 	return Component{
@@ -96,7 +97,7 @@ func Define[P any](name, description string, render func(props P) mx.Component) 
 // DefineData returns a component that only carries data for another one, such
 // as a column of a table: it has no markup of its own and is used through a
 // field of its props type P in the props of another component. See [Define]
-// for P and the description.
+// for P and the description. P cannot have [Field], [Rules] or [Control] fields.
 func DefineData[P any](name, description string) Component {
 	return Component{name: name, description: description, propsType: reflect.TypeFor[P]()}
 }
@@ -104,7 +105,8 @@ func DefineData[P any](name, description string) Component {
 // DefineAction returns an action of the application that a program can call in a
 // button as @name(…), such as @AddToCart("sku-1", 2), next to the built-in
 // @Set, @Reset, @ToAssistant and @OpenUrl. The fields of the struct P are its
-// arguments, as in [Define]; they hold plain data, no components.
+// arguments, as in [Define]. They hold only scalars or slices of scalars.
+// Pass the result to [NewLibrary] alongside the components the program uses.
 //
 // run does the work when the user clicks, with the request of the click and so
 // with its context. The component it returns, which may be nil, is added to the

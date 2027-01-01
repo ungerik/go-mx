@@ -290,8 +290,10 @@ You built a server-rendered, streaming OpenUI application in pure Go:
 
 ### Next steps
 
-- Run the full repository example (`go run ./openui/cmd/example-openui`) to see
-  several sample answers side by side with their live OpenUI Lang source.
+- Run `go run ./openui/cmd/example-openui` and choose **Help me plan a team
+  lunch**. Move a slider to update the total, then try the form. See
+  [How to make interfaces interactive](how-to.html#how-to-make-interfaces-interactive)
+  to add buttons and inputs to your own server.
 - Follow the **[how-to guides](how-to.html)** to set up Tailwind v4 for
   production, connect a real LLM SDK, or store and re-render answers.
 - Browse the **[package reference](../../openui/README.md)** for all 17

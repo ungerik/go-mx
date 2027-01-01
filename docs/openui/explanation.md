@@ -64,8 +64,13 @@ HTML frames to the browser over Server-Sent Events:
     - keeps lastGood markup per component key while streaming
         |
         v  mx.Raw(markup)  (whole interface, escaped by CheckedWriter)
-  mx.SSEResponse ("ui" event) ---> Browser (hx.SSESwap replaces container)
+  mx.SSEResponse ("ui" event) ---> Browser
+                                     |-- hx.SSESwap for display
+                                     +-- openui.SwapFrames for interaction
 ```
+
+For an interactive answer, `SendSSE` calls `Handler.SaveProgram` before
+rendering the final frame. If the save fails, the controls stay disabled.
 
 ### One Go struct drives both the prompt and the validator
 
@@ -109,12 +114,11 @@ gives you two properties:
   `lastGood` cache is cleared: a component that is still broken at the end is
   omitted rather than left showing stale data, and becomes a `Problem`.
 
-Errors returned by a component follow go-mx's error policy: an `mx.FormMessage`
-is safe to show to the model in `Problem.Message` (for example,
-`"series \"Visits\" has 3 values for 5 labels"`). Any other error or recovered
-panic is sent to `mx.ReportError` (at most once per component name while
-streaming) and replaced with `"the component could not be rendered"` so
-internal details never leak back to the model or the user.
+For a component error, `mx.UserMessage` supplies the text for `Problem.Message`.
+For example, an `mx.FormMessage` can tell the model
+`"series \"Visits\" has 3 values for 5 labels"`. If there is no user message,
+the model gets `"the component could not be rendered"`. The hidden error goes
+to `mx.ReportError` at most once per component name while streaming.
 
 ### Security boundaries and amplification budgets
 
@@ -123,7 +127,7 @@ internal details never leak back to the model or the user.
 - **No URL loading.** No built-in component accepts a URL for an image or
   stylesheet, and an `@OpenUrl` needs the consent of `Library.WithURLs`. A
   prompt-injected model cannot exfiltrate conversation state via a request.
-- **Queries and mutations never run.** Queries and mutations in a program never run. On `End()`,
+- **Queries and mutations never run.** On `End()`,
   every `Query` receives `tool-not-found`, keeping its fallback defaults so the
   rest of the UI still renders.
 - **Hard size budgets.** Input is cut off at 1 MiB (on a UTF-8 rune boundary).
@@ -139,17 +143,17 @@ internal details never leak back to the model or the user.
 
 ### State and actions stay on the server
 
-A program can have variables, inputs and buttons. The program and what the user did
-to it are kept in a store of the application, and the browser gets only a token for
-each button. A click sends the token; the server renders the stored program again,
-finds the button, runs its action and answers with the new interface. That has three
-effects:
+A program can have variables, inputs and buttons. The application stores the
+program and its state. A button that only opens an allowed URL is a plain link.
+For other buttons the browser sends a token and any changes to the inputs.
+The server checks access, renders the stored program again, finds the button
+and applies the click. It saves changed state before handing messages and
+actions to the application. This has three consequences.
 
 - **The page cannot be used to forge an action.** A changed request can only name a
   button that the program has at this moment.
-- **A page can be closed and opened again** on another device, with every input as
-  the user left it.
-- **Every click costs a request.** The alternative, a signed state in the page,
+- **A page can be opened again** on another device with the last saved values.
+- **Each server action costs a request.** The alternative, a signed state in the page,
   needs no store, but shows the state to the user, grows with it, and lets an old
   state be sent again.
 
@@ -158,9 +162,11 @@ the user's own typing. The server takes the button that does exactly what the
 clicked one did, or else the only one with the same label at the same place. If
 there is none, nothing happens and the user is told.
 
-The new interface is morphed into the page with Idiomorph rather than replacing it.
-An input whose text has not been sent yet is left alone, so nobody loses a character
-to a response that was on its way.
+The script sends one request at a time for each interface. Each click keeps
+the field values from that moment. If the user types again while a response is
+on its way, the script tells Idiomorph to leave the matching input alone.
+Other browser state, such as an open `<details>`, can revert to the server's
+markup.
 
 ### Server-side responsive tables without JavaScript
 
@@ -180,9 +186,8 @@ JavaScript required, and screen readers never see the hidden form.
 
 Choosing server-rendered full frames gives up several things:
 
-- **Nothing can be used before the answer is complete.** A button may still change
-  while the model writes it, so buttons and inputs are disabled until the program
-  is complete and stored.
+- **Controls wait for the full answer.** A button may still change while the
+  model writes it. The handler enables controls only after saving the program.
 - **Repeated work per frame.** Re-rendering the full tree on the server every
   100 ms costs more server CPU than patching a virtual DOM in the browser.
   `Stream.FrameInterval` (default 100 ms) and the per-frame budgets keep this
@@ -191,10 +196,10 @@ Choosing server-rendered full frames gives up several things:
   names follow OpenUI's React library, but some arguments differ to fit Go
   types and `shadcn` components cleanly. Programs generated for the React
   prompt are not guaranteed to validate against `openui.Display()`.
-- **No Markdown or images in `Display` yet.** Plain text (`TextContent`)
-  intentionally refuses Markdown so it stays dependency-free and XSS-safe;
-  images require an application-supplied URL allowlist (planned in Step 2 of
-  `PLAN.md`).
+- **No Markdown or images in `Display` yet.** `TextContent` treats Markdown as
+  plain text to avoid another dependency and keep markup escaped.
+  Planned image components will need the URL checks that
+  `Library.WithURLs` already supplies for `@OpenUrl`.
 
 ## Alternatives considered
 

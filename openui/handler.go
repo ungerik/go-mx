@@ -56,9 +56,9 @@ type HandlerOptions struct {
 	//
 	// The state of the answer is stored already. When OnMessage returns an
 	// error, the user gets its [mx.UserMessage] or else [Labels].Failed, and can
-	// click again. When the click had another effect, such as an @Set, or the
-	// component fails to render, the user gets [Labels].Partly, so that they do
-	// not repeat that unknowingly.
+	// click again. If the click already had an effect, such as an @Set, or the
+	// returned component fails to render, [Labels].Partly warns that another
+	// click may repeat the effect. Any user message appears before the warning.
 	OnMessage func(r *http.Request, message Message) (mx.Component, error)
 	// CrossOrigin tells which requests come from another site, and are refused.
 	// Nil allows only those of the same origin.
@@ -108,8 +108,9 @@ func (m Message) ForModel() string {
 //
 //	http.Handle("POST /openui", handler)
 //
-// The browser sends only which component was clicked and what was entered. What
-// a click does is looked up in the stored program.
+// A button that only opens an allowed URL is a plain link. For other buttons
+// the browser sends a token and any changed inputs. The handler looks up the
+// action in the stored program.
 type Handler struct {
 	opts        HandlerOptions
 	crossOrigin *http.CrossOriginProtection

@@ -21,8 +21,9 @@ the **[design explanation](../docs/openui/explanation.md)**. This README is
 the package reference.
 
 > [!NOTE]
-> A program cannot load or change data of your application by itself yet; that is
-> planned in [`PLAN.md`](PLAN.md). The display components were tested on 120
+> Live queries and mutations are planned in [`PLAN.md`](PLAN.md). Today a
+> button can call an action you register with `DefineAction`.
+> The display components were tested on 120
 > answers from four hosted models. Forms and buttons were tested with programs
 > written by hand, not with models yet, and small and local models and long
 > conversations not at all.
@@ -41,8 +42,9 @@ See it work from a checkout of this repository, without a model or an API key:
 go run ./openui/cmd/example-openui
 ```
 
-Then open `http://localhost:8080`. Pass `-prompt` to print the generated system
-prompt and exit.
+Then open `http://localhost:8080` and choose **Help me plan a team lunch** to try
+the sliders and form. Pass `-prompt` to print the `Interactive` system prompt
+with a sample answer and exit.
 
 ## Quick start
 
@@ -107,8 +109,9 @@ test -n "$OPENUI_DIR" && printf '@source "%s";\n' "${OPENUI_DIR//\\//}" > openui
 
 ## Forms, buttons and state
 
-`openui.Interactive()` is the display library with buttons, forms and inputs. Its
-programs need a `Handler`, which keeps the state on your server:
+`openui.Interactive()` adds buttons, forms and inputs to the display library.
+Create one `Handler` to keep the state of all answers on your server.
+Supply your own `store`, permission check and function to start the next turn.
 
 ```go
 library := openui.Interactive()
@@ -126,51 +129,101 @@ handler, err := openui.NewHandler(openui.HandlerOptions{
 		return nextTurn(r, m.Text, m.ForModel())
 	},
 })
+if err != nil {
+	log.Fatal(err)
+}
 http.Handle("POST /openui", handler)
 ```
 
-In the quick start above, three things change. The stream comes from
-`handler.NewStream(answerID)`, where the id is yours and names the answer in the
-store. The page loads two more scripts:
+Make four changes to the quick start above.
+
+1. Use the handler's `library` for `library.SystemPrompt`. The prompt from
+   `openui.Display()` leaves out the inputs, buttons and bindings.
+2. Use `handler.NewStream(answerID)` with a unique ID for each answer.
+3. Add Idiomorph and `openui.Script()` to the page head.
+4. Put `openui.SwapFrames("ui")` on a child of the element with the SSE
+   connection. Each needs its own `hx-ext` attribute.
 
 ```go
-hx.ScriptFromCDN, hx.ScriptSSEFromCDN, hx.ScriptIdiomorphFromCDN, openui.Script(),
+scripts := mx.Components{
+	hx.ScriptFromCDN, hx.ScriptSSEFromCDN, hx.ScriptIdiomorphFromCDN, openui.Script(),
+}
+frames := html.Div(
+	hx.Ext("sse"), hx.SSEConnect("/answer?question=…"), hx.SSEClose("done"),
+	html.Div(openui.SwapFrames("ui")),
+	html.Div(html.Role("alert"), hx.SSESwap(mx.SSEEventError)),
+)
 ```
 
-And the element for the frames is `html.Div(openui.SwapFrames("ui"))`. To show a
-stored answer again, the way the user left it, call
-`handler.Render(ctx, answerID)`.
+Use `scripts` in `html.Document.HeadCustom` and `frames` in the body. To restore
+an answer, check that the user may see it, then call `handler.Render(ctx, answerID)`.
 
-What happens then:
-
-- Buttons and inputs are disabled until the answer is complete and stored.
+- The handler enables controls after saving the complete answer. A button
+  whose only action opens an allowed URL becomes a plain link when the
+  answer is complete, even without a handler.
 - `@Set` and `@Reset` change variables of the interface, without asking the model.
-  `@ToAssistant`, and a button without an action, call `OnMessage`.
-- In a `Form`, a primary button checks the rules of the inputs first. Errors appear
-  at the inputs, and the first wrong one gets the focus.
+  `@ToAssistant` calls `OnMessage`. A button without an action sends its label.
+- Rules run only inside a `Form`. A primary button checks them before sending
+  a message or calling an application action. A button that only changes state
+  or opens a URL skips validation, as do secondary and tertiary buttons.
+  Errors appear at the inputs and the first invalid input gets focus.
 - An input bound to a variable, such as `Input("q", "Search", "text", null, $q)`,
-  updates the rest of the interface while the user types. Its value is not among
-  the values of its form; the program puts it into the message.
-- What the user is typing, the focus and the cursor survive every update.
+  updates the interface as the user types. Its form sends the value it showed
+  at the time of the click, even if the action resets the variable.
+- If an input cannot show the program's value, the form uses what it shows
+  for validation and submission. An unknown choice, an invalid date or number,
+  and a cleared number count as empty. A slider uses the nearest available step.
+  One known exception affects validation. For a shared variable or a bound
+  `CheckBoxGroup`, `required` can pass with no visible choice. The form still
+  sends what each input shows.
+- The script sends one request at a time per interface. A queued click keeps
+  the values from that click. A double click sends a message once but can
+  increment a counter twice. Updates leave inputs with unsent edits alone.
+
+### Handler, storage and messages
 
 | Symbol | Behavior |
 |--------|----------|
-| `Interactive`, `InteractiveComponents` | The library and its components, like `Display` and `DisplayComponents`. |
-| `NewHandler(HandlerOptions)` | An `http.Handler` for all interfaces. Everything but `CrossOrigin` is required. |
-| `(*Handler).NewStream(answerID)` | A `Stream` whose `SendSSE` stores the program before the last frame. |
-| `(*Handler).SaveProgram(ctx, answerID, program)` | Stores a program yourself, when you do not use `SendSSE`. Call it before sending the last frame. |
-| `(*Handler).Render(ctx, answerID)` | The stored answer with its state. Check first that the user may see it. |
-| `Store`, `Answer` | Two methods to implement. `SaveAnswer` replaces one exact `Version`, so that two events at once do not overwrite each other. |
-| `Message`, `Event` | What a click sends. `Message.ForModel` writes the user's turn for the model, with the form values. |
-| `DefineAction` | An action of yours that a button can run, `@AddToCart("sku-1", 2)`. |
-| `(*Library).WithURLs(allow)` | A copy of the library whose programs may open the URLs `allow` accepts. Without it, none. |
-| `Labels`, `ContextWithLabels` | Translations of the texts the package shows itself, and of the validation messages. |
-| `Script`, `SwapFrames` | The script, and the attributes of the element that receives the frames. |
+| `Interactive() *Library`, `InteractiveComponents() []Component` | The display library plus 12 renderable components and four data components, or a fresh slice of all 33 components. |
+| `NewHandler(opts HandlerOptions) (*Handler, error)` | Requires `Library`, `Store`, `Path` beginning with a slash, `Authorize` and `OnMessage`. Optional `CrossOrigin` configures Go's `http.CrossOriginProtection`. |
+| `(*Handler).ServeHTTP(w, r)` | Accepts POST requests. Checks the origin and calls `Authorize` before loading the answer. A denied or missing answer returns 404. |
+| `(*Handler).NewStream(answerID string) *Stream` | `SendSSE` stores the program before the last frame. |
+| `(*Handler).SaveProgram(ctx, answerID, program) error` | Replaces the program and clears any previous state for this ID. Without `SendSSE`, call it before sending the last frame. |
+| `(*Handler).Render(ctx, answerID) (mx.Component, []Problem, error)` | Returns the restored interface (nil if nothing renders), program problems and any error loading or restoring the answer. The caller checks access. |
+| `Store.LoadAnswer(ctx context.Context, answerID string) (Answer, error)` | Return an error wrapping `ErrAnswerNotFound` for an unknown ID. Both store methods must be safe for concurrent use. |
+| `Store.SaveAnswer(ctx context.Context, answerID string, answer Answer, replaces int64) error` | If `replaces` is zero, insert or overwrite. Otherwise replace only that version atomically. If absent or changed, return an error wrapping `ErrAnswerChanged`. |
+| `Answer` | `Program string` holds the source, `State json.RawMessage` is opaque and may be nil, and `Version int64` is nonzero and changes with each update. |
+| `NewMemoryStore() Store` | Keeps every answer in memory without a limit for the life of the process. For development and tests. |
+| `Event` | `AnswerID string`, `Form string` (empty outside a form) and `FormState json.RawMessage`. Inside a form the JSON contains only that form, including bound inputs, e.g. `{"order":{"drink":{"value":"tea","componentType":"input"}}}`. Outside a form it includes the answer's variables and fields. |
+| `Message` | Embeds `Event`. `Text string` is the message or button label to display. `Context json.RawMessage` is optional extra data for the model. |
+| `Message.ForModel() string` | Formats the user's turn with the text, form values and optional context. |
+| `(*Library).WithURLs(allow func(context.Context, *url.URL) bool) *Library` | Returns a copy that allows `@OpenUrl` for URLs the callback accepts. The default allows none. |
+| `Script() *mx.Element`, `SwapFrames(event string) []mx.Attrib` | The inline script for htmx 2 and Idiomorph, and the attributes of the child receiving the named SSE event. |
+
+The handler saves changed state before calling `OnMessage` or an application
+action. It retries version conflicts up to five attempts in total. An unresolved
+conflict (409) or state over 1 MiB (413) also goes to `mx.ReportError`.
+
+### Labels
+
+`ContextWithLabels(ctx, labels)` sets request-specific text.
+`LabelsFromContext(ctx)` fills missing fields from `DefaultLabels`, then uses
+English. Set `DefaultLabels` at startup, before rendering.
+
+| Field of `Labels` | When it is used |
+|-------------------|-----------------|
+| `Changed string` | The handler can no longer identify the clicked button. |
+| `Failed string` | A request failed or the action failed without a message for the user. |
+| `Partly string` | A click changed state, sent a message, ran an action or requested a URL before a later step failed, or the component returned by the application failed to render. Any user message from the error appears first. Repeating the click can repeat the effect. |
+| `Choose string` | First option of a `Select` without a placeholder. |
+| `Validation func(message string) string` | Translates validation messages. Nil after fallback leaves them unchanged. |
+
+### Interactive components
 
 | Component | Signature |
 |-----------|-----------|
-| `Button` | `Button(label, action?, variant?, type?, size?)`. `variant`: `"primary"` (default) \| `"secondary"` \| `"tertiary"`. `type`: `"normal"` \| `"destructive"`. |
-| `Buttons` | `Buttons(buttons, direction?)` |
+| `Button` | `Button(label, action?, variant?, type?, size?)`. `variant` is `"primary"` (default), `"secondary"` or `"tertiary"`. `type` is `"normal"` or `"destructive"`. `size` is `"extra-small"`, `"small"`, `"medium"` (default) or `"large"`. |
+| `Buttons` | `Buttons(buttons, direction?)` with `"row"` (default) or `"column"`. |
 | `Form` | `Form(name, buttons, fields?)` |
 | `FormControl` | `FormControl(label, input, hint?)` |
 | `Input` | `Input(name, placeholder?, type?, rules?, value?)`. `type`: `"text"` \| `"email"` \| `"number"` \| `"url"`. There is no password, on purpose. |
@@ -193,7 +246,7 @@ The rules are `required`, `email`, `url`, `numeric`, `min`, `max`, `minLength`,
 |--------|------------------|----------|
 | `Display` | `var Display func() *Library` | Returns the built-in display library (initialized once via `sync.OnceValue`). Root is `"Stack"`. Safe for concurrent use. |
 | `DisplayComponents` | `func DisplayComponents() []Component` | Returns a fresh slice of the 17 components in `Display`, to add to, filter, or replace before calling `NewLibrary`. |
-| `NewLibrary` | `func NewLibrary(root string, components ...Component) (*Library, error)` | Builds an immutable, concurrency-safe `*Library` in the order components are passed (which sets their order in the system prompt). `root` must name a renderable component in `components` (not a `DefineData` component). Any component can still be `root` at render time. |
+| `NewLibrary` | `func NewLibrary(root string, components ...Component) (*Library, error)` | Builds an immutable, concurrency-safe library in prompt order. The suggested root must be a component made with `Define`. A program can use any renderable component as its root. Data components and actions have no markup of their own. |
 | `PromptOptions` | `type PromptOptions struct { Preamble string; Examples []string; Rules []string }` | Customizes `Library.SystemPrompt`. `Preamble` replaces the opening paragraph (a replacement must still instruct the model to answer with a program only). `Examples` are complete sample programs. `Rules` are additional single-sentence rules appended after the built-in missing-component rule. |
 | `(*Library).SystemPrompt` | `func (l *Library) SystemPrompt(opts PromptOptions) string` | Returns the deterministic system prompt (language rules, component signatures and descriptions, the missing-component rule, and `opts`). Identical inputs always produce identical text for provider prompt caching. |
 | `(*Library).Render` | `func (l *Library) Render(ctx context.Context, program string) (mx.Component, []Problem)` | Renders a complete program (such as a stored answer) and returns its problems. Returns `nil` when nothing can render, with one problem having `Fatal: true`. |
@@ -203,12 +256,13 @@ The rules are `required`, `email`, `url`, `numeric`, `min`, `max`, `minLength`,
 
 | Symbol | Signature / type | Behavior |
 |--------|------------------|----------|
-| `Component` | `type Component struct` | Value representing a component a program can call. Created with `Define` or `DefineData` and passed to `NewLibrary`. |
+| `Component` | `type Component struct` | A component a program can call. Pass the result of `Define`, `DefineData` or `DefineAction` to `NewLibrary`. |
 | `(Component).Name` | `func (c Component) Name() string` | Returns the name programs call the component by. |
 | `Define` | `func Define[P any](name, description string, render func(props P) mx.Component) Component` | Defines a renderable component whose positional arguments are the tagged exported fields of struct `P`, in declaration order. |
 | `DefineData` | `func DefineData[P any](name, description string) Component` | Defines a data-only component (no markup of its own) used as a typed field in another component's props struct (e.g. `Col`, `Series`, `Slice`). Calling it as a renderable child produces a `render-error`. |
+| `DefineAction` | `func DefineAction[P any](name, description string, run func(r *http.Request, event Event, params P) (mx.Component, error)) Component` | Defines an application action such as `@AddToCart("sku-1", 2)`. Like `OnMessage`, the callback can return nil or markup with `hx-swap-oob`. |
 
-#### `Define` / `DefineData` validation rules
+#### Component validation rules
 
 `NewLibrary` rejects a component with an error when any of these rules is
 violated:
@@ -223,6 +277,11 @@ violated:
 - A tag name does not match `^[A-Za-z_][A-Za-z0-9_]*$`, repeats another field's
   tag name, or has a tag option other than `,optional`.
 - A required field appears after an `,optional` field.
+- A component with a `Field` lacks a required string tagged `openui:"name"`.
+  A `Control` needs at least one renderable input with a `Field` in the library.
+- A `DefineData` component has a `Field`, `Rules` or `Control` field.
+- A `DefineAction` argument is anything except plain data (the scalar types
+  below, including enums, `*float64` and `any`, or slices of them).
 - A field has an unsupported Go type (see table below), uses `[]mx.Component`
   instead of `mx.Components`, uses an enum type with zero values, or uses a
   struct type that belongs to zero or more than one component in the library.
@@ -244,14 +303,34 @@ violated:
 | `openui.Field[T]`, `T` one of `string`, `float64`, `bool`, `map[string]bool` | `$binding<…>` | type of `T` | The value of an input. The tag has to be `"value,optional"`, and the component needs a `string` with the tag `"name"`. |
 | `openui.Rules` | `{required?: boolean, …}` | `object` | The validation rules. The tag has to be `"rules,optional"`. |
 | `openui.Control` | `Input \| …` (all components with a `Field`) | `anyOf` refs | An input for a component that labels it. |
-| `[]T` (including nested slices like `[][]any`) | `T[]` | `{"type":"array","items":…}` | Element `T` can be any supported type above. |
+| `[]T` (including nested slices like `[][]any`) | `T[]` | `{"type":"array","items":…}` | Slices cannot hold `Action`, `Field`, `Rules` or `Control` directly. |
 
 To reject semantically invalid prop combinations (such as mismatched series and
 label counts), return `mx.NewErrElement(mx.FormMessage("…"))` from `render`.
-Its text becomes the `Problem.Message` shown to the model. Any other error — or
-a panic — is reported via `mx.ReportError` (at most once per component name
-while streaming) and replaced with the generic message
+Its text becomes the `Problem.Message` shown to the model. An error without
+an `mx.UserMessage` is reported via `mx.ReportError` (at most once per
+component name while streaming) and replaced with the generic message
 `"the component could not be rendered"`.
+
+#### Rendering custom buttons and inputs
+
+`Field[T]` takes a `FieldValue` type from the table above. A zero `Field` or
+`Action` renders disabled. The [examples below](#your-own-components) show how
+to use these methods.
+
+| Member | Use |
+|--------|-----|
+| `Action.Link() (href string, ok bool)` | Render an anchor if the only step opens an allowed URL. This also works without a handler. |
+| `Action.Attribs() []mx.Attrib` | Put these attributes on the button, including its type and either the action token or `disabled`. |
+| `Field.Value() T`, `Field.IsSet() bool` | Read the entered or initial value. Check `IsSet` to distinguish a missing value from zero. |
+| `Rules.Required bool`, `Field.Required() bool` | Whether the program requests a value. The handler checks the rules inside a form. |
+| `Field.Attribs() []mx.Attrib` | Apply to a single input, textarea or select. Supply its value separately. |
+| `Field.Choices(values ...string)` | Register the available values. Required for `Field[map[string]bool]` so unchecked options count as false. |
+| `Field.GroupAttribs() []mx.Attrib`, `Field.Name() string` | Apply the attributes to a group of options and supply its role. `Name` is the generated name shared by the options. |
+| `Field.OptionAttribs(value string) []mx.Attrib`, `Field.OptionID(value string) string` | Apply to each radio button or checkbox and use its ID for the label. |
+| `Field.Error() string`, `Field.ErrorID() string` | Show a nonempty error in an element with this ID. Inside a `Control`, the wrapper gets the error instead. |
+| `Control.Component`, `Control.ID`, `Control.Group`, `Control.Required` | Render the embedded `mx.Component`. Use `ID` for the label's `for` attribute unless `Group` is true. Mark required inputs. |
+| `Control.LabelID() string`, `Control.HintID() string`, `Control.ErrorID() string` | Give these IDs to the label, optional hint and message from `Control.Error`. |
 
 ### Streaming
 
@@ -262,9 +341,9 @@ while streaming) and replaced with the generic message
 | `(*Stream).Push` | `func (s *Stream) Push(chunk string)` | Appends the next chunk of program text (split at any byte boundary). No-op after `End()` or once the 1 MiB program cap is reached (trims to a valid UTF-8 rune boundary). |
 | `(*Stream).End` | `func (s *Stream) End()` | Marks the program complete, clears streaming `lastGood` cache, and resolves any declared `Query` effects with `tool-not-found` (preserving their default values). Idempotent. |
 | `(*Stream).Text` | `func (s *Stream) Text() string` | Returns the accumulated program text (up to the 1 MiB cap), suitable for storing and re-rendering with `Library.Render`. |
-| `(*Stream).Frame` | `func (s *Stream) Frame(ctx context.Context) (frame mx.Component, changed bool)` | Renders the current program state and reports whether the resulting markup differs from the previous call. Returns `nil` while nothing can render or when the finished answer contains no renderable program. The returned `mx.Component` is finished `mx.Raw` markup that can be rendered multiple times. |
+| `(*Stream).Frame` | `func (s *Stream) Frame(ctx context.Context) (frame mx.Component, changed bool)` | Renders the current program state and reports whether the resulting markup differs from the previous call. Returns `nil` while nothing can render or when the finished answer contains no renderable program. A handler wraps the markup in an element for the script. |
 | `(*Stream).Problems` | `func (s *Stream) Problems() []Problem` | Returns deduplicated problems (at most 100) after `End()`, or `nil` while streaming. Call `Frame` before `Problems` so render-time problems are included. |
-| `(*Stream).SendSSE` | `func (s *Stream) SendSSE(ctx context.Context, response *mx.SSEResponse, event string, chunks iter.Seq2[string, error]) error` | Consumes `chunks`, batches arrivals between `FrameInterval` ticks (flushing early above 64 KiB), and sends each changed frame on `event`. Returns on `chunks` error, `ctx.Err()`, or `response.Send` error (leaving prior frames on the page without calling `End()`). On a nil return, `End()` and the final frame have been sent and `Problems()` is ready. |
+| `(*Stream).SendSSE` | `func (s *Stream) SendSSE(ctx context.Context, response *mx.SSEResponse, event string, chunks iter.Seq2[string, error]) error` | Batches chunks and sends changed frames on `event`. Returns errors from the chunk source, context, response or `Handler.SaveProgram`. Saving happens after `End()`. If it fails, the interactive frame is never sent. On success `Problems()` is ready. |
 
 ### Problems
 
@@ -325,28 +404,59 @@ customer := openui.Define("Customer",
 	})
 
 library, err := openui.NewLibrary("Stack", append(openui.DisplayComponents(), customer)...)
+if err != nil {
+	log.Fatal(err)
+}
 ```
 
 Treat every prop as text a stranger wrote. go-mx escapes it as content and in
 attributes, but a prop used as a URL, in a `style` attribute or in a script needs
 a check of its own.
 
-A button of your own takes an `openui.Action`, and an input an `openui.Field`:
+A custom button takes an `openui.Action`. Use a link when the only step opens
+an allowed URL. A custom number input needs `IsSet` so it can start empty and
+the user can clear it.
 
 ```go
+type linkButtonProps struct {
+	Label  string        `openui:"label"`
+	Action openui.Action `openui:"action,optional"`
+}
+
+linkButton := openui.Define("LinkButton", "Button styled as a link", func(p linkButtonProps) mx.Component {
+	if href, ok := p.Action.Link(); ok {
+		return html.A(html.HRef(href), html.TargetBlank, html.Rel("noopener", "noreferrer"), p.Label)
+	}
+	return shadcn.Button(shadcn.ButtonLink, "", p.Action.Attribs(), p.Label)
+})
+
 type ratingProps struct {
 	Name  string                `openui:"name"`
+	Rules openui.Rules          `openui:"rules,optional"`
 	Value openui.Field[float64] `openui:"value,optional"`
 }
 
 rating := openui.Define("Rating", "Rating from 1 to 5", func(p ratingProps) mx.Component {
-	return shadcn.Input(append(p.Value.Attribs(),
-		html.Type("number"), html.Min(1), html.Max(5), html.Value(p.Value.Value()),
-	)...)
+	attrs := append(p.Value.Attribs(), html.Type("number"), html.Min(1), html.Max(5))
+	if p.Value.IsSet() {
+		attrs = append(attrs, html.Value(p.Value.Value()))
+	}
+	input := shadcn.Input(attrs...)
+	if message := p.Value.Error(); message != "" {
+		return html.Div(input, shadcn.FieldError(html.ID(p.Value.ErrorID()), message))
+	}
+	return input
 })
+
+components := append(openui.InteractiveComponents(), linkButton, rating)
+library, err := openui.NewLibrary("Stack", components...)
+if err != nil {
+	log.Fatal(err)
+}
 ```
 
-And `DefineAction` lets a button run something in your application:
+`DefineAction` lets a button run application code. Here the application supplies
+`add`, which checks access to the cart and the article before adding anything.
 
 ```go
 type cartProps struct {
@@ -354,13 +464,19 @@ type cartProps struct {
 	Count   float64 `openui:"count"`
 }
 
-addToCart := openui.DefineAction("AddToCart", "Puts an article into the cart",
-	func(r *http.Request, event openui.Event, p cartProps) (mx.Component, error) {
-		// The model wrote the arguments and the label of the button, so check
-		// both the article and the user.
-		return nil, cart.Add(r.Context(), p.Article, int(p.Count))
-	})
+func cartAction(add func(*http.Request, string, int) error) openui.Component {
+	return openui.DefineAction("AddToCart", "Puts 1 to 10 units of an article into the cart",
+		func(r *http.Request, event openui.Event, p cartProps) (mx.Component, error) {
+			if p.Count < 1 || p.Count > 10 || p.Count != float64(int(p.Count)) {
+				return nil, mx.FormMessage("Choose a whole number from 1 to 10.")
+			}
+			return nil, add(r, p.Article, int(p.Count))
+		})
+}
 ```
+
+Pass the returned component to `NewLibrary` alongside the interactive components.
+See [How to register an application action](../docs/openui/how-to.md#how-to-register-an-application-action).
 
 ## When the model makes mistakes
 
@@ -378,7 +494,7 @@ visits: [render-error] series "Visits" has 3 values for 5 labels
 
 In addition to the OpenUI Lang specification codes (`unknown-component`,
 `missing-required`, `null-required`, `type-mismatch`, `excess-args`,
-`render-error`, `parse-failed`, `tool-not-found`) and `openui-go`'s limit codes
+`render-error`, `runtime-error`, `parse-failed`, `tool-not-found`) and `openui-go`'s limit codes
 (`too-deep`, `too-large`), this package emits:
 
 | Code | Meaning |
@@ -387,7 +503,7 @@ In addition to the OpenUI Lang specification codes (`unknown-component`,
 | `unused-statement` | A defined statement is unreachable from `root` (suppressed if an earlier error dropped a component before its arguments were checked). |
 | `not-allowed` | An `@OpenUrl` has a URL that `Library.WithURLs` refuses; its button is disabled. |
 | `incomplete` | The finished program ends mid-statement (trailing prose after a complete program is tolerated). |
-| `too-large` | Either the input exceeded 1 MiB (`programTooLarge`) or the rendered frame exceeded a per-frame budget (`frameTooLarge`). |
+| `too-large` | The program exceeded 1 MiB, a frame exceeded a budget, or a button exceeded 10 messages, URLs and application actions combined. The last case disables that button. |
 
 - When nothing renders at all (for example because the model answered in prose
   or the root component failed), `Stream.Frame` returns `nil`, `Stream.Text`
@@ -395,10 +511,10 @@ In addition to the OpenUI Lang specification codes (`unknown-component`,
   dropped by the 100-problem cap).
 - While the answer is arriving, a component whose data is incomplete keeps its
   last good markup, and `Stream.Problems` returns `nil`.
-- A component that panics or returns an error is left out. The error goes to
-  `mx.ReportError` (also while streaming, the first error of each component
-  name); the model only learns `"the component could not be rendered"`, unless
-  the error is an `mx.FormMessage`.
+- A component that panics or returns an error is left out. The model receives
+  the text from `mx.UserMessage` if available. Otherwise the model gets
+  `"the component could not be rendered"` and the hidden error goes to
+  `mx.ReportError`.
 
 ## Safety and limits
 
@@ -408,9 +524,10 @@ In addition to the OpenUI Lang specification codes (`unknown-component`,
 - **No URL without your consent:** no component loads a URL, and `@OpenUrl` opens
   only what `Library.WithURLs` accepts. A model misled by text it has read could
   otherwise exfiltrate conversation data in a URL.
-- **Actions stay on the server:** the browser gets a token for each button, and
-  the handler looks up in the stored program what it does. Requests from other
-  sites are refused, and `Authorize` decides whose answer it is.
+- **Actions stay on the server.** A button that only opens an allowed URL is
+  a plain link. For other buttons the browser sends a token and the handler
+  looks up the action in the stored program. The handler checks the origin
+  and calls `Authorize` to decide who may use the answer.
 - **Form values are the user's:** a user can send any value, whatever the inputs
   offer, and an input can ask for anything the model thinks of. Treat
   `Event.FormState` like any other request data.
@@ -440,7 +557,7 @@ In addition to the OpenUI Lang specification codes (`unknown-component`,
 - **[Tutorial: Build a streaming OpenUI interface](../docs/openui/tutorial.md)**
   — step-by-step from an empty Go module to a live streaming UI.
 - **[How-to guides](../docs/openui/how-to.md)** — production Tailwind setup,
-  custom components, SSE streaming, error correction, and stored answers.
+  SSE streaming, stored answers, forms, custom actions, links and translations.
 - **[Explanation: Why `openui` renders on the server](../docs/openui/explanation.md)**
   — architecture, security boundaries, fault isolation, and trade-offs.
 - **[Roadmap (`PLAN.md`)](PLAN.md)** — planned steps toward full OpenUI Lang

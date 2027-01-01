@@ -69,14 +69,15 @@ scatter and horizontal bar charts, and axis labels.
 - **Images and links need an allowlist.** A model that was tricked by text it
   read can put data from the conversation into the URL of an image, and the
   browser sends it off by loading the image. The library takes a function that
-  accepts or refuses each URL, and there is no default that accepts any. Step 4
-  has added it as `Library.WithURLs`, for `@OpenUrl`; images and links use the
-  same one.
+  accepts or refuses each URL. Step 4 (interaction) added `Library.WithURLs`
+  for `@OpenUrl`. Use the same check for future images and links.
 - **Markdown needs a renderer the application chooses,** so that this module
   does not depend on goldmark; its HTML output has to be off.
-- **Tabs, accordions and carousels lose their state with every frame,** because
-  a frame replaces the one before it. They need the morphing swap of step 4
-  (`openui.SwapFrames`), or are rendered open until the stream ends.
+- **Tabs, accordions and carousels still need to keep their state across frames.**
+  `openui.SwapFrames` protects inputs with unsent edits. An update can still
+  restore the server's markup, for instance closing a `<details>` the user
+  opened. Preserve these choices explicitly or show all content until the
+  stream ends.
 - Numbers in tables and on axes need a format: a prop for currency, percent and
   decimals, formatted in the user's language.
 
@@ -108,35 +109,38 @@ State variables, inputs, forms, buttons and the actions `@Set`, `@Reset`,
 
 - **Where the state lives.** The server needs the program and its state when a
   click arrives. The application supplies a store with load and save by answer
-  id; an in-memory one ships for development. Nothing about an action goes to
-  the browser except the id of the element that was clicked, and the server
-  looks the action up in its own copy of the program. The alternative, a signed
-  state in the page, needs no store, but shows the state to the user, grows with
-  it, and lets an old state be sent again.
-- **One handler** takes every event: it loads the answer, checks that the user
-  may use it (a function of the application), applies the event and answers with
-  the new frame. Cross-site requests are refused.
+  id. An in-memory one ships for development. A button that only opens an
+  allowed URL renders as a plain link. For other buttons the browser sends a
+  token and the server looks up the action in its copy of the program.
+  A signed state in the page would need no store, but would show the state
+  to the user, grow with it and let an old state be sent again.
+- **One handler** checks the origin and asks the application whether the user
+  may use the answer. It then loads the answer, applies the event and returns
+  the new frame.
 - **Swapping without losing focus.** A frame replaces the whole interface, which
   loses the focus, the cursor and the scroll position. That needs a morphing
   swap. It is done with htmx 2 and Idiomorph, called from an htmx extension of our
   own: the one Idiomorph ships is deprecated and evaluates strings as code. With
   htmx 4, its built-in swap could replace Idiomorph.
-- **Inputs** reuse the `shadcn` form components. The validation rules of the
-  language run on the server.
+- **Inputs** reuse the `shadcn` form components. Inside a `Form`, the server
+  checks the rules before a primary button sends a message or calls an
+  application action.
 - **Buttons stay disabled while the answer streams.** `@OpenUrl` passes an
   allowlist, `Library.WithURLs`.
 - `Define` gets field types for actions and for values bound to a variable.
 - **Which button was clicked.** Between a click and its request the interface can
   have changed. The browser sends a hash of what the action did when it was
-  rendered, and one of its place. The server takes the button that does the same,
+  rendered and, when its place is unique and stable, a hash of that place.
+  The server takes the button that does the same,
   wherever it is now, or else the one at the same place, if there was and is only
   one like it. Otherwise nothing happens and the user is told.
-- **Stored before sent.** The state is saved before a message or an action of the
-  application goes out, so a lost race between two events never sends twice.
+- **Stored before sent.** The handler saves changed state before delivering
+  messages or application actions. Retrying a version conflict therefore
+  does not repeat those callbacks.
 
 **Done when** the 12 interaction cases of the conformance fixtures pass through
 go-mx's handler, and the scripts are tested in headless Chrome. Both do. Three of
-the cases use tools, which the test supplies, since step 5 is open.
+the cases use tools, which the test supplies, since step 5 (live data) is open.
 
 ## Step 5: live data
 
@@ -154,6 +158,10 @@ tools.
   per answer and a smallest refresh interval.
 - Results arrive over the answer's event stream. A failed query keeps the last
   good data.
+- Restoring an answer starts its queries again. Store query results with
+  the answer so each input or click can reuse them. Today
+  `TestInteractionFixtures` in `handler_test.go` has to collapse consecutive
+  identical tool calls before comparing them with the fixture.
 
 **Done when** the example shows a table with a filter that queries again, and a
 mutation with its confirmation.
