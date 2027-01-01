@@ -56,8 +56,9 @@ type HandlerOptions struct {
 	//
 	// The state of the answer is stored already. When OnMessage returns an
 	// error, the user gets its [mx.UserMessage] or else [Labels].Failed, and can
-	// click again. When the click had another effect before, or the component
-	// fails to render, the user gets [Labels].Partly instead.
+	// click again. When the click had another effect, such as an @Set, or the
+	// component fails to render, the user gets [Labels].Partly, so that they do
+	// not repeat that unknowingly.
 	OnMessage func(r *http.Request, message Message) (mx.Component, error)
 	// CrossOrigin tells which requests come from another site, and are refused.
 	// Nil allows only those of the same origin.
@@ -283,16 +284,18 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// one that looks as if nothing had happened would invite a second click.
 	added, partly, err := h.deliver(r, s, &result)
 	if err != nil {
+		labels := LabelsFromContext(r.Context())
 		message, forUser := mx.UserMessage(err)
 		if !forUser {
-			message = LabelsFromContext(r.Context()).Failed
 			mx.ReportHiddenError(r.Context(), err)
 		}
-		if partly {
-			message = LabelsFromContext(r.Context()).Partly
-			if forUser {
-				mx.ReportHiddenError(r.Context(), err)
-			}
+		switch {
+		case partly && forUser:
+			message += " " + labels.Partly
+		case partly:
+			message = labels.Partly
+		case !forUser:
+			message = labels.Failed
 		}
 		result.notice = message
 	}
@@ -379,7 +382,7 @@ func (s *Stream) act(ctx context.Context, event url.Values) rootState {
 		if clicked == nil {
 			result.notice = LabelsFromContext(ctx).Changed
 		} else {
-			result.focus = s.click(ctx, clicked)
+			result.focus, result.changed = s.click(ctx, clicked)
 			if result.focus == "" && clicked.validates && slices.Contains(s.failed, clicked.form) {
 				// The input that breaks a rule could not be rendered, so nothing
 				// else tells the user why the form was not sent.
@@ -411,9 +414,10 @@ func (s *Stream) findAction(token string) *actionState {
 	return found
 }
 
-// click runs the action a, unless the form around it breaks a rule. Then it
-// returns the id of the first input that does.
-func (s *Stream) click(ctx context.Context, a *actionState) (focus string) {
+// click runs the action a, and reports whether that changed the state of the
+// answer. When the form around it breaks a rule, it returns the id of the first
+// input that does instead.
+func (s *Stream) click(ctx context.Context, a *actionState) (focus string, changed bool) {
 	if a.sends && s.keepShown(a.form) {
 		// The action can depend on a value that was replaced.
 		s.Frame(ctx)
@@ -429,12 +433,17 @@ func (s *Stream) click(ctx context.Context, a *actionState) (focus string) {
 			s.stale = true
 			for _, f := range s.fields {
 				if f.form == a.form && f.name == broken[0] {
-					return f.id
+					return f.id, false
 				}
 			}
-			return ""
+			return "", false
 		}
 	}
+	if a.sends {
+		s.keepDefaults(a.form)
+	}
+	values, _ := s.runtime.Snapshot()
+	state := oui.MarshalJSON(values)
 	bound := s.boundFields(a.form)
 	before := len(s.events)
 	s.run(s.runtime.Act(a.label, a.form, a.plan))
@@ -442,33 +451,41 @@ func (s *Stream) click(ctx context.Context, a *actionState) (focus string) {
 		s.events[i].FormState = formState(s.events[i], bound)
 	}
 	s.validateFailed()
-	return ""
+	values, _ = s.runtime.Snapshot()
+	return "", !bytes.Equal(state, oui.MarshalJSON(values))
 }
 
-// keepShown stores what the inputs of a form show without the user having
-// entered it, so that this is what gets checked and sent. It reports whether a
-// value was replaced that the input cannot show.
+// keepShown replaces the values that the inputs of a form have but cannot show,
+// so that the rules check what the user sees. It reports whether there was one.
 func (s *Stream) keepShown(form string) (replaced bool) {
+	inputs := make(map[string]int) // of each variable
 	for _, f := range s.fields {
-		if f.form != form {
-			continue
-		}
-		v := f.shown
+		inputs[f.binding]++
+	}
+	for _, f := range s.fields {
 		switch {
-		case v != nil:
+		case f.form != form || f.shown == nil:
+		case f.binding == "":
+			s.run(s.runtime.SetField(f.form, f.component, f.name, f.shown))
 			replaced = true
-		case f.binding == "" && f.initial != nil && s.runtime.Field(f.form, f.name) == nil:
-			v = f.initial
-		default:
-			continue
-		}
-		if f.binding != "" {
-			s.run(s.runtime.SetState(f.binding, v))
-		} else {
-			s.run(s.runtime.SetField(f.form, f.component, f.name, v))
+		case inputs[f.binding] == 1 && f.kind != propFlags:
+			// Another input may show the value, and options without a checkbox
+			// can have a use elsewhere in the program.
+			s.run(s.runtime.SetState(f.binding, f.shown))
+			replaced = true
 		}
 	}
 	return replaced
+}
+
+// keepDefaults stores the values that the inputs of a form show without the user
+// having changed them, which are missing from what is sent otherwise.
+func (s *Stream) keepDefaults(form string) {
+	for _, f := range s.fields {
+		if f.form == form && f.binding == "" && f.initial != nil && s.runtime.Field(f.form, f.name) == nil {
+			s.run(s.runtime.SetField(f.form, f.component, f.name, f.initial))
+		}
+	}
 }
 
 // boundFields returns the inputs of a form that keep their value in a variable,
@@ -480,8 +497,12 @@ func (s *Stream) boundFields(form string) *oui.Map {
 	}
 	for _, f := range s.fields {
 		if f.form == form && f.binding != "" {
+			value := f.shown
+			if value == nil {
+				value = s.runtime.Field("", f.binding)
+			}
 			field := oui.NewMap(2)
-			field.Set("value", s.runtime.Field("", f.binding))
+			field.Set("value", value)
 			field.Set("componentType", oui.String(f.component))
 			fields.Set(f.name, field)
 		}
@@ -521,6 +542,7 @@ func (h *Handler) deliver(r *http.Request, s *Stream, result *rootState) (added 
 			err = errs.AsErrorWithDebugStack(p)
 		}
 	}()
+	partly = result.changed
 	for _, e := range s.events {
 		event := Event{AnswerID: s.answerID, Form: e.FormName, FormState: oui.MarshalJSON(e.FormState)}
 		var comp mx.Component
@@ -580,6 +602,8 @@ type rootState struct {
 	focus string
 	// open holds the URLs to open.
 	open []string
+	// changed reports that the click changed the state of the answer.
+	changed bool
 }
 
 // root returns the element around an interface. It has the same id in every

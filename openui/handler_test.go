@@ -460,7 +460,7 @@ func TestHandlerValidatesForm(t *testing.T) {
 		t.Fatalf("%d messages, want 1", len(h.messages))
 	}
 	const want = `Please sign me up
-context and form values = ["User clicked: Please sign me up",{"contact":{"topics":{"value":{"news":true},"componentType":"checkboxgroup"},"email":{"value":"ann@example.com","componentType":"input"}}}]`
+context and form values = ["User clicked: Please sign me up",{"contact":{"email":{"value":"ann@example.com","componentType":"input"},"topics":{"value":{"news":true},"componentType":"checkboxgroup"}}}]`
 	if got := h.messages[0].ForModel(); got != want {
 		t.Errorf("message for the model\n%s\nwant\n%s", got, want)
 	}
@@ -631,13 +631,17 @@ go = Button("Tell me <more>")`)
 
 func TestHandlerShowsFailure(t *testing.T) {
 	for _, tt := range []struct {
-		name  string
-		reply func() (mx.Component, error)
-		want  string
+		name   string
+		action string
+		reply  func() (mx.Component, error)
+		want   string
 	}{
-		{"error", func() (mx.Component, error) { return nil, errors.New("connection refused") }, englishLabels.Failed},
-		{"panic", func() (mx.Component, error) { panic("connection refused") }, englishLabels.Failed},
-		{"message for the user", func() (mx.Component, error) { return nil, mx.FormMessage("Please wait a minute.") }, "Please wait a minute."},
+		{"error", "@ToAssistant(\"Go\")", func() (mx.Component, error) { return nil, errors.New("connection refused") }, englishLabels.Failed},
+		{"panic", "@ToAssistant(\"Go\")", func() (mx.Component, error) { panic("connection refused") }, englishLabels.Failed},
+		{"message for the user", "@ToAssistant(\"Go\")", func() (mx.Component, error) { return nil, mx.FormMessage("Please wait a minute.") }, "Please wait a minute."},
+		// Another click would add 1 again.
+		{"error after a change", "@Set($n, $n + 1), @ToAssistant(\"Go\")", func() (mx.Component, error) { return nil, errors.New("connection refused") }, englishLabels.Partly},
+		{"message after a change", "@Set($n, $n + 1), @ToAssistant(\"Go\")", func() (mx.Component, error) { return nil, mx.FormMessage("Please wait a minute.") }, "Please wait a minute. " + englishLabels.Partly},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			h := newTestHandler(t, Interactive(), func(opts *HandlerOptions) {
@@ -645,9 +649,9 @@ func TestHandlerShowsFailure(t *testing.T) {
 			})
 			page := h.open(t, `$n = 1
 root = Stack([TextContent("n is " + $n), go])
-go = Button("Go", Action([@Set($n, 2), @ToAssistant("Go")]))`)
+go = Button("Go", Action([`+tt.action+`]))`)
 			got := h.post(t, click(t, page, "go"))
-			if !strings.Contains(got, tt.want) || strings.Contains(got, "refused") || !strings.Contains(got, "n is 2") {
+			if !strings.Contains(got, ">"+tt.want+"<") || strings.Contains(got, "refused") {
 				t.Errorf("response %s", got)
 			}
 		})
@@ -766,12 +770,6 @@ func TestHandlerTellsPartialFailure(t *testing.T) {
 			}
 			return nil, nil
 		}},
-		{"second step with a message for the user", func(n int) (mx.Component, error) {
-			if n == 2 {
-				return nil, mx.FormMessage("connection refused")
-			}
-			return nil, nil
-		}},
 		{"component", func(n int) (mx.Component, error) {
 			return mx.NewErrElement(errors.New("connection refused")), nil
 		}},
@@ -845,5 +843,20 @@ go = Button("Go")`)
 	got := h.post(t, click(t, page, "go"))
 	if len(h.messages) != 0 || !strings.Contains(got, ">"+englishLabels.Failed+"<") {
 		t.Errorf("messages %v, response %s", h.messages, got)
+	}
+}
+
+// A default that the program computes stays one while the form cannot be sent.
+func TestHandlerKeepsDefaultsComputed(t *testing.T) {
+	h := newTestHandler(t, Interactive())
+	page := h.open(t, `$fill = false
+root = Form("f", Buttons([send, fill]), [name])
+name = Input("name", "Name", "text", {required: true}, $fill ? "Ann" : "")
+send = Button("Send")
+fill = Button("Fill", @Set($fill, true))`)
+	page = h.post(t, click(t, page, "send"))
+	page = h.post(t, click(t, page, "fill"))
+	if got := attribute(t, page, elementID("field", "name"), "value"); got != "Ann" {
+		t.Errorf("the input shows %q", got)
 	}
 }

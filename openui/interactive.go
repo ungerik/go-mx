@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"regexp"
 	"strconv"
 	"sync"
 	"time"
@@ -405,9 +406,12 @@ type inputProps struct {
 	Value       Field[string] `openui:"value,optional"`
 }
 
+// htmlNumber matches what an <input type="number"> can show.
+var htmlNumber = regexp.MustCompile(`^-?([0-9]+(\.[0-9]+)?|\.[0-9]+)([eE][-+]?[0-9]+)?$`)
+
 func renderInput(p inputProps) mx.Component {
 	value := p.Value.Value()
-	if _, err := strconv.ParseFloat(value, 64); p.Type == inputNumber && value != "" && err != nil {
+	if p.Type == inputNumber && value != "" && !htmlNumber.MatchString(value) {
 		value = "" // as the browser shows it
 		p.Value.shows(oui.String(""))
 	}
@@ -612,10 +616,16 @@ func onSlider(v, lowest, highest, step float64) float64 {
 	if lowest+steps*step > highest+step*1e-9 {
 		steps--
 	}
-	if on := lowest + steps*step; math.Abs(on-v) > step*1e-9 {
-		return math.Round(on*1e9) / 1e9 // without the noise of the multiplication
+	on := lowest + steps*step
+	if math.Abs(on-v) <= step*1e-9 {
+		return v
 	}
-	return v
+	// Without the noise of the multiplication, such as 0.30000000000000004.
+	rounded, err := strconv.ParseFloat(strconv.FormatFloat(on, 'g', 12, 64), 64)
+	if err != nil {
+		return on
+	}
+	return min(max(rounded, lowest), highest)
 }
 
 type datePickerProps struct {

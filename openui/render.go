@@ -70,10 +70,13 @@ type renderer struct {
 	answerID string
 	runtime  *oui.Runtime
 	// mutations holds the names of the program's mutations, and places counts
-	// the components of each place. repeats reports that the program has a
-	// repeated template, and salt makes the hashes of its actions its own.
+	// the components of each place. fixed counts those that the program has in a
+	// fixed position, and not in a template that is repeated or a condition, and
+	// repeats reports that there is such a template. salt makes the hashes of the
+	// program's actions its own.
 	mutations map[string]bool
 	places    map[place]int
+	fixed     map[place]int
 	repeats   bool
 	salt      string
 

@@ -159,6 +159,7 @@ func (s *Stream) Frame(ctx context.Context) (frame mx.Component, changed bool) {
 		runtime:     s.runtime,
 		mutations:   make(map[string]bool),
 		places:      make(map[place]int),
+		fixed:       make(map[place]int),
 		ids:         make(map[string]int),
 		known:       make(map[Problem]bool),
 	}
@@ -166,6 +167,9 @@ func (s *Stream) Frame(ctx context.Context) (frame mx.Component, changed bool) {
 		program := s.Text()
 		r.repeats = strings.Contains(program, "@Each")
 		r.salt = shortHash(s.answerID, program)
+		if s.program.Root != nil {
+			countPlaces(s.program.Root, r.fixed)
+		}
 		for _, name := range s.program.Mutations() {
 			r.mutations[name] = true
 		}

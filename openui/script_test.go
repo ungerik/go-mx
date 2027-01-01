@@ -149,6 +149,7 @@ func (p testPage) run(t *testing.T, result any) *testHandler {
 			content = html.Form(html.ID("page"),
 				html.Input(html.Name("action"), html.Value("page")),
 				html.Input(html.Name("secret"), html.Value("page")),
+				html.Input(html.Name("field"), html.Value("page")),
 				html.Input(html.Type("hidden"), html.Name("csrf"), html.Value("token")),
 				content,
 			)
@@ -351,6 +352,52 @@ return { values: fields.map((f) => f.value) };`,
 	}
 }
 
+// The last change counts, also after a request failed and for inputs that share
+// a variable.
+func TestScriptSendsLastChangeLast(t *testing.T) {
+	failures := 1
+	var got struct{ Same, Shared string }
+	h := testPage{
+		program: `$q = ""
+root = Stack([search, search, other, Button("Go", @ToAssistant("Go " + $q))])
+search = Input("q", "Search", "text", null, $q)
+other = Input("o", "Other", "text", null, $q)`,
+		change: addToChat,
+		wrap: func(next http.Handler) http.Handler {
+			return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if failures > 0 {
+					failures--
+					http.Error(w, "down", http.StatusServiceUnavailable)
+					return
+				}
+				next.ServeHTTP(w, r)
+			})
+		},
+		test: /*js*/ `
+const chat = () => document.getElementById('chat').textContent;
+const fields = document.querySelectorAll('[placeholder="Search"]');
+document.addEventListener('htmx:beforeSend', () => {
+  type(fields[1], 'coffee');
+  button('Go').click();
+}, { once: true });
+type(fields[0], 'tea');
+await until('the notice', () => document.querySelector('[role=status]').textContent);
+button('Go').click();
+await until('the message', chat);
+const same = chat();
+document.getElementById('chat').textContent = '';
+type(input('Other'), 'tea');
+type(fields[0], 'coffee');
+type(input('Other'), 'juice');
+button('Go').click();
+await until('the second message', chat);
+return { same, shared: chat() };`,
+	}.run(t, &got)
+	if got.Same != "Go coffee" || got.Shared != "Go juice" {
+		t.Errorf("got %+v after %d messages", got, len(h.messages))
+	}
+}
+
 // An input keeps its identity when something appears before it.
 func TestScriptKeepsInputThatMoves(t *testing.T) {
 	var got struct {
@@ -534,6 +581,8 @@ const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancel
 const submitted = input('Search').dispatchEvent(enter);
 type(input('Search'), 'tea');
 await until('the query', () => text().includes('query: tea'));
+button('Find').click(); // without a field
+await until('the response', () => !document.querySelector('[aria-busy]'));
 return { submitted, notice: document.querySelector('[role=status]').textContent };`,
 	}.run(t, &got)
 	if got.Submitted || got.Notice != "" {
@@ -541,7 +590,7 @@ return { submitted, notice: document.querySelector('[role=status]').textContent 
 	}
 	mu.Lock()
 	defer mu.Unlock()
-	if sent.Has("secret") || sent.Get("action") != "" || sent.Get("csrf") != "token" {
+	if sent.Has("secret") || sent.Has("field") || sent.Get("action") == "page" || sent.Get("csrf") != "token" {
 		t.Errorf("sent %v", sent)
 	}
 }

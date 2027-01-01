@@ -171,7 +171,8 @@ func (r *renderer) action(p prop, v oui.Value) (Action, error) {
 	s.enabled = true
 	// The salt keeps the user from finding out by trial what an action does.
 	s.exact = shortHash(r.salt, "exact", s.label, s.form, strconv.FormatBool(s.validates), strconv.FormatBool(plan == nil), string(oui.MarshalJSON(steps)))
-	if r.places[placeOf(e)] == 1 && (e.Statement != "" || !r.repeats) {
+	// A component of a repeated template has no statement and is not fixed.
+	if at := placeOf(e); r.places[at] == 1 && (e.Statement != "" || !r.repeats || r.fixed[at] == 1) {
 		s.place = shortHash(r.salt, "place", e.Statement, e.Name, s.label, s.form)
 	}
 	r.actions = append(r.actions, s)

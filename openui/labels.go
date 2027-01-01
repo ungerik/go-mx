@@ -33,7 +33,7 @@ var DefaultLabels = englishLabels
 var englishLabels = Labels{
 	Changed: "This has changed in the meantime. Please look at it again.",
 	Failed:  "That did not work. Please try again.",
-	Partly:  "Only a part of that worked. Please reload the page before you try again.",
+	Partly:  "Only a part of that worked. Please check what has changed before you try again.",
 	Choose:  "Choose…",
 }
 

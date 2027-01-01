@@ -97,6 +97,22 @@ swap = Button("Swap", @Set($names, ["milk"]))`)
 	}
 }
 
+// A list elsewhere in the program is no reason to refuse a click that was made
+// before the response to an input arrived.
+func TestInlineButtonBesideRepeatedOnes(t *testing.T) {
+	h := newTestHandler(t, Interactive())
+	page := h.open(t, `$q = ""
+$names = ["milk"]
+root = Stack([search, Button("Find", @ToAssistant("Find " + $q)), Stack(@Each($names, "item", Button("Add", @ToAssistant("Add " + item))))])
+search = Input("q", "Search", "text", null, $q)`)
+	tokens := actionTokens(page)
+	h.post(t, enter(t, page, "search", "tea"))
+	h.post(t, url.Values{paramAction: {tokens[0]}})
+	if len(h.messages) != 1 || h.messages[0].Text != "Find tea" {
+		t.Errorf("messages %v, want \"Find tea\"", h.messages)
+	}
+}
+
 func TestTokensDependOnProgram(t *testing.T) {
 	tokens := make(map[string]bool)
 	for _, note := range []string{"one", "two"} {

@@ -14,8 +14,8 @@ if (!window.mxOpenUI) {
     let state = interfaces.get(root.id);
     if (!state) {
       // dirty holds the fields with a value the server does not have yet, by
-      // their tokens: the one the user changed, because a program can show the
-      // same field twice. queue holds the clicks to send, each with the values
+      // their tokens, the last change at the end: the one the user changed, because
+      // a program can show the same field twice. queue holds the clicks to send, each with the values
       // at its time, and flush asks for a request after the one that is sending.
       state = { dirty: new Map(), queue: [], sending: null, flush: false, timer: 0 };
       interfaces.set(root.id, state);
@@ -32,6 +32,11 @@ if (!window.mxOpenUI) {
     }
     if (field.type === 'checkbox') return field.checked ? ['true'] : [];
     return [field.value];
+  };
+
+  const markDirty = (dirty, token, field) => {
+    dirty.delete(token); // a Map keeps the place of a key that is set again
+    dirty.set(token, field);
   };
 
   // take returns the changed fields and their values, to be sent.
@@ -85,7 +90,7 @@ if (!window.mxOpenUI) {
     const configure = (event) => {
       if (event.target !== root) return;
       for (const { name, type } of root.closest('form')?.elements ?? []) {
-        if (name && type !== 'hidden' && !(name in values)) delete event.detail.parameters[name];
+        if (name && type !== 'hidden' && !values[name]?.length) delete event.detail.parameters[name];
       }
     };
     document.addEventListener('htmx:configRequest', configure);
@@ -115,9 +120,11 @@ if (!window.mxOpenUI) {
     if (!successful || !event.answered) {
       // The values go with the next request. The clicks were made with them in
       // mind, so the user has to repeat those.
-      for (const { fields } of [event, ...state.queue]) {
-        for (const [token, field] of fields) if (!state.dirty.has(token)) state.dirty.set(token, field);
+      const dirty = new Map();
+      for (const fields of [event.fields, ...state.queue.map((e) => e.fields), state.dirty]) {
+        for (const [token, field] of fields) markDirty(dirty, token, field);
       }
+      state.dirty = dirty;
       state.queue.length = 0;
       state.flush = false;
       say(current, current.dataset.mxOpenuiFailed);
@@ -133,7 +140,7 @@ if (!window.mxOpenUI) {
     const root = field?.closest(ROOT);
     if (!root) return;
     const state = stateOf(root);
-    state.dirty.set(tokenOf(field), field);
+    markDirty(state.dirty, tokenOf(field), field);
     clearTimeout(state.timer);
     if (delay === null) return;
     state.timer = setTimeout(() => {
