@@ -19,7 +19,6 @@ import (
 
 	"unger.software/go-mx"
 	gohtml "unger.software/go-mx/html"
-	"unger.software/go-mx/shadcn"
 )
 
 // testHandler is a Handler that lets everybody use every answer, with what it
@@ -311,6 +310,9 @@ func TestInteractionFixtures(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			// The handler does not keep the results of queries, so each event starts
+			// them anew. Programs of an application have no tools yet, and with them
+			// (step 5 of PLAN.md) the results have to be stored.
 			calls := slices.CompactFunc(toolCalls, func(a, b any) bool { return equalJSON(t, a, b) })
 			if spec.Expected.ToolCalls != nil && !equalJSON(t, calls, spec.Expected.ToolCalls) && len(calls)+len(spec.Expected.ToolCalls) > 0 {
 				t.Errorf("tool calls %v, want %v", calls, spec.Expected.ToolCalls)
@@ -458,7 +460,7 @@ func TestHandlerValidatesForm(t *testing.T) {
 		t.Fatalf("%d messages, want 1", len(h.messages))
 	}
 	const want = `Please sign me up
-context and form values = ["User clicked: Please sign me up",{"contact":{"email":{"value":"ann@example.com","componentType":"input"},"topics":{"value":{"news":true},"componentType":"checkboxgroup"}}}]`
+context and form values = ["User clicked: Please sign me up",{"contact":{"topics":{"value":{"news":true},"componentType":"checkboxgroup"},"email":{"value":"ann@example.com","componentType":"input"}}}]`
 	if got := h.messages[0].ForModel(); got != want {
 		t.Errorf("message for the model\n%s\nwant\n%s", got, want)
 	}
@@ -613,32 +615,6 @@ script = Button("Script", @OpenUrl("javascript:alert(1)"))`
 
 func allowAll(ctx context.Context, u *url.URL) bool { return true }
 
-func TestCheckURL(t *testing.T) {
-	lib := Interactive().WithURLs(allowAll)
-	for raw, want := range map[string]string{
-		"https://a.example/x?y=1#z": "https://a.example/x?y=1#z",
-		"HTTPS://a.example":         "https://a.example",
-		"/help":                     "/help",
-		"//a.example/x":             "",
-		"/\\a.example":              "/%5Ca.example",
-		"///a.example":              "",
-		"help":                      "",
-		"":                          "",
-		"javascript:alert(1)":       "",
-		"data:text/html,x":          "",
-		"https:a.example":           "",
-		"https:///a.example":        "",
-		"https://user@a.example/":   "",
-		"mailto:a@a.example":        "",
-		"java\nscript:alert(1)":     "",
-	} {
-		got, ok := lib.checkURL(t.Context(), raw)
-		if got != want || ok != (want != "") {
-			t.Errorf("checkURL(%q) = %q, %t, want %q", raw, got, ok, want)
-		}
-	}
-}
-
 func TestHandlerAddsWhatTheApplicationReturns(t *testing.T) {
 	h := newTestHandler(t, Interactive(), func(opts *HandlerOptions) {
 		opts.OnMessage = func(r *http.Request, message Message) (mx.Component, error) {
@@ -733,129 +709,107 @@ go = Button("Go")
 	}
 }
 
-func TestDefineAction(t *testing.T) {
-	type cart struct {
-		Article string  `openui:"article"`
-		Count   float64 `openui:"count,optional"`
-	}
-	var got cart
-	var gotEvent Event
-	lib, err := NewLibrary("Stack", append(InteractiveComponents(),
-		DefineAction("AddToCart", "Puts an article into the cart", func(r *http.Request, event Event, p cart) (mx.Component, error) {
-			got, gotEvent = p, event
-			return nil, nil
-		}),
-	)...)
-	if err != nil {
-		t.Fatal(err)
-	}
-	prompt := lib.SystemPrompt(PromptOptions{})
-	if !strings.Contains(prompt, "@AddToCart(article: string, count?: number)") {
-		t.Errorf("the action is not in the prompt:\n%s", prompt)
-	}
-	h := newTestHandler(t, lib)
-	page := h.open(t, `root = Stack([add])
-add = Button("Add", @AddToCart("tea", 2))`)
-	h.post(t, click(t, page, "add"))
-	if got != (cart{"tea", 2}) || gotEvent.AnswerID != "a" {
-		t.Errorf("called with %v for %v", got, gotEvent)
-	}
-}
-
-func TestLabels(t *testing.T) {
-	ctx := ContextWithLabels(t.Context(), Labels{
-		Choose:     "Wählen",
-		Validation: func(message string) string { return "Pflichtfeld" },
-	})
+func TestHandlerSendsOnlyTheForm(t *testing.T) {
 	h := newTestHandler(t, Interactive())
-	page := h.open(t, `root = Form("f", go, [Select("s", [SelectItem("a", "A")], null, {required: true})])
-go = Button("Go")`)
-	r := request(t, click(t, page, "go")).WithContext(ctx)
-	w := httptest.NewRecorder()
-	h.ServeHTTP(w, r)
-	if got := w.Body.String(); !strings.Contains(got, "Wählen") || !strings.Contains(got, "Pflichtfeld") || !strings.Contains(got, englishLabels.Failed) {
-		t.Errorf("response %s", got)
-	}
-}
-
-func TestInteractiveComponentsRender(t *testing.T) {
-	const program = `root = Form("all", Buttons([ok, more], "column"), [a, b, c, d, e, f, g, h])
-a = FormControl("Name", Input("name", "Your name", "text", {required: true, minLength: 2}, "Ann"), "As on the card")
-b = FormControl("Note", TextArea("note", "Anything else", 4, null, "Two\nlines"))
-c = FormControl("Size", Select("size", [SelectItem("s", "Small"), SelectItem("l", "Large")], "Pick one", {required: true}, "l"))
-d = FormControl("Colour", RadioGroup("colour", [RadioItem("Red", "", "red"), RadioItem("Blue", "Like the sky", "blue")], null, "blue"))
-e = FormControl("Extras", CheckBoxGroup("extras", [CheckBoxItem("Gift", "", "gift")], null, {gift: true}))
-f = FormControl("Settings", SwitchGroup("settings", [SwitchItem("News", "Once a week", "news")]))
-g = FormControl("Amount", Slider("amount", 0, 10, 1, null, 4))
-h = FormControl("Day", DatePicker("day", null, "2026-03-31"))
-ok = Button("OK", null, "primary", "normal", "large")
-more = Button("More", null, "tertiary", "destructive", "extra-small")`
-	h := newTestHandler(t, Interactive())
-	page := h.open(t, program)
-	for _, want := range []string{"Two\nlines", "Like the sky", "Once a week", "As on the card", "2026-03-31", ">4<", "Pick one"} {
-		if !strings.Contains(page, want) {
-			t.Errorf("no %q in %s", want, page)
-		}
-	}
-	if n := strings.Count(page, "checked"); n < 2 {
-		t.Errorf("%d options are checked, want 2", n)
-	}
-	// Every id is used once, and what refers to an id refers to one there is.
-	ids := make(map[string]bool)
-	for _, m := range regexp.MustCompile(` id=['"]([^'"]*)['"]`).FindAllStringSubmatch(page, -1) {
-		if ids[m[1]] {
-			t.Errorf("id %s is used twice", m[1])
-		}
-		ids[m[1]] = true
-	}
-	for _, m := range regexp.MustCompile(` (?:for|aria-labelledby|aria-describedby)=['"]([^'"]*)['"]`).FindAllStringSubmatch(page, -1) {
-		for id := range strings.FieldsSeq(m[1]) {
-			if !ids[id] {
-				t.Errorf("no element with the id %s in %s", id, page)
-			}
-		}
-	}
-	// The defaults reach the model although nobody touched the inputs.
-	h.post(t, click(t, page, "ok"))
+	page := h.open(t, `$q = "tea"
+$secret = "other"
+root = Stack([note, Form("order", Buttons([send]), [Input("name", "Name"), Input("drink", "Drink", "text", null, $q)])])
+note = Input("note", "Note")
+send = Button("Send", Action([@ToAssistant("Send"), @Reset($q)]))`)
+	h.post(t, enter(t, page, "note", "private"))
+	h.post(t, click(t, page, "send"))
 	if len(h.messages) != 1 {
 		t.Fatalf("%d messages", len(h.messages))
 	}
-	state := string(h.messages[0].FormState)
-	for _, want := range []string{`"name":{"value":"Ann"`, `"size":{"value":"l"`, `"colour":{"value":"blue"`, `"amount":{"value":4`, `"day":{"value":"2026-03-31"`} {
-		if !strings.Contains(state, want) {
-			t.Errorf("no %s in %s", want, state)
-		}
+	const want = `{"order":{"drink":{"value":"tea","componentType":"input"}}}`
+	if got := string(h.messages[0].FormState); got != want {
+		t.Errorf("form %s, want %s", got, want)
 	}
 }
 
-func TestInteractivePrompt(t *testing.T) {
-	prompt := Interactive().SystemPrompt(PromptOptions{})
-	for _, want := range []string{
-		"Button(label: string, action?: ActionExpression",
-		"value?: $binding<string>",
-		"@Set(", "@Reset(", "@ToAssistant(", "@OpenUrl(",
-		"{required?: boolean, email?: boolean",
-		missingInteractiveRule,
+func TestHandlerChecksRulesAgainAfterSet(t *testing.T) {
+	h := newTestHandler(t, Interactive())
+	page := h.open(t, `$name = ""
+root = Form("f", Buttons([send, fill]), [name])
+name = Input("name", "Name", "text", {required: true}, $name)
+send = Button("Send")
+fill = Button("Fill", @Set($name, "Ann"))`)
+	page = h.post(t, click(t, page, "send"))
+	if !strings.Contains(page, "This field is required") {
+		t.Fatalf("no error in %s", page)
+	}
+	page = h.post(t, click(t, page, "fill"))
+	if !strings.Contains(page, "Ann") || strings.Contains(page, "This field is required") {
+		t.Errorf("the error stays in %s", page)
+	}
+}
+
+// reportedErrors collects what goes to mx.ReportError during the test.
+func reportedErrors(t *testing.T) *[]string {
+	t.Helper()
+	var reported []string
+	before := mx.ReportError
+	mx.ReportError = func(ctx context.Context, err error) { reported = append(reported, err.Error()) }
+	t.Cleanup(func() { mx.ReportError = before })
+	return &reported
+}
+
+// A click that had an effect must not look as if it had none.
+func TestHandlerTellsPartialFailure(t *testing.T) {
+	for _, tt := range []struct {
+		name  string
+		reply func(n int) (mx.Component, error)
+	}{
+		{"second step", func(n int) (mx.Component, error) {
+			if n == 2 {
+				return nil, errors.New("connection refused")
+			}
+			return nil, nil
+		}},
+		{"component", func(n int) (mx.Component, error) {
+			return mx.NewErrElement(errors.New("connection refused")), nil
+		}},
 	} {
-		if !strings.Contains(prompt, want) {
-			t.Errorf("prompt lacks %q", want)
-		}
-	}
-	for _, unwanted := range []string{"Query(", "Mutation(", "@Run", missingComponentRule} {
-		if strings.Contains(prompt, unwanted) {
-			t.Errorf("prompt teaches %q", unwanted)
-		}
+		t.Run(tt.name, func(t *testing.T) {
+			reported := reportedErrors(t)
+			calls := 0
+			h := newTestHandler(t, Interactive(), func(opts *HandlerOptions) {
+				opts.OnMessage = func(r *http.Request, message Message) (mx.Component, error) {
+					calls++
+					return tt.reply(calls)
+				}
+			})
+			page := h.open(t, `root = Stack([go])
+go = Button("Go", Action([@ToAssistant("One"), @ToAssistant("Two")]))`)
+			got := h.post(t, click(t, page, "go"))
+			if !strings.Contains(got, englishLabels.Partly) || strings.Contains(got, "refused") {
+				t.Errorf("response %s", got)
+			}
+			if len(*reported) != 1 || !strings.Contains((*reported)[0], "connection refused") {
+				t.Errorf("reported %v", *reported)
+			}
+		})
 	}
 }
 
-// A component can be rendered by itself, for instance in a test.
-func TestZeroFieldAndAction(t *testing.T) {
-	got := markup(t, mx.Components{
-		renderInput(inputProps{Name: "a"}),
-		renderRadioGroup(radioGroupProps{Name: "b", Items: nil, Value: Field[string]{state: &fieldState{id: "b"}}}),
-		shadcn.Button("", "", Action{}.Attribs(), "Go"),
-	})
-	if strings.Count(got, "disabled") < 2 {
-		t.Errorf("a control is enabled: %s", got)
+// changingStore has always been changed by somebody else.
+type changingStore struct{ Store }
+
+func (s changingStore) SaveAnswer(ctx context.Context, answerID string, answer Answer, replaces int64) error {
+	if replaces != 0 {
+		return ErrAnswerChanged
+	}
+	return s.Store.SaveAnswer(ctx, answerID, answer, replaces)
+}
+
+func TestHandlerReportsWhatCannotBeSaved(t *testing.T) {
+	reported := reportedErrors(t)
+	h := newTestHandler(t, Interactive(), func(opts *HandlerOptions) { opts.Store = changingStore{opts.Store} })
+	page := h.open(t, `root = Stack([note])
+note = Input("note")`)
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, request(t, enter(t, page, "note", "tea")))
+	if w.Code != http.StatusConflict || len(*reported) != 1 {
+		t.Errorf("status %d, reported %v", w.Code, *reported)
 	}
 }

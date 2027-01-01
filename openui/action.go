@@ -43,8 +43,9 @@ type actionState struct {
 	id, label, form string
 	plan            *oui.Plan
 	// exact identifies what the action does, and place the component by its
-	// statement, label and form. place is empty when another component has the
-	// same, such as the buttons of a repeated template.
+	// statement, label and form. place is empty when that does not tell which
+	// component it is: when another one has the same, or when it can come from a
+	// repeated template, whose only button may be for another item by now.
 	exact, place string
 	// sends reports that the action reaches the model or the application, and
 	// validates that the rules of the form are checked before.
@@ -97,6 +98,10 @@ func (a *actionState) token() string { return a.exact + "-" + a.place }
 // thousands of them.
 const maxActionTime = time.Second
 
+// maxEventActions bounds what one click sends to the model and the application.
+// Every step can be a call of the model.
+const maxEventActions = 10
+
 // action returns the action of a component for the value v of its argument p.
 func (r *renderer) action(p prop, v oui.Value) (Action, error) {
 	plan, isPlan := v.(*oui.Plan)
@@ -104,7 +109,7 @@ func (r *renderer) action(p prop, v oui.Value) (Action, error) {
 		return Action{}, errType
 	}
 	e := r.owner
-	s := &actionState{id: r.id("action"), label: textProp(e, "label"), form: r.form, plan: plan}
+	s := &actionState{id: r.id("action", r.current.key), label: textProp(e, "label"), form: r.form, plan: plan}
 	if r.streaming || isPlan && plan.Len() == 0 {
 		return Action{s}, nil
 	}
@@ -115,11 +120,13 @@ func (r *renderer) action(p prop, v oui.Value) (Action, error) {
 		return Action{}, errFrameTooLarge
 	}
 	steps := make(oui.List, len(actions))
+	events := 0
 	s.sends = plan == nil
 	for i, action := range actions {
 		switch action.Name {
 		case "Set", "Reset":
 		case "OpenUrl":
+			events++
 			raw, _ := scalarText(action.Args[0])
 			href, ok := r.lib.checkURL(r.ctx, raw)
 			if !ok {
@@ -140,19 +147,32 @@ func (r *renderer) action(p prop, v oui.Value) (Action, error) {
 			name, _ := action.Args[0].(oui.String)
 			s.sends = s.sends || r.mutations[string(name)]
 		default: // ToAssistant, or an action of the application
+			events++
 			s.sends = true
 		}
 		steps[i] = oui.List{oui.String(action.Name), action.Args}
 	}
+	if events > maxEventActions {
+		r.report(Problem{
+			Code:      "too-large",
+			Statement: e.Statement,
+			Component: e.Name,
+			Path:      "/" + p.name,
+			Message:   fmt.Sprintf("the button sends or opens %d things at once, and at most %d are allowed, so it is disabled", events, maxEventActions),
+			Hint:      "Send one message that says everything",
+		})
+		return Action{s}, nil
+	}
 	if !r.interactive {
 		return Action{s}, nil
 	}
-	variant := textProp(e, "variant")
-	s.validates = s.sends && s.form != "" && variant != "secondary" && variant != "tertiary"
+	variant := buttonVariant(textProp(e, "variant"))
+	s.validates = s.sends && s.form != "" && variant != buttonSecondary && variant != buttonTertiary
 	s.enabled = true
-	s.exact = shortHash("exact", s.label, s.form, strconv.FormatBool(plan == nil), string(oui.MarshalJSON(steps)))
-	if r.places[placeOf(e)] == 1 {
-		s.place = shortHash("place", e.Statement, e.Name, s.label, s.form)
+	// The salt keeps the user from finding out by trial what an action does.
+	s.exact = shortHash(r.salt, "exact", s.label, s.form, strconv.FormatBool(s.validates), strconv.FormatBool(plan == nil), string(oui.MarshalJSON(steps)))
+	if r.places[placeOf(e)] == 1 && (e.Statement != "" || !r.repeats) {
+		s.place = shortHash(r.salt, "place", e.Statement, e.Name, s.label, s.form)
 	}
 	r.actions = append(r.actions, s)
 	return Action{s}, nil
@@ -185,10 +205,11 @@ func countPlaces(v oui.Value, counts map[place]int) {
 	}
 }
 
-// id returns an id for an element of the current component. It is the same in
-// every frame, which is what keeps the focus on it.
-func (r *renderer) id(kind string) string {
-	key := kind + "/" + r.current.key
+// id returns an id for an element of the current component, which key tells from
+// the others. It is the same in every frame, which is what keeps the focus on
+// the element.
+func (r *renderer) id(kind, key string) string {
+	key = kind + "/" + key
 	r.ids[key]++
 	return "ou-" + shortHash(r.answerID, key, strconv.Itoa(r.ids[key]))
 }

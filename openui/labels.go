@@ -15,6 +15,9 @@ type Labels struct {
 	// Failed is shown when a click or an input could not be sent or carried
 	// out.
 	Failed string
+	// Partly is shown when a click was carried out, but not completely, so that
+	// clicking again would repeat a part of it.
+	Partly string
 	// Choose is the first option of a Select without a placeholder.
 	Choose string
 	// Validation translates the message of a validation rule, such as "This
@@ -30,6 +33,7 @@ var DefaultLabels = englishLabels
 var englishLabels = Labels{
 	Changed: "This has changed in the meantime. Please look at it again.",
 	Failed:  "That did not work. Please try again.",
+	Partly:  "Only a part of that worked. Please reload the page before you try again.",
 	Choose:  "Choose…",
 }
 
@@ -47,6 +51,7 @@ func LabelsFromContext(ctx context.Context) Labels {
 	l, _ := ctx.Value(ctxKeyLabels{}).(Labels)
 	l.Changed = cmp.Or(l.Changed, DefaultLabels.Changed, englishLabels.Changed)
 	l.Failed = cmp.Or(l.Failed, DefaultLabels.Failed, englishLabels.Failed)
+	l.Partly = cmp.Or(l.Partly, DefaultLabels.Partly, englishLabels.Partly)
 	l.Choose = cmp.Or(l.Choose, DefaultLabels.Choose, englishLabels.Choose)
 	if l.Validation == nil {
 		l.Validation = DefaultLabels.Validation

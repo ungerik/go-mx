@@ -281,6 +281,88 @@ return { text: text() };`,
 	}.run(t, &got)
 }
 
+// What is entered after a click was not there when the user clicked.
+func TestScriptSendsValuesOfTheTimeOfTheClick(t *testing.T) {
+	var got struct{ Value string }
+	h := testPage{
+		program: searchProgram,
+		change:  addToChat,
+		test: /*js*/ `
+const field = input('Search');
+document.addEventListener('htmx:beforeSend', () => {
+  type(field, 'tea');
+  button('Find').click();
+  type(field, 'coffee');
+}, { once: true });
+type(field, 'milk');
+await until('the message', () => document.getElementById('chat').textContent);
+await until('the last value', () => text().includes('query: coffee'));
+return { value: field.value };`,
+	}.run(t, &got)
+	if len(h.messages) != 1 || h.messages[0].Text != "Find tea" || got.Value != "coffee" {
+		t.Errorf("messages %v, want \"Find tea\"; the input has %q", h.messages, got.Value)
+	}
+}
+
+// The server can answer the first click before the second one of a double click.
+func TestScriptSendsDoubleClickOnce(t *testing.T) {
+	var got struct{ Done bool }
+	h := testPage{
+		program: searchProgram,
+		change:  addToChat,
+		test: /*js*/ `
+const click = (detail) => button('Find').dispatchEvent(new MouseEvent('click', { bubbles: true, detail }));
+click(1);
+await until('the message', () => document.getElementById('chat').textContent);
+click(2);
+await wait(500);
+return { done: true };`,
+	}.run(t, &got)
+	if len(h.messages) != 1 {
+		t.Errorf("%d messages, want 1", len(h.messages))
+	}
+}
+
+func TestScriptSendsTheCopyThatWasChanged(t *testing.T) {
+	var got struct{ Values []string }
+	testPage{
+		program: `$q = ""
+root = Stack([search, search, TextContent("query: " + $q)])
+search = Input("q", "Search", "text", null, $q)`,
+		test: /*js*/ `
+const fields = Array.from(document.querySelectorAll('[placeholder="Search"]'));
+type(fields[1], 'tea');
+await until('the query', () => text().includes('query: tea'));
+return { values: fields.map((f) => f.value) };`,
+	}.run(t, &got)
+	if strings.Join(got.Values, " ") != "tea tea" {
+		t.Errorf("the inputs have %q", got.Values)
+	}
+}
+
+// An input keeps its identity when something appears before it.
+func TestScriptKeepsInputThatMoves(t *testing.T) {
+	var got struct {
+		Same, Focused bool
+		Meanwhile     string
+	}
+	testPage{
+		program: `$q = ""
+root = Stack([$q == "" ? null : TextContent("Searching"), Input("q", "Search", "text", null, $q), TextContent("query: " + $q)])`,
+		test: /*js*/ `
+const field = input('Search');
+let meanwhile;
+document.addEventListener('htmx:beforeSend', () => type(field, 'ab'), { once: true });
+document.addEventListener('htmx:afterSwap', () => { meanwhile = input('Search').value; }, { once: true });
+type(field, 'a');
+await until('the query', () => text().includes('query: ab'));
+return { same: field === input('Search'), focused: document.activeElement === field, meanwhile };`,
+	}.run(t, &got)
+	if !got.Same || !got.Focused || got.Meanwhile != "ab" {
+		t.Errorf("the input was replaced, or lost the focus or its text: %+v", got)
+	}
+}
+
 func TestScriptForm(t *testing.T) {
 	var got struct {
 		Focused, Invalid bool

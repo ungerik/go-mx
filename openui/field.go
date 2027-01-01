@@ -72,6 +72,8 @@ type fieldState struct {
 	enabled   bool
 	// choices are the values the browser may send; nil allows any.
 	choices []string
+	// shown is what the input shows when it cannot show the value it has.
+	shown oui.Value
 }
 
 func (*Field[T]) valueKind() propKind {
@@ -126,8 +128,8 @@ func (f Field[T]) Value() T { return f.value }
 // IsSet reports whether there is a value, also an empty one.
 func (f Field[T]) IsSet() bool { return f.set }
 
-// place returns the state, also for the zero Field.
-func (f Field[T]) place() *fieldState {
+// stateOrZero returns the state, also for the zero Field.
+func (f Field[T]) stateOrZero() *fieldState {
 	if f.state == nil {
 		return &fieldState{}
 	}
@@ -135,13 +137,13 @@ func (f Field[T]) place() *fieldState {
 }
 
 // Required reports whether the [Rules] of the input ask for a value.
-func (f Field[T]) Required() bool { return f.place().required }
+func (f Field[T]) Required() bool { return f.stateOrZero().required }
 
 // Error returns the message of the rule the value breaks, if there is one and
 // the component has to show it, in an element with the id [Field.ErrorID].
 // Inside of a component with a [Control] it is empty: that one shows it.
 func (f Field[T]) Error() string {
-	if s := f.place(); s.control == nil {
+	if s := f.stateOrZero(); s.control == nil {
 		return s.err
 	}
 	return ""
@@ -149,7 +151,7 @@ func (f Field[T]) Error() string {
 
 // ErrorID returns the id of the element that shows [Field.Error], which the
 // input's aria-describedby names.
-func (f Field[T]) ErrorID() string { return f.place().id + errorSuffix }
+func (f Field[T]) ErrorID() string { return f.stateOrZero().id + errorSuffix }
 
 // Suffixes of the ids that belong to an input.
 const (
@@ -163,7 +165,7 @@ const (
 // package needs, the aria attributes, and disabled while the program is
 // streaming. The component adds the value itself.
 func (f Field[T]) Attribs() []mx.Attrib {
-	s := f.place()
+	s := f.stateOrZero()
 	attribs := append(s.attribs(), s.ariaAttribs()...)
 	if s.control == nil && s.label != "" {
 		attribs = append(attribs, html.Attrib("aria-label", s.label))
@@ -178,7 +180,7 @@ func (f Field[T]) Attribs() []mx.Attrib {
 // input, such as a shadcn.RadioGroup, except its role. What is checked inside of
 // it is its value.
 func (f Field[T]) GroupAttribs() []mx.Attrib {
-	s := f.place()
+	s := f.stateOrZero()
 	attribs := append(s.attribs(), s.ariaAttribs()...)
 	switch {
 	case s.control != nil:
@@ -193,7 +195,7 @@ func (f Field[T]) GroupAttribs() []mx.Attrib {
 // value inside of the element with [Field.GroupAttribs]: its id, name and value,
 // and whether it is checked or disabled. See [Field.OptionID].
 func (f Field[T]) OptionAttribs(value string) []mx.Attrib {
-	attribs := []mx.Attrib{html.ID(f.OptionID(value)), html.Name(f.place().id), html.Value(value)}
+	attribs := []mx.Attrib{html.ID(f.OptionID(value)), html.Name(f.stateOrZero().id), html.Value(value)}
 	checked := false
 	switch v := any(f.value).(type) {
 	case string:
@@ -204,7 +206,7 @@ func (f Field[T]) OptionAttribs(value string) []mx.Attrib {
 	if checked {
 		attribs = append(attribs, html.Checked)
 	}
-	if !f.place().enabled {
+	if !f.stateOrZero().enabled {
 		attribs = append(attribs, html.Disabled)
 	}
 	return attribs
@@ -213,18 +215,44 @@ func (f Field[T]) OptionAttribs(value string) []mx.Attrib {
 // OptionID returns the id of the radio button or checkbox for value, for the
 // element that labels it.
 func (f Field[T]) OptionID(value string) string {
-	return f.place().id + "-" + shortHash(value)
+	return f.stateOrZero().id + "-" + shortHash(value)
 }
 
 // Name returns the name that the options of the input share.
-func (f Field[T]) Name() string { return f.place().id }
+func (f Field[T]) Name() string { return f.stateOrZero().id }
 
 // Choices names the values the user can choose from. The handler refuses all
-// others, which only a changed page can send. A Field[map[string]bool] needs
-// them: the browser sends the options that are on, and the rest is off.
+// others, which only a changed page can send. When the program gives the input
+// another one, it counts as not chosen. A Field[map[string]bool] needs the
+// choices: the browser sends the options that are on, and the rest is off.
 func (f Field[T]) Choices(values ...string) {
+	if f.state == nil {
+		return
+	}
+	f.state.choices = append([]string{}, values...)
+	switch v := any(f.value).(type) {
+	case string:
+		if f.set && v != "" && !slices.Contains(values, v) {
+			f.state.shown = oui.String("")
+		}
+	case map[string]bool:
+		shown := oui.NewMap(len(v))
+		for _, name := range values {
+			if on, ok := v[name]; ok {
+				shown.Set(name, oui.Bool(on))
+			}
+		}
+		if shown.Len() < len(v) {
+			f.state.shown = shown
+		}
+	}
+}
+
+// shows notes that the input shows v, because it cannot show its value. A click
+// that sends the input then sends v, which is what the user agreed to.
+func (f Field[T]) shows(v oui.Value) {
 	if f.state != nil {
-		f.state.choices = append([]string{}, values...)
+		f.state.shown = v
 	}
 }
 
@@ -296,7 +324,7 @@ func (s *fieldState) parse(sent []string) (oui.Value, bool) {
 
 // Rules are the validation rules of an input, as a field of its props: an object
 // the model writes, such as {required: true, minLength: 3}. The server checks
-// them when a button sends the form around the input, and
+// them when a button sends the form around the input, not outside of a form, and
 // [Field.Error] and [Control].Error have the message.
 type Rules struct {
 	// Required reports whether the input needs a value.
@@ -371,7 +399,6 @@ func (r *renderer) field(kind propKind, v oui.Value) *fieldState {
 		name:      textProp(e, "name"),
 		component: strings.ToLower(e.Name),
 		kind:      kind,
-		id:        r.id("field"),
 		label:     cmp.Or(textProp(e, "placeholder"), strings.ReplaceAll(textProp(e, "name"), "_", " ")),
 		control:   r.current.control,
 		required:  rulesOf(e.Prop("rules")).Required,
@@ -383,6 +410,13 @@ func (r *renderer) field(kind propKind, v oui.Value) *fieldState {
 		s.initial = v
 	}
 	s.token = shortHash("field", s.form, s.name, s.binding, s.component)
+	// An input written inside of another component is known by what it is for:
+	// its place changes when something appears before it.
+	key := r.current.key
+	if e.Statement == "" {
+		key = s.token
+	}
+	s.id = r.id("field", key)
 	if r.interactive {
 		if message := r.runtime.FieldError(s.form, s.name); message != "" {
 			s.err = LabelsFromContext(r.ctx).validation(message)

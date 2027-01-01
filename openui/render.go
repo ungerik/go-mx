@@ -70,9 +70,12 @@ type renderer struct {
 	answerID string
 	runtime  *oui.Runtime
 	// mutations holds the names of the program's mutations, and places counts
-	// the components of each place.
+	// the components of each place. repeats reports that the program has a
+	// repeated template, and salt makes the hashes of its actions its own.
 	mutations map[string]bool
 	places    map[place]int
+	repeats   bool
+	salt      string
 
 	// current is the component whose props are being decoded, and owner the
 	// element the props belong to: that of current, or a data component in it.
@@ -503,7 +506,9 @@ func scalarText(v oui.Value) (string, bool) {
 	return "", false
 }
 
-// decodeParams returns the arguments of an action made with DefineAction.
+// decodeParams returns the arguments of an action made with DefineAction. The
+// language runtime has checked them: a button whose action has a wrong one is
+// disabled.
 func (l *Library) decodeParams(ctx context.Context, c *Component, params *oui.Map) (reflect.Value, error) {
 	r := &renderer{ctx: ctx, lib: l, known: make(map[Problem]bool)}
 	e := &oui.Element{Name: c.name, Props: params}

@@ -31,8 +31,8 @@ var scriptJS string
 func Script() *mx.Element { return html.ScriptJS(scriptJS) }
 
 // SwapFrames returns the attributes of the element that shows the frames
-// [Stream.SendSSE] sends as the given event. It is inside of the element with
-// the connection, or that element itself:
+// [Stream.SendSSE] sends as the given event. It is an element of its own inside of
+// the one with the connection, because both need an hx-ext attribute:
 //
 //	html.Div(hx.Ext("sse"), hx.SSEConnect(url), hx.SSEClose("done"),
 //		html.Div(openui.SwapFrames("frame")),

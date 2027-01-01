@@ -13,10 +13,11 @@ if (!window.mxOpenUI) {
   const stateOf = (root) => {
     let state = interfaces.get(root.id);
     if (!state) {
-      // dirty holds the tokens of the fields with a value the server does not
-      // have yet, queue the tokens of the clicks to send, and flush asks for a
-      // request after the one that is sending.
-      state = { dirty: new Set(), queue: [], sending: null, flush: false, timer: 0 };
+      // dirty holds the fields with a value the server does not have yet, by
+      // their tokens: the one the user changed, because a program can show the
+      // same field twice. queue holds the clicks to send, each with the values
+      // at its time, and flush asks for a request after the one that is sending.
+      state = { dirty: new Map(), queue: [], sending: null, flush: false, timer: 0 };
       interfaces.set(root.id, state);
     }
     return state;
@@ -33,6 +34,27 @@ if (!window.mxOpenUI) {
     return [field.value];
   };
 
+  // take returns the changed fields and their values, to be sent.
+  const take = (root, state) => {
+    clearTimeout(state.timer);
+    state.flush = false;
+    const fields = new Map();
+    const values = {};
+    for (const [token, changed] of state.dirty) {
+      const field = root.contains(changed) && tokenOf(changed) === token
+        ? changed : Array.from(fieldsOf(root)).find((f) => tokenOf(f) === token);
+      if (!field) continue; // it is no longer shown
+      fields.set(token, field);
+      values['value-' + token] = valuesOf(field);
+    }
+    state.dirty.clear();
+    return { fields, values };
+  };
+
+  // isUnsent reports whether the page has a newer value than the server.
+  const isUnsent = (state, token) =>
+    state.dirty.has(token) || state.queue.some((event) => event.fields.has(token));
+
   const say = (root, text) => {
     const status = root.querySelector(':scope > [data-mx-openui-status]');
     if (status) status.textContent = text;
@@ -48,19 +70,11 @@ if (!window.mxOpenUI) {
       interfaces.delete(id);
       return;
     }
-    clearTimeout(state.timer);
-    const action = state.queue.shift();
-    const values = { field: [] };
-    for (const field of fieldsOf(root)) {
-      const token = tokenOf(field);
-      if (!state.dirty.delete(token)) continue;
-      values.field.push(token);
-      values['value-' + token] = valuesOf(field);
-    }
-    state.dirty.clear(); // the rest is no longer shown
-    if (action) values.action = action;
-    if (!action && !values.field.length) return;
-    state.sending = { action };
+    const event = state.queue.shift() ?? take(root, state);
+    if (!event.action && !event.fields.size) return;
+    const values = { ...event.values, field: Array.from(event.fields.keys()) };
+    if (event.action) values.action = event.action;
+    state.sending = event;
     root.setAttribute('aria-busy', 'true');
     let successful = false;
     const done = (event) => {
@@ -89,16 +103,15 @@ if (!window.mxOpenUI) {
     if (!successful) {
       // The values go with the next request. The clicks were made with them in
       // mind, so the user has to repeat those.
-      for (const token of values.field) state.dirty.add(token);
+      for (const { fields } of [event, ...state.queue]) {
+        for (const [token, field] of fields) if (!state.dirty.has(token)) state.dirty.set(token, field);
+      }
       state.queue.length = 0;
       state.flush = false;
       say(current, current.dataset.mxOpenuiFailed);
       return;
     }
-    if (state.queue.length || state.flush) {
-      state.flush = false;
-      send(id);
-    }
+    if (state.queue.length || state.flush) send(id);
   };
 
   // changed notes that the user changed a field, and sends it after delay
@@ -108,7 +121,7 @@ if (!window.mxOpenUI) {
     const root = field?.closest(ROOT);
     if (!root) return;
     const state = stateOf(root);
-    state.dirty.add(tokenOf(field));
+    state.dirty.set(tokenOf(field), field);
     clearTimeout(state.timer);
     if (delay === null) return;
     state.timer = setTimeout(() => {
@@ -129,15 +142,18 @@ if (!window.mxOpenUI) {
     if (!root || button.disabled) return;
     const state = stateOf(root);
     const action = button.dataset.mxOpenuiAction;
-    // A double click must not send a message twice, but may add 1 twice.
-    if ('mxOpenuiSends' in button.dataset && (state.sending?.action === action || state.queue.includes(action))) return;
-    state.queue.push(action);
+    // A double click must not send a message twice, but may add 1 twice. The
+    // server may have answered the first click before the second one.
+    if ('mxOpenuiSends' in button.dataset &&
+      (event.detail > 1 || state.sending?.action === action || state.queue.some((e) => e.action === action))) return;
+    // What the user enters from now on was not there when they clicked.
+    state.queue.push({ action, ...take(root, state) });
     send(root.id);
   });
 
   // Enter in an input clicks the button that sends its form, as in a <form>.
   document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Enter' || event.isComposing || event.defaultPrevented) return;
+    if (event.key !== 'Enter' || event.repeat || event.isComposing || event.defaultPrevented) return;
     const field = event.target;
     if (!field.matches?.('input' + FIELD + '[data-mx-openui-form]')) return;
     event.preventDefault();
@@ -165,7 +181,8 @@ if (!window.mxOpenUI) {
         const token = node.dataset?.mxOpenuiField;
         if (!token || token !== next.dataset?.mxOpenuiField) return true;
         const root = node.closest(ROOT);
-        return !(root && interfaces.get(root.id)?.dirty.has(token));
+        const state = root && interfaces.get(root.id);
+        return !(state && isUnsent(state, token));
       },
     };
     if (!target.matches(ROOT)) {

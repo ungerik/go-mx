@@ -24,9 +24,6 @@ const (
 	maxEventBytes = 256 << 10
 	// maxStateBytes bounds the stored state of one answer.
 	maxStateBytes = 1 << 20
-	// maxEventActions bounds what one click sends to the model and the
-	// application. Every step can be a call of the model.
-	maxEventActions = 10
 	// maxSaveAttempts bounds how often an event is applied again because
 	// another one was faster.
 	maxSaveAttempts = 5
@@ -59,7 +56,8 @@ type HandlerOptions struct {
 	//
 	// The state of the answer is stored already. When OnMessage returns an
 	// error, the user gets its [mx.UserMessage] or else [Labels].Failed, and can
-	// click again.
+	// click again. When the click had another effect before, or the component
+	// fails to render, the user gets [Labels].Partly instead.
 	OnMessage func(r *http.Request, message Message) (mx.Component, error)
 	// CrossOrigin tells which requests come from another site, and are refused.
 	// Nil allows only those of the same origin.
@@ -75,7 +73,8 @@ type Event struct {
 	// FormState is a JSON object with what the user entered, as the OpenUI Lang
 	// specification has it in section 6.3: {"form": {"field": {"value": …,
 	// "componentType": …}}}, or outside of a form all variables and fields of the
-	// answer. An input bound to a variable is not among the fields of its form.
+	// answer. An input bound to a variable is among the fields of its form too,
+	// with the value it had when the user clicked.
 	//
 	// The user can send anything here, whatever the inputs offer.
 	FormState json.RawMessage
@@ -268,9 +267,11 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Not Found", http.StatusNotFound)
 		return
 	case errors.Is(err, ErrAnswerChanged):
+		mx.ReportHiddenError(r.Context(), err)
 		http.Error(w, "Conflict", http.StatusConflict)
 		return
 	case errors.Is(err, errStateTooLarge):
+		mx.ReportHiddenError(r.Context(), err)
 		http.Error(w, "Request Entity Too Large", http.StatusRequestEntityTooLarge)
 		return
 	case err != nil:
@@ -278,13 +279,17 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// The state is stored, so from here on nothing happens twice.
-	added, err := h.deliver(r, s, &result)
+	// The state is stored, so from here on a failure is a part of the response:
+	// one that looks as if nothing had happened would invite a second click.
+	added, partly, err := h.deliver(r, s, &result)
 	if err != nil {
 		message, forUser := mx.UserMessage(err)
 		if !forUser {
 			message = LabelsFromContext(r.Context()).Failed
 			mx.ReportHiddenError(r.Context(), err)
+		}
+		if partly {
+			message = LabelsFromContext(r.Context()).Partly
 		}
 		result.notice = message
 	}
@@ -371,7 +376,7 @@ func (s *Stream) act(ctx context.Context, event url.Values) rootState {
 		if clicked == nil {
 			result.notice = LabelsFromContext(ctx).Changed
 		} else {
-			result.focus = s.click(clicked)
+			result.focus = s.click(ctx, clicked)
 		}
 		s.Frame(ctx)
 	}
@@ -384,22 +389,30 @@ func (s *Stream) act(ctx context.Context, event url.Values) rootState {
 // something else after every click.
 func (s *Stream) findAction(token string) *actionState {
 	exact, place, _ := strings.Cut(token, "-")
+	var found *actionState
 	for _, a := range s.actions {
-		if a.exact == exact {
+		switch {
+		case a.exact == exact && a.place == place:
 			return a
+		case a.exact == exact && (found == nil || found.exact != exact):
+			found = a
+		case place != "" && a.place == place && found == nil:
+			found = a
 		}
 	}
-	for _, a := range s.actions {
-		if place != "" && a.place == place {
-			return a
-		}
-	}
-	return nil
+	return found
 }
 
 // click runs the action a, unless the form around it breaks a rule. Then it
 // returns the id of the first input that does.
-func (s *Stream) click(a *actionState) (focus string) {
+func (s *Stream) click(ctx context.Context, a *actionState) (focus string) {
+	if a.sends && s.keepShown(a.form) {
+		// The action can depend on a value that was replaced.
+		s.Frame(ctx)
+		if now := s.findAction(a.token()); now != nil {
+			a = now
+		}
+	}
 	if a.validates {
 		broken := s.runtime.Validate(a.form)
 		s.failed = slices.DeleteFunc(s.failed, func(form string) bool { return form == a.form })
@@ -414,35 +427,93 @@ func (s *Stream) click(a *actionState) (focus string) {
 			return ""
 		}
 	}
-	if a.sends {
-		s.keepDefaults(a.form)
-	}
+	bound := s.boundFields(a.form)
+	before := len(s.events)
 	s.run(s.runtime.Act(a.label, a.form, a.plan))
+	for i := before; i < len(s.events); i++ {
+		s.events[i].FormState = formState(s.events[i], bound)
+	}
+	s.validateFailed()
 	return ""
 }
 
-// keepDefaults stores the values that the inputs of a form show without the user
-// having changed them, which are missing from what is sent otherwise.
-func (s *Stream) keepDefaults(form string) {
+// keepShown stores what the inputs of a form show without the user having
+// entered it, so that this is what gets checked and sent. It reports whether a
+// value was replaced that the input cannot show.
+func (s *Stream) keepShown(form string) (replaced bool) {
 	for _, f := range s.fields {
-		if f.form == form && f.binding == "" && f.initial != nil && s.runtime.Field(f.form, f.name) == nil {
-			s.run(s.runtime.SetField(f.form, f.component, f.name, f.initial))
+		if f.form != form {
+			continue
+		}
+		v := f.shown
+		switch {
+		case v != nil:
+			replaced = true
+		case f.binding == "" && f.initial != nil && s.runtime.Field(f.form, f.name) == nil:
+			v = f.initial
+		default:
+			continue
+		}
+		if f.binding != "" {
+			s.run(s.runtime.SetState(f.binding, v))
+		} else {
+			s.run(s.runtime.SetField(f.form, f.component, f.name, v))
 		}
 	}
+	return replaced
+}
+
+// boundFields returns the inputs of a form that keep their value in a variable,
+// as they are now, in the shape of [Event].FormState.
+func (s *Stream) boundFields(form string) *oui.Map {
+	fields := oui.NewMap(0)
+	if form == "" {
+		return fields // the variables themselves are sent
+	}
+	for _, f := range s.fields {
+		if f.form == form && f.binding != "" {
+			field := oui.NewMap(2)
+			field.Set("value", s.runtime.Field("", f.binding))
+			field.Set("componentType", oui.String(f.component))
+			fields.Set(f.name, field)
+		}
+	}
+	return fields
+}
+
+// formState returns what an event says about the form around the button: its
+// inputs, with the bound ones. For a form without any other input that has a
+// value, the language runtime gives all variables and inputs of the answer.
+func formState(e oui.Event, bound *oui.Map) oui.Value {
+	if e.FormName == "" {
+		return e.FormState
+	}
+	fields := oui.NewMap(bound.Len())
+	if state, ok := e.FormState.(*oui.Map); ok {
+		if data, ok := state.Get(e.FormName); ok {
+			if data, ok := data.(*oui.Map); ok {
+				fields = data.Clone()
+			}
+		}
+	}
+	for name, field := range bound.All() {
+		fields.Set(name, field)
+	}
+	form := oui.NewMap(1)
+	form.Set(e.FormName, fields)
+	return form
 }
 
 // deliver hands the events of a click to the application, in order, until one
-// fails. It returns what the application adds to the response.
-func (h *Handler) deliver(r *http.Request, s *Stream, result *rootState) (added mx.Components, err error) {
+// fails. It returns what the application adds to the response, and with an error
+// whether the application has carried out something nevertheless.
+func (h *Handler) deliver(r *http.Request, s *Stream, result *rootState) (added mx.Components, partly bool, err error) {
 	defer func() {
 		if p := recover(); p != nil {
 			err = errs.AsErrorWithDebugStack(p)
 		}
 	}()
-	for i, e := range s.events {
-		if i == maxEventActions {
-			return added, errs.Errorf("openui: a button of answer %q has more than %d steps", s.answerID, maxEventActions)
-		}
+	for _, e := range s.events {
 		event := Event{AnswerID: s.answerID, Form: e.FormName, FormState: oui.MarshalJSON(e.FormState)}
 		var comp mx.Component
 		switch e.Type {
@@ -463,13 +534,20 @@ func (h *Handler) deliver(r *http.Request, s *Stream, result *rootState) (added 
 			comp, err = h.runAction(r, event, e)
 		}
 		if err != nil {
-			return added, err
+			return added, partly, err
 		}
-		if comp != nil {
-			added = append(added, comp)
+		partly = true
+		if comp == nil {
+			continue
 		}
+		var markup bytes.Buffer
+		err = comp.Render(r.Context(), mx.DefaultWriterFactory.NewWriter(&markup))
+		if err != nil {
+			return added, partly, err
+		}
+		added = append(added, mx.Raw(markup.String()))
 	}
-	return added, nil
+	return added, false, nil
 }
 
 // runAction runs an action made with DefineAction.

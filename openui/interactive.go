@@ -6,8 +6,12 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"math"
 	"strconv"
 	"sync"
+	"time"
+
+	oui "github.com/Aniket-508/openui-go/openui-lang"
 
 	"unger.software/go-mx"
 	"unger.software/go-mx/html"
@@ -34,7 +38,7 @@ func InteractiveComponents() []Component {
 		Define("Buttons", "Row of Buttons that belong together", renderButtons),
 		Define("Form", `Inputs that are filled in together. name identifies it. buttons is a Buttons whose primary button sends the form: its message reaches you with the values of all inputs in the Form, by name, so never repeat them in the message`, renderForm),
 		Define("FormControl", "Input with its label and an optional hint. Every input in a Form is inside of one", renderFormControl),
-		Define("Input", `Single line of text. value is the initial text, or a $variable to use the text elsewhere in the interface while the user types`, renderInput),
+		Define("Input", `Single line of text. value is the initial text, or a $variable to use the text elsewhere in the interface while the user types. rules are only checked in a Form`, renderInput),
 		Define("TextArea", "Text of several lines", renderTextArea),
 		Define("Select", "Choice of one option from a menu, for more than about five options. value is the value of an item", renderSelect),
 		DefineData[selectItemProps]("SelectItem", "Option of a Select. value is what you receive, label what the user sees"),
@@ -402,9 +406,14 @@ type inputProps struct {
 }
 
 func renderInput(p inputProps) mx.Component {
+	value := p.Value.Value()
+	if _, err := strconv.ParseFloat(value, 64); p.Type == inputNumber && value != "" && err != nil {
+		value = "" // as the browser shows it
+		p.Value.shows(oui.String(""))
+	}
 	attribs := append(p.Value.Attribs(),
 		html.Type(string(p.Type.ValidOr(inputText))),
-		html.Value(p.Value.Value()),
+		html.Value(value),
 		// The names are the model's, and mean nothing to the browser.
 		html.AutoCompleteOff,
 	)
@@ -583,7 +592,10 @@ func renderSlider(p sliderProps) mx.Component {
 	}
 	value, shown := p.Min, "–"
 	if p.Value.IsSet() {
-		value = min(max(p.Value.Value(), p.Min), p.Max)
+		value = onSlider(p.Value.Value(), p.Min, p.Max, p.Step)
+		if value != p.Value.Value() {
+			p.Value.shows(oui.Number(value))
+		}
 		shown = strconv.FormatFloat(value, 'f', -1, 64)
 	}
 	return withError(p.Value, html.DivClass("flex w-full items-center gap-3",
@@ -593,6 +605,19 @@ func renderSlider(p sliderProps) mx.Component {
 	))
 }
 
+// onSlider returns the value nearest to v that a slider can have.
+func onSlider(v, lowest, highest, step float64) float64 {
+	v = min(max(v, lowest), highest)
+	steps := math.Round((v - lowest) / step)
+	if lowest+steps*step > highest+step*1e-9 {
+		steps--
+	}
+	if on := lowest + steps*step; math.Abs(on-v) > step*1e-9 {
+		return math.Round(on*1e9) / 1e9 // without the noise of the multiplication
+	}
+	return v
+}
+
 type datePickerProps struct {
 	Name  string        `openui:"name"`
 	Rules Rules         `openui:"rules,optional"`
@@ -600,9 +625,14 @@ type datePickerProps struct {
 }
 
 func renderDatePicker(p datePickerProps) mx.Component {
+	value := p.Value.Value()
+	if _, err := time.Parse(time.DateOnly, value); value != "" && err != nil {
+		value = "" // as the browser shows it
+		p.Value.shows(oui.String(""))
+	}
 	return withError(p.Value, shadcn.Input(append(p.Value.Attribs(),
 		html.Type("date"),
-		html.Value(p.Value.Value()),
+		html.Value(value),
 		html.Class("w-fit"),
 	)...))
 }

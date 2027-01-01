@@ -163,6 +163,9 @@ func (s *Stream) Frame(ctx context.Context) (frame mx.Component, changed bool) {
 		known:       make(map[Problem]bool),
 	}
 	if s.ended && s.lib.interactive {
+		program := s.Text()
+		r.repeats = strings.Contains(program, "@Each")
+		r.salt = shortHash(s.answerID, program)
 		for _, name := range s.program.Mutations() {
 			r.mutations[name] = true
 		}
