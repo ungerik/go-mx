@@ -641,6 +641,7 @@ func TestHandlerShowsFailure(t *testing.T) {
 		{"message for the user", "@ToAssistant(\"Go\")", func() (mx.Component, error) { return nil, mx.FormMessage("Please wait a minute.") }, "Please wait a minute."},
 		// Another click would add 1 again.
 		{"error after a change", "@Set($n, $n + 1), @ToAssistant(\"Go\")", func() (mx.Component, error) { return nil, errors.New("connection refused") }, englishLabels.Partly},
+		{"error without a change", "@Set($n, 1), @ToAssistant(\"Go\")", func() (mx.Component, error) { return nil, errors.New("connection refused") }, englishLabels.Failed},
 		{"message after a change", "@Set($n, $n + 1), @ToAssistant(\"Go\")", func() (mx.Component, error) { return nil, mx.FormMessage("Please wait a minute.") }, "Please wait a minute. " + englishLabels.Partly},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

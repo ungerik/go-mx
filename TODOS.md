@@ -920,6 +920,25 @@ and load the URL into it when the response arrives.
 **Priority:** P3
 **Depends on:** None
 
+### A required `openui` input can be sent without a visible choice
+
+**What:** Check the `required` rule of an input against what it shows, when the
+program binds it to a variable whose value the input does not offer and that it
+shares with another input, or when it is a `CheckBoxGroup`.
+
+**Why:** In `CheckBoxGroup("topics", [CheckBoxItem("News", "", "news")], {required:
+true}, $topics)` with `$topics = {News: true}`, no box is checked, but the rule
+finds a value and the form is sent. It takes a mistake in the program, and the
+application gets what the input shows.
+
+**Context:** `Stream.keepShown` in `openui/handler.go` replaces such a value only
+when no other input shows the variable. openui-go checks the variable
+(`Runtime.Validate`) and has no way to give it another value for one input.
+
+**Effort:** S
+**Priority:** P4
+**Depends on:** None
+
 ### Test `openui.Interactive` with real models
 
 **What:** Ask several hosted models for forms, filters and follow-up buttons with

@@ -442,8 +442,7 @@ func (s *Stream) click(ctx context.Context, a *actionState) (focus string, chang
 	if a.sends {
 		s.keepDefaults(a.form)
 	}
-	values, _ := s.runtime.Snapshot()
-	state := oui.MarshalJSON(values)
+	state := oui.MarshalJSON(s.runtime.State())
 	bound := s.boundFields(a.form)
 	before := len(s.events)
 	s.run(s.runtime.Act(a.label, a.form, a.plan))
@@ -451,8 +450,7 @@ func (s *Stream) click(ctx context.Context, a *actionState) (focus string, chang
 		s.events[i].FormState = formState(s.events[i], bound)
 	}
 	s.validateFailed()
-	values, _ = s.runtime.Snapshot()
-	return "", !bytes.Equal(state, oui.MarshalJSON(values))
+	return "", !bytes.Equal(state, oui.MarshalJSON(s.runtime.State()))
 }
 
 // keepShown replaces the values that the inputs of a form have but cannot show,
