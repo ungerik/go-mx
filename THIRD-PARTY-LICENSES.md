@@ -18,10 +18,13 @@ terms are reproduced below.
 | [Primer Octicons](https://github.com/primer/octicons)                  | `tools/gen-docs-site/layout.go` (the `mark-github` path, the GitHub logo) | MIT |
 | [One Monokai](https://github.com/azemoh/vscode-one-monokai)           | `highlight/theme.go` (color values), `highlight/testdata/onemonokai-color-theme.json` (theme file, test fixture) | MIT |
 | [go-pdf/fpdf](https://codeberg.org/go-pdf/fpdf)                       | `pdf/` engine (inlined source) | MIT |
+| [OpenUI](https://github.com/thesysdev/openui)                         | `openui/testdata/interactions/` (conformance fixtures) | MIT (license text next to them) |
+| [htmx](https://github.com/bigskysoftware/htmx), [htmx-ext-sse](https://github.com/bigskysoftware/htmx-extensions), [Idiomorph](https://github.com/bigskysoftware/idiomorph) | `openui/testdata/js/` (unchanged builds for the browser tests) | 0BSD |
 | [Unicode CLDR](https://github.com/unicode-org/cldr-json)              | `stdoptions/cldrdata.go` (generated data) | Unicode-3.0 |
 
 Some parts of go-mx point a browser at a third-party script or stylesheet on a
-public CDN instead of shipping it. Those files are **not redistributed in this
+public CDN instead of shipping it. Except for the copies the tests use
+(`openui/testdata/js/`), those files are **not redistributed in this
 repository** — go-mx only emits a URL and a Subresource Integrity hash — and
 they reach the browser under their own licenses:
 
@@ -29,11 +32,12 @@ they reach the browser under their own licenses:
 | ------------------------------------------ | ------------------------- | ------------ |
 | [htmx](https://github.com/bigskysoftware/htmx)                        | `hx.ScriptFromCDN`, `hx.ScriptDebugFromCDN` | 0BSD |
 | [htmx-ext-sse](https://github.com/bigskysoftware/htmx-extensions)     | `hx.ScriptSSEFromCDN`     | 0BSD |
+| [Idiomorph](https://github.com/bigskysoftware/idiomorph)              | `hx.ScriptIdiomorphFromCDN` | 0BSD |
 | [Shiki](https://github.com/shikijs/shiki)                             | `cmd/shadcn-gallery` demo | MIT |
 | [Tailwind CSS](https://github.com/tailwindlabs/tailwindcss)           | `cmd/shadcn-gallery` demo | MIT |
 
-The two htmx entries are reachable from the `hx` package itself, not only from
-a demo: any page built with `hx.ScriptFromCDN` in its head loads them.
+The htmx and Idiomorph entries are reachable from the `hx` package itself, not only from
+a demo: any page with one of these elements in its head loads the script.
 
 Regular Go module dependencies (see `go.mod`) carry their own licenses with the
 modules and are not reproduced here.

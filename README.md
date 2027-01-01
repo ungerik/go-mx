@@ -163,8 +163,9 @@ For streaming output or serving over HTTP, render a `Component` into an
 - **`openui`** — user interfaces written by a language model in
   [OpenUI Lang](https://www.openui.com) and rendered with `shadcn` components
   while the answer arrives: a library of display components, your own
-  components from Go structs, and the system prompt that teaches both to the
-  model. Display only so far. Its own nested module. See
+  components from Go structs, the system prompt that teaches both to the
+  model, and forms and buttons whose state and actions stay on the server. Its
+  own nested module. See
   [docs/openui/](docs/openui/index.md) and [openui/README.md](openui/README.md).
 - **`stdoptions`** — ISO 4217 currencies, ISO 639-1 languages and ISO 3166-1
   countries as named option lists for reflected form fields, English and

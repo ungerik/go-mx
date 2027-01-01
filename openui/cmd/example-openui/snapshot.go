@@ -23,7 +23,7 @@ func snapshotFile(rec recording) string {
 //
 // A static host cannot stream, so the snapshot drops the sse-connect
 // attribute and puts the content of the last events where the stream would
-// have put it.
+// have put it. Without a server behind them, buttons and inputs are disabled.
 func writeSnapshot(snap *snapshot.Options, handler http.Handler) error {
 	for _, rec := range recordings {
 		page, err := snapshot.Get(handler, pageURL(rec))
@@ -40,7 +40,7 @@ func writeSnapshot(snap *snapshot.Options, handler http.Handler) error {
 				return err
 			}
 		}
-		ui, problems := openui.Display().Render(context.Background(), rec.answer)
+		ui, problems := openui.Interactive().Render(context.Background(), rec.answer)
 		for event, content := range map[string]mx.Component{
 			eventProgram:  mx.Text(rec.answer),
 			eventUI:       ui,

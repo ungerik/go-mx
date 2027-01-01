@@ -120,10 +120,10 @@ internal details never leak back to the model or the user.
 
 `openui` treats every model response as untrusted input:
 
-- **No URL loading in `Display`.** None of the 17 components in `Display`
-  accepts a URL for an image, link, or stylesheet. A prompt-injected model
-  cannot exfiltrate conversation state via an image request.
-- **No execution.** Queries and mutations in a program never run. On `End()`,
+- **No URL loading.** No built-in component accepts a URL for an image or
+  stylesheet, and an `@OpenUrl` needs the consent of `Library.WithURLs`. A
+  prompt-injected model cannot exfiltrate conversation state via a request.
+- **Queries and mutations never run.** Queries and mutations in a program never run. On `End()`,
   every `Query` receives `tool-not-found`, keeping its fallback defaults so the
   rest of the UI still renders.
 - **Hard size budgets.** Input is cut off at 1 MiB (on a UTF-8 rune boundary).
@@ -136,6 +136,31 @@ internal details never leak back to the model or the user.
 - **No `role="alert"` on `Callout`.** Because each frame replaces the whole
   interface, a `Callout` with `role="alert"` would be re-announced by screen
   readers every 100 ms. `Display` uses `role="note"` instead.
+
+### State and actions stay on the server
+
+A program can have variables, inputs and buttons. The program and what the user did
+to it are kept in a store of the application, and the browser gets only a token for
+each button. A click sends the token; the server renders the stored program again,
+finds the button, runs its action and answers with the new interface. That has three
+effects:
+
+- **The page cannot be used to forge an action.** A changed request can only name a
+  button that the program has at this moment.
+- **A page can be closed and opened again** on another device, with every input as
+  the user left it.
+- **Every click costs a request.** The alternative, a signed state in the page,
+  needs no store, but shows the state to the user, grows with it, and lets an old
+  state be sent again.
+
+Between the click and its request the interface can have changed, in another tab or by
+the user's own typing. The server takes the button that does exactly what the
+clicked one did, or else the only one with the same label at the same place. If
+there is none, nothing happens and the user is told.
+
+The new interface is morphed into the page with Idiomorph rather than replacing it.
+An input whose text has not been sent yet is left alone, so nobody loses a character
+to a response that was on its way.
 
 ### Server-side responsive tables without JavaScript
 
@@ -155,12 +180,9 @@ JavaScript required, and screen readers never see the hidden form.
 
 Choosing server-rendered full frames gives up several things:
 
-- **No interactive state inside a streaming frame yet.** Because every SSE
-  frame replaces the target container's `innerHTML`, local browser state such
-  as an open `<details>` or focused input would reset on each frame. That is
-  why this version is display-only; interactive components (tabs, forms,
-  actions, live queries) are planned alongside a morphing swap in
-  [`openui/PLAN.md`](../../openui/PLAN.md).
+- **Nothing can be used before the answer is complete.** A button may still change
+  while the model writes it, so buttons and inputs are disabled until the program
+  is complete and stored.
 - **Repeated work per frame.** Re-rendering the full tree on the server every
   100 ms costs more server CPU than patching a virtual DOM in the browser.
   `Stream.FrameInterval` (default 100 ms) and the per-frame budgets keep this

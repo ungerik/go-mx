@@ -26,7 +26,7 @@ jobs:
     - name: Build
       run: go build -v ./...
 
-    # The browser tests of the shadcn inline scripts run in the runner's
+    # The browser tests of the shadcn and openui inline scripts run in the runner's
     # preinstalled Chrome (internal/headless); MX_REQUIRE_CHROME fails them
     # rather than skipping them when it is missing.
     - name: Test
@@ -39,6 +39,8 @@ jobs:
 
     - name: Test openui module
       run: go test -C openui -v ./...
+      env:
+        MX_REQUIRE_CHROME: "1"
 
     - name: Build tools module
       run: go build -C tools ./...

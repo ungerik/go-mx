@@ -9,6 +9,7 @@ import (
 	"math"
 	"reflect"
 	"slices"
+	"time"
 
 	oui "github.com/Aniket-508/openui-go/openui-lang"
 	"github.com/domonda/go-errs"
@@ -62,8 +63,30 @@ type renderer struct {
 	// while the program is streaming, which would come back in every frame.
 	reported map[string]bool
 
-	// current is the component whose props are being decoded.
+	// interactive reports whether inputs and buttons work: the program is
+	// complete and a Handler takes the events.
+	interactive bool
+	// answerID tells the ids of this interface from those of others.
+	answerID string
+	runtime  *oui.Runtime
+	// mutations holds the names of the program's mutations, and places counts
+	// the components of each place.
+	mutations map[string]bool
+	places    map[place]int
+
+	// current is the component whose props are being decoded, and owner the
+	// element the props belong to: that of current, or a data component in it.
 	current *parent
+	owner   *oui.Element
+	// form is the name of the form around current, and control what the
+	// component around it with a Control gets to know of the next one.
+	form    string
+	control *Control
+	ids     map[string]int // how often a key has been used
+	// actions and fields are those of the components rendered so far.
+	actions    []*actionState
+	fields     []*fieldState
+	actionTime time.Duration
 
 	components int
 	values     int
@@ -84,6 +107,8 @@ type parent struct {
 	// inline counts the components written inside of it, and bytes is the
 	// markup of all components in it.
 	inline, bytes int
+	// control is set when the component is in the Control of another one.
+	control *Control
 }
 
 // key identifies e from frame to frame: by the name of its statement, or by its
@@ -202,17 +227,26 @@ func (r *renderer) report(p Problem) {
 // component renders e with c, turning a panic into an error.
 func (r *renderer) component(c *Component, e *oui.Element, key string) (markup string, err error) {
 	outer := r.current
-	self := &parent{element: e, key: key, depth: r.depth()}
-	r.current = self
+	self := &parent{element: e, key: key, depth: r.depth(), control: r.control}
+	r.current, r.control = self, nil
 	values, textBytes := r.values, r.textBytes
+	form, actions, fields := r.form, len(r.actions), len(r.fields)
+	// The language runtime groups the fields of a form in the same way.
+	if name, ok := e.Prop("name").(oui.String); ok && e.Name == "Form" {
+		r.form = string(name)
+	}
 	defer func() {
-		r.current = outer
+		r.current, r.form = outer, form
 		if err == errFrameTooLarge {
 			// Without its data the component around it may fit.
 			r.values, r.textBytes = values, textBytes
 		}
 		if p := recover(); p != nil {
 			err = errs.AsErrorWithDebugStack(p)
+		}
+		if err != nil {
+			// What is not shown cannot be used.
+			r.actions, r.fields = r.actions[:actions], r.fields[:fields]
 		}
 	}()
 	props := reflect.New(c.propsType).Elem()
@@ -276,8 +310,18 @@ func argumentMessage(p prop, err error) string {
 // decodeArgument stores the argument p of e in its field of props. An optional
 // one that cannot be stored is left out, which is no error but a problem.
 func (r *renderer) decodeArgument(p prop, e *oui.Element, props reflect.Value) error {
+	outer := r.owner
+	r.owner = e
+	defer func() { r.owner = outer }()
 	field := props.Field(p.field)
-	err := r.decode(p.typ, e.Prop(p.name), field)
+	var err error
+	if p.typ.kind == propAction {
+		var action Action
+		action, err = r.action(p, e.Prop(p.name))
+		field.Set(reflect.ValueOf(action))
+	} else {
+		err = r.decode(p.typ, e.Prop(p.name), field)
+	}
 	if err == nil || err == errFrameTooLarge || !p.optional {
 		return err
 	}
@@ -299,6 +343,15 @@ func (r *renderer) countText(text string) bool {
 // language runtime has checked literal arguments already; a computed one can
 // still have any type.
 func (r *renderer) decode(t propType, v oui.Value, dst reflect.Value) error {
+	if t.kind == propField {
+		state := r.field(t.elem.kind, v)
+		value := r.fieldValue(state, v)
+		if text, ok := scalarText(value); ok && !r.countText(text) {
+			return errFrameTooLarge
+		}
+		dst.Addr().Interface().(field).bind(state, value)
+		return nil
+	}
 	if v == nil {
 		if t.nullable() {
 			return nil
@@ -374,6 +427,22 @@ func (r *renderer) decode(t propType, v oui.Value, dst reflect.Value) error {
 			return errFrameTooLarge
 		}
 		dst.Set(reflect.ValueOf(mx.Text(text)))
+	case propRules:
+		dst.Set(reflect.ValueOf(rulesOf(v)))
+	case propControl:
+		e, ok := v.(*oui.Element)
+		if !ok || !slices.Contains(t.names, e.Name) {
+			return errors.New("is not an input")
+		}
+		control := &Control{hint: textProp(r.owner, "hint") != ""}
+		r.control = control
+		markup, ok := r.element(e)
+		r.control = nil
+		if !ok {
+			return errLeftOut
+		}
+		control.Component = mx.Raw(markup)
+		dst.Set(reflect.ValueOf(*control))
 	case propData:
 		e, ok := v.(*oui.Element)
 		if !ok || !slices.Contains(t.names, e.Name) {
@@ -432,4 +501,18 @@ func scalarText(v oui.Value) (string, bool) {
 		return string(oui.MarshalJSON(v)), true
 	}
 	return "", false
+}
+
+// decodeParams returns the arguments of an action made with DefineAction.
+func (l *Library) decodeParams(ctx context.Context, c *Component, params *oui.Map) (reflect.Value, error) {
+	r := &renderer{ctx: ctx, lib: l, known: make(map[Problem]bool)}
+	e := &oui.Element{Name: c.name, Props: params}
+	dst := reflect.New(c.propsType).Elem()
+	for _, p := range c.props {
+		err := r.decodeArgument(p, e, dst)
+		if err != nil {
+			return dst, errors.New(argumentMessage(p, err))
+		}
+	}
+	return dst, nil
 }

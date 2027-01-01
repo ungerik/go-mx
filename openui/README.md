@@ -21,10 +21,11 @@ the **[design explanation](../docs/openui/explanation.md)**. This README is
 the package reference.
 
 > [!NOTE]
-> This version shows things and does nothing else: forms, buttons and live data
-> are planned in [`PLAN.md`](PLAN.md). It was tested on 120 answers from four
-> hosted models; small and local models and long conversations are not tested
-> yet.
+> A program cannot load or change data of your application by itself yet; that is
+> planned in [`PLAN.md`](PLAN.md). The display components were tested on 120
+> answers from four hosted models. Forms and buttons were tested with programs
+> written by hand, not with models yet, and small and local models and long
+> conversations not at all.
 
 It is a nested module, `unger.software/go-mx/openui`, so its one dependency, the
 language implementation [openui-go](https://github.com/Aniket-508/openui-go),
@@ -104,6 +105,86 @@ OPENUI_DIR=$(go list -f '{{.Dir}}' unger.software/go-mx/openui)
 test -n "$OPENUI_DIR" && printf '@source "%s";\n' "${OPENUI_DIR//\\//}" > openui-source.css
 ```
 
+## Forms, buttons and state
+
+`openui.Interactive()` is the display library with buttons, forms and inputs. Its
+programs need a `Handler`, which keeps the state on your server:
+
+```go
+library := openui.Interactive()
+handler, err := openui.NewHandler(openui.HandlerOptions{
+	Library: library,
+	Store:   store, // yours; openui.NewMemoryStore() for development
+	Path:    "/openui",
+	Authorize: func(r *http.Request, answerID string) (bool, error) {
+		return userMaySee(r, answerID)
+	},
+	OnMessage: func(r *http.Request, m openui.Message) (mx.Component, error) {
+		// A button sent something to the model: add m.ForModel() to the
+		// conversation as the user's turn, and return the elements that
+		// show m.Text and stream the next answer, with hx-swap-oob.
+		return nextTurn(r, m.Text, m.ForModel())
+	},
+})
+http.Handle("POST /openui", handler)
+```
+
+In the quick start above, three things change. The stream comes from
+`handler.NewStream(answerID)`, where the id is yours and names the answer in the
+store. The page loads two more scripts:
+
+```go
+hx.ScriptFromCDN, hx.ScriptSSEFromCDN, hx.ScriptIdiomorphFromCDN, openui.Script(),
+```
+
+And the element for the frames is `html.Div(openui.SwapFrames("ui"))`. To show a
+stored answer again, the way the user left it, call
+`handler.Render(ctx, answerID)`.
+
+What happens then:
+
+- Buttons and inputs are disabled until the answer is complete and stored.
+- `@Set` and `@Reset` change variables of the interface, without asking the model.
+  `@ToAssistant`, and a button without an action, call `OnMessage`.
+- In a `Form`, a primary button checks the rules of the inputs first. Errors appear
+  at the inputs, and the first wrong one gets the focus.
+- An input bound to a variable, such as `Input("q", "Search", "text", null, $q)`,
+  updates the rest of the interface while the user types. Its value is not among
+  the values of its form; the program puts it into the message.
+- What the user is typing, the focus and the cursor survive every update.
+
+| Symbol | Behavior |
+|--------|----------|
+| `Interactive`, `InteractiveComponents` | The library and its components, like `Display` and `DisplayComponents`. |
+| `NewHandler(HandlerOptions)` | An `http.Handler` for all interfaces. Everything but `CrossOrigin` is required. |
+| `(*Handler).NewStream(answerID)` | A `Stream` whose `SendSSE` stores the program before the last frame. |
+| `(*Handler).SaveProgram(ctx, answerID, program)` | Stores a program yourself, when you do not use `SendSSE`. Call it before sending the last frame. |
+| `(*Handler).Render(ctx, answerID)` | The stored answer with its state. Check first that the user may see it. |
+| `Store`, `Answer` | Two methods to implement. `SaveAnswer` replaces one exact `Version`, so that two events at once do not overwrite each other. |
+| `Message`, `Event` | What a click sends. `Message.ForModel` writes the user's turn for the model, with the form values. |
+| `DefineAction` | An action of yours that a button can run, `@AddToCart("sku-1", 2)`. |
+| `(*Library).WithURLs(allow)` | A copy of the library whose programs may open the URLs `allow` accepts. Without it, none. |
+| `Labels`, `ContextWithLabels` | Translations of the texts the package shows itself, and of the validation messages. |
+| `Script`, `SwapFrames` | The script, and the attributes of the element that receives the frames. |
+
+| Component | Signature |
+|-----------|-----------|
+| `Button` | `Button(label, action?, variant?, type?, size?)`. `variant`: `"primary"` (default) \| `"secondary"` \| `"tertiary"`. `type`: `"normal"` \| `"destructive"`. |
+| `Buttons` | `Buttons(buttons, direction?)` |
+| `Form` | `Form(name, buttons, fields?)` |
+| `FormControl` | `FormControl(label, input, hint?)` |
+| `Input` | `Input(name, placeholder?, type?, rules?, value?)`. `type`: `"text"` \| `"email"` \| `"number"` \| `"url"`. There is no password, on purpose. |
+| `TextArea` | `TextArea(name, placeholder?, rows?, rules?, value?)` |
+| `Select` | `Select(name, items, placeholder?, rules?, value?)` of `SelectItem(value, label)` |
+| `RadioGroup` | `RadioGroup(name, items, rules?, value?)` of `RadioItem(label, description, value)` |
+| `CheckBoxGroup` | `CheckBoxGroup(name, items, rules?, value?)` of `CheckBoxItem(label, description, name)` |
+| `SwitchGroup` | `SwitchGroup(name, items, value?)` of `SwitchItem(label, description, name)` |
+| `Slider` | `Slider(name, min, max, step?, rules?, value?)` |
+| `DatePicker` | `DatePicker(name, rules?, value?)`, a date like `2026-03-31` |
+
+The rules are `required`, `email`, `url`, `numeric`, `min`, `max`, `minLength`,
+`maxLength` and `pattern`.
+
 ## API reference
 
 ### Library and prompts
@@ -132,7 +213,7 @@ test -n "$OPENUI_DIR" && printf '@source "%s";\n' "${OPENUI_DIR//\\//}" > openui
 `NewLibrary` rejects a component with an error when any of these rules is
 violated:
 
-- Constructed without `Define` or `DefineData` (zero value).
+- Constructed without `Define`, `DefineData` or `DefineAction` (zero value).
 - `name` does not match `^[A-Z][A-Za-z0-9_]*$`, is a duplicate, or is reserved in
   OpenUI Lang (such as `Query` or `Mutation`).
 - `description` contains `\r` or `\n` (must be a single line).
@@ -159,6 +240,10 @@ violated:
 | `mx.Components` | `(A \| B \| …)[]` | `array` of renderable components | Failing items are omitted without dropping sibling items. Use `mx.Components`, never `[]mx.Component`. |
 | Props struct `Q` of another component in the library | `CompName` | `$ref` to `#/$defs/CompName` | `render` receives decoded `Q` directly instead of markup. |
 | `any` | `string \| number \| boolean \| null` | `anyOf: [string, number, boolean, null]` | `string`, `float64`, `bool`, or `nil`. |
+| `openui.Action` | `ActionExpression` | `$ref` | What a click does. Put `Attribs()` on a `<button>`, or use `Link()`. Not in a list. |
+| `openui.Field[T]`, `T` one of `string`, `float64`, `bool`, `map[string]bool` | `$binding<…>` | type of `T` | The value of an input. The tag has to be `"value,optional"`, and the component needs a `string` with the tag `"name"`. |
+| `openui.Rules` | `{required?: boolean, …}` | `object` | The validation rules. The tag has to be `"rules,optional"`. |
+| `openui.Control` | `Input \| …` (all components with a `Field`) | `anyOf` refs | An input for a component that labels it. |
 | `[]T` (including nested slices like `[][]any`) | `T[]` | `{"type":"array","items":…}` | Element `T` can be any supported type above. |
 
 To reject semantically invalid prop combinations (such as mismatched series and
@@ -246,6 +331,37 @@ Treat every prop as text a stranger wrote. go-mx escapes it as content and in
 attributes, but a prop used as a URL, in a `style` attribute or in a script needs
 a check of its own.
 
+A button of your own takes an `openui.Action`, and an input an `openui.Field`:
+
+```go
+type ratingProps struct {
+	Name  string                `openui:"name"`
+	Value openui.Field[float64] `openui:"value,optional"`
+}
+
+rating := openui.Define("Rating", "Rating from 1 to 5", func(p ratingProps) mx.Component {
+	return shadcn.Input(append(p.Value.Attribs(),
+		html.Type("number"), html.Min(1), html.Max(5), html.Value(p.Value.Value()),
+	)...)
+})
+```
+
+And `DefineAction` lets a button run something in your application:
+
+```go
+type cartProps struct {
+	Article string  `openui:"article"`
+	Count   float64 `openui:"count"`
+}
+
+addToCart := openui.DefineAction("AddToCart", "Puts an article into the cart",
+	func(r *http.Request, event openui.Event, p cartProps) (mx.Component, error) {
+		// The model wrote the arguments and the label of the button, so check
+		// both the article and the user.
+		return nil, cart.Add(r.Context(), p.Article, int(p.Count))
+	})
+```
+
 ## When the model makes mistakes
 
 A mistake removes the smallest part it affects, and the rest renders.
@@ -269,6 +385,7 @@ In addition to the OpenUI Lang specification codes (`unknown-component`,
 |------|---------|
 | `unresolved-reference` | A statement name is referenced but never defined, or references itself. |
 | `unused-statement` | A defined statement is unreachable from `root` (suppressed if an earlier error dropped a component before its arguments were checked). |
+| `not-allowed` | An `@OpenUrl` has a URL that `Library.WithURLs` refuses; its button is disabled. |
 | `incomplete` | The finished program ends mid-statement (trailing prose after a complete program is tolerated). |
 | `too-large` | Either the input exceeded 1 MiB (`programTooLarge`) or the rendered frame exceeded a per-frame budget (`frameTooLarge`). |
 
@@ -288,9 +405,15 @@ In addition to the OpenUI Lang specification codes (`unknown-component`,
 - **Escaping and type checking:** all text is escaped by go-mx's writer, and
   arguments are checked against the library schema and decoded into typed Go
   props.
-- **No URL loading in `Display`:** the display library has no component that
-  loads or links a URL. A model misled by text it has read could otherwise
-  exfiltrate conversation data in an image URL.
+- **No URL without your consent:** no component loads a URL, and `@OpenUrl` opens
+  only what `Library.WithURLs` accepts. A model misled by text it has read could
+  otherwise exfiltrate conversation data in a URL.
+- **Actions stay on the server:** the browser gets a token for each button, and
+  the handler looks up in the stored program what it does. Requests from other
+  sites are refused, and `Authorize` decides whose answer it is.
+- **Form values are the user's:** a user can send any value, whatever the inputs
+  offer, and an input can ask for anything the model thinks of. Treat
+  `Event.FormState` like any other request data.
 - **Queries and mutations never run:** a `Query` keeps its default values and
   emits `tool-not-found`; a `Mutation` does nothing.
 - **Hard bounds:**
@@ -304,6 +427,10 @@ In addition to the OpenUI Lang specification codes (`unknown-component`,
 | Total rendered markup per frame | 4 MiB |
 | Total bytes written across nesting levels per frame | 16 MiB |
 | Container wrapper allowance when inner budget is full | 4,096 bytes |
+| Request of a click or an input | 256 KiB |
+| Stored state per answer | 1 MiB |
+| Steps of one click that send or open something | 10 |
+| Time per frame to work out what its buttons do | 1 second |
 | Deduplicated problems returned by `Stream.Problems` | 100 (fatal problem always retained) |
 
 ## Related documentation
@@ -317,5 +444,5 @@ In addition to the OpenUI Lang specification codes (`unknown-component`,
 - **[Explanation: Why `openui` renders on the server](../docs/openui/explanation.md)**
   — architecture, security boundaries, fault isolation, and trade-offs.
 - **[Roadmap (`PLAN.md`)](PLAN.md)** — planned steps toward full OpenUI Lang
-  support (images/Markdown, multi-turn conversations, forms/actions, live
+  support (images/Markdown, multi-turn conversations, live
   queries/mutations).

@@ -40,6 +40,32 @@ lines = LineChart(["Q1", "Q2", "Q3", "Q4"], [Series("Acme GmbH", [98000, 112000,
 `,
 	},
 	{
+		name:     "lunch",
+		question: "Help me plan a team lunch",
+		answer: `$guests = 8
+$budget = 25
+$place = "terrace"
+root = Stack([title, parts])
+title = CardHeader("Team lunch", "Change the numbers, then send the request")
+parts = Stack([plan, request], "row", "m", "stretch", "start", true)
+plan = Card([CardHeader("Plan"), guests, budget, place, total, hint, more])
+guests = FormControl("Guests", Slider("guests", 2, 30, 1, null, $guests))
+budget = FormControl("Budget per person (€)", Slider("budget", 10, 60, 5, null, $budget))
+place = FormControl("Place", RadioGroup("place", [RadioItem("Terrace", "Outside, up to 12 guests", "terrace"), RadioItem("Garden room", "Inside, up to 30 guests", "garden")], null, $place))
+total = TextContent("About €" + $guests * $budget + " in total", "large-heavy")
+hint = $place == "terrace" && $guests > 12 ? Callout("warning", "Too many guests for the terrace", "The garden room has space for everybody.") : null
+more = Buttons([Button("Start over", @Reset($guests, $budget, $place), "secondary"), Button("Other places", @ToAssistant("Show me other places for " + $guests + " guests"), "tertiary")])
+request = Card([CardHeader("Request"), form])
+form = Form("request", Buttons([send]), [name, mail, day, diets, note])
+name = FormControl("Your name", Input("name", "Ann Example", "text", {required: true}))
+mail = FormControl("Email", Input("email", "ann@example.com", "email", {required: true, email: true}), "For the confirmation")
+day = FormControl("Day", DatePicker("day", {required: true}))
+diets = FormControl("Diets", CheckBoxGroup("diets", [CheckBoxItem("Vegetarian", "", "vegetarian"), CheckBoxItem("Vegan", "", "vegan"), CheckBoxItem("Gluten-free", "", "gluten_free")]))
+note = FormControl("Note", TextArea("note", "Anything we should know", 3, {maxLength: 300}))
+send = Button("Send request", Action([@ToAssistant("Please book the " + $place + " for " + $guests + " guests at €" + $budget + " each")]))
+`,
+	},
+	{
 		name:     "mistakes",
 		question: "An answer with mistakes",
 		answer: `root = Stack([title, map, visits, facts])

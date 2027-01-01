@@ -44,6 +44,17 @@ type Stream struct {
 	markup   string
 	frame    mx.Component
 	rendered []Problem // of the last frame
+
+	// The rest is only used by a stream of a Handler. state is what the user
+	// did to a stored answer, and failed holds the forms that broke a rule when
+	// they were sent last.
+	handler  *Handler
+	answerID string
+	state    *oui.Map
+	failed   []string
+	actions  []*actionState // of the last frame
+	fields   []*fieldState
+	events   []oui.Event // since the last call of act
 }
 
 // NewStream returns a stream for one answer of a model.
@@ -84,15 +95,35 @@ func (s *Stream) End() {
 	s.stale = true
 	s.lastGood = nil
 	s.program = s.parser.End()
-	s.runtime.SetProgram(s.program, true)
-	// Ending the stream starts the program's queries. There are no tools, so
-	// each is answered with that, which keeps the defaults and gives a
-	// problem. The other effects only matter to an interactive host.
-	for _, effect := range s.runtime.EndStream() {
-		if fetch, ok := effect.(oui.FetchEffect); ok {
-			s.runtime.Deliver(fetch.ID, nil, oui.ErrToolNotFound, time.Now())
+	s.run(s.runtime.SetProgram(s.program, true))
+	if s.state != nil {
+		s.run(s.runtime.Restore(s.state, nil))
+	}
+	// Ending the stream starts the program's queries.
+	s.run(s.runtime.EndStream())
+	s.validateFailed()
+}
+
+// run carries out what the language runtime asks for.
+func (s *Stream) run(effects []oui.Effect) {
+	for len(effects) > 0 {
+		effect := effects[0]
+		effects = effects[1:]
+		switch effect := effect.(type) {
+		case oui.FetchEffect:
+			// There are no tools, so each call is answered with that. A query
+			// keeps its defaults, an action stops, and both give a problem.
+			var result oui.Value
+			err := oui.ErrToolNotFound
+			if s.handler != nil && s.handler.callTool != nil {
+				result, err = s.handler.callTool(effect)
+			}
+			effects = append(effects, s.runtime.Deliver(effect.ID, result, err, time.Now())...)
+		case oui.EventEffect:
+			s.events = append(s.events, effect.Event)
 		}
 	}
+	s.stale = true
 }
 
 // Text returns the program as far as it has arrived, to be stored and rendered
@@ -116,7 +147,29 @@ func (s *Stream) Frame(ctx context.Context) (frame mx.Component, changed bool) {
 		s.runtime.SetProgram(s.program, true)
 	}
 	tree, _ := s.runtime.Tree()
-	r := &renderer{ctx: ctx, lib: s.lib, streaming: !s.ended, lastGood: s.lastGood, good: make(map[string]string), reported: s.reported, known: make(map[Problem]bool)}
+	r := &renderer{
+		ctx:         ctx,
+		lib:         s.lib,
+		streaming:   !s.ended,
+		lastGood:    s.lastGood,
+		good:        make(map[string]string),
+		reported:    s.reported,
+		interactive: s.ended && s.handler != nil,
+		answerID:    s.answerID,
+		runtime:     s.runtime,
+		mutations:   make(map[string]bool),
+		places:      make(map[place]int),
+		ids:         make(map[string]int),
+		known:       make(map[Problem]bool),
+	}
+	if s.ended && s.lib.interactive {
+		for _, name := range s.program.Mutations() {
+			r.mutations[name] = true
+		}
+		if tree != nil {
+			countPlaces(tree, r.places)
+		}
+	}
 	var markup string
 	if tree != nil {
 		markup, _ = r.element(tree)
@@ -131,6 +184,7 @@ func (s *Stream) Frame(ctx context.Context) (frame mx.Component, changed bool) {
 		r.report(frameTooLarge)
 	}
 	s.rendered = r.problems
+	s.actions, s.fields = r.actions, r.fields
 	if markup == s.markup {
 		return s.frame, false
 	}
@@ -138,6 +192,9 @@ func (s *Stream) Frame(ctx context.Context) (frame mx.Component, changed bool) {
 	s.frame = nil
 	if markup != "" {
 		s.frame = mx.Raw(markup)
+		if s.handler != nil {
+			s.frame = s.handler.root(ctx, s.answerID, s.frame, rootState{})
+		}
 	}
 	return s.frame, true
 }
@@ -217,6 +274,9 @@ func (s *Stream) endsInStatement() bool {
 //
 // Frames are at least [Stream.FrameInterval] apart. What arrives in between is
 // part of the next frame, sent with the next chunk or at the end.
+//
+// A stream of a [Handler] stores the complete program before it sends the last
+// frame, the first one whose buttons and inputs work.
 func (s *Stream) SendSSE(ctx context.Context, response *mx.SSEResponse, event string, chunks iter.Seq2[string, error]) error {
 	interval := s.FrameInterval
 	if interval == 0 {
@@ -260,6 +320,12 @@ func (s *Stream) SendSSE(ctx context.Context, response *mx.SSEResponse, event st
 	}
 	push()
 	s.End()
+	if s.handler != nil {
+		err := s.handler.SaveProgram(ctx, s.answerID, s.Text())
+		if err != nil {
+			return err
+		}
+	}
 	if frame, changed := s.Frame(ctx); changed {
 		return response.Send(ctx, event, frame)
 	}

@@ -5,7 +5,8 @@ in steps that are each useful on their own. The open steps are tracked in
 [`TODOS.md`](../TODOS.md) under `## openui`; this file holds the design behind
 them.
 
-**Status (2026-12-27):** step 1 is implemented. Steps 2 to 6 are open.
+**Status (2027-01-01):** steps 1 (display) and 4 (interaction) are implemented.
+Steps 2, 3, 5 and 6 are open.
 
 ## Goal
 
@@ -68,12 +69,14 @@ scatter and horizontal bar charts, and axis labels.
 - **Images and links need an allowlist.** A model that was tricked by text it
   read can put data from the conversation into the URL of an image, and the
   browser sends it off by loading the image. The library takes a function that
-  accepts or refuses each URL, and there is no default that accepts any.
+  accepts or refuses each URL, and there is no default that accepts any. Step 4
+  has added it as `Library.WithURLs`, for `@OpenUrl`; images and links use the
+  same one.
 - **Markdown needs a renderer the application chooses,** so that this module
   does not depend on goldmark; its HTML output has to be off.
 - **Tabs, accordions and carousels lose their state with every frame,** because
-  a frame replaces the one before it. They need the morphing swap of step 4, or
-  are rendered open until the stream ends.
+  a frame replaces the one before it. They need the morphing swap of step 4
+  (`openui.SwapFrames`), or are rendered open until the stream ends.
 - Numbers in tables and on axes need a format: a prop for currency, percent and
   decimals, formatted in the user's language.
 
@@ -98,7 +101,7 @@ What a chat needs around a single answer:
 **Done when** `cmd/example-openui` holds a conversation over several turns with a
 recorded model, including a correction and an edit.
 
-## Step 4: interaction
+## Step 4: interaction (done)
 
 State variables, inputs, forms, buttons and the actions `@Set`, `@Reset`,
 `@ToAssistant` and `@OpenUrl`.
@@ -115,16 +118,25 @@ State variables, inputs, forms, buttons and the actions `@Set`, `@Reset`,
   the new frame. Cross-site requests are refused.
 - **Swapping without losing focus.** A frame replaces the whole interface, which
   loses the focus, the cursor and the scroll position. That needs a morphing
-  swap: the idiomorph extension for htmx 2, or the swap built into htmx 4. This
-  depends on the open question which htmx major `hx` targets.
+  swap. It is done with htmx 2 and Idiomorph, called from an htmx extension of our
+  own: the one Idiomorph ships is deprecated and evaluates strings as code. With
+  htmx 4, its built-in swap could replace Idiomorph.
 - **Inputs** reuse the `shadcn` form components. The validation rules of the
   language run on the server.
-- **Buttons stay disabled while the answer streams.** `@OpenUrl` passes the
-  allowlist of step 2.
+- **Buttons stay disabled while the answer streams.** `@OpenUrl` passes an
+  allowlist, `Library.WithURLs`.
 - `Define` gets field types for actions and for values bound to a variable.
+- **Which button was clicked.** Between a click and its request the interface can
+  have changed. The browser sends a hash of what the action did when it was
+  rendered, and one of its place. The server takes the button that does the same,
+  wherever it is now, or else the one at the same place, if there was and is only
+  one like it. Otherwise nothing happens and the user is told.
+- **Stored before sent.** The state is saved before a message or an action of the
+  application goes out, so a lost race between two events never sends twice.
 
 **Done when** the 12 interaction cases of the conformance fixtures pass through
-go-mx's handler, and the scripts are tested in headless Chrome.
+go-mx's handler, and the scripts are tested in headless Chrome. Both do. Three of
+the cases use tools, which the test supplies, since step 5 is open.
 
 ## Step 5: live data
 

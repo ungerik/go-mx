@@ -6,3 +6,7 @@
 # web/schemaorg/thing_test.go): keep them LF on every checkout.
 web/testdata/** text eol=lf
 web/schemaorg/testdata/** text eol=lf
+
+# The script files are checked against the hashes of the CDN
+# (openui/script_test.go).
+openui/testdata/js/** -text

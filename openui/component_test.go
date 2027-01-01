@@ -1,6 +1,7 @@
 package openui
 
 import (
+	"net/http"
 	"strings"
 	"testing"
 
@@ -69,6 +70,33 @@ func TestNewLibraryRefusesUnusableComponents(t *testing.T) {
 	type takesLeaf struct {
 		L leafProps `openui:"l"`
 	}
+	type actionList struct {
+		A []Action `openui:"a"`
+	}
+	type requiredField struct {
+		Name  string        `openui:"name"`
+		Value Field[string] `openui:"value"`
+	}
+	type otherField struct {
+		Name string        `openui:"name"`
+		Text Field[string] `openui:"text,optional"`
+	}
+	type otherRules struct {
+		R Rules `openui:"checks,optional"`
+	}
+	type namelessField struct {
+		Value Field[string] `openui:"value,optional"`
+	}
+	type fieldData struct {
+		Name  string        `openui:"name"`
+		Value Field[string] `openui:"value,optional"`
+	}
+	type takesControl struct {
+		C Control `openui:"c"`
+	}
+	type takesComponent struct {
+		C mx.Component `openui:"c"`
+	}
 	for _, tt := range []struct {
 		name       string
 		root       string
@@ -93,6 +121,15 @@ func TestNewLibraryRefusesUnusableComponents(t *testing.T) {
 		{"plain slice of components", "X", []Component{Define("X", "", func(plainSlice) mx.Component { return nil })}, "use mx.Components"},
 		{"unknown data", "X", []Component{Define("X", "", func(unknownData) mx.Component { return nil })}, "not the props type"},
 		{"ambiguous data", "X", []Component{Define("X", "", func(takesLeaf) mx.Component { return nil }), leaf, Define("Leaf2", "", renderLeaf)}, "several components"},
+		{"list of actions", "X", []Component{Define("X", "", func(actionList) mx.Component { return nil })}, "a list cannot hold"},
+		{"required field", "X", []Component{Define("X", "", func(requiredField) mx.Component { return nil })}, `"value,optional"`},
+		{"field with another name", "X", []Component{Define("X", "", func(otherField) mx.Component { return nil })}, `"value,optional"`},
+		{"rules with another name", "X", []Component{Define("X", "", func(otherRules) mx.Component { return nil })}, `"rules,optional"`},
+		{"field without a name", "X", []Component{Define("X", "", func(namelessField) mx.Component { return nil })}, `the tag "name"`},
+		{"field in data", "Leaf", []Component{leaf, DefineData[fieldData]("X", "")}, "without markup"},
+		{"control without an input", "X", []Component{Define("X", "", func(takesControl) mx.Component { return nil })}, "no component of the library has a Field"},
+		{"component for an action", "Leaf", []Component{leaf, DefineAction("X", "", func(*http.Request, Event, takesComponent) (mx.Component, error) { return nil, nil })}, "an argument of an action"},
+		{"action as root", "X", []Component{DefineAction("X", "", func(*http.Request, Event, leafProps) (mx.Component, error) { return nil, nil })}, "root component"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			_, err := NewLibrary(tt.root, tt.components...)

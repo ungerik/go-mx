@@ -45,8 +45,8 @@ Task-oriented recipes for integrating `openui` into an application.
 - **[How to use `openui`](how-to.html)** — production Tailwind v4 setup,
   streaming over SSE with `hx.SSESwap`, defining custom and data components,
   customizing `Display`, handling model mistakes with `FormatProblems`, storing
-  and re-rendering answers, rendering without SSE, and tuning prompts and frame
-  intervals.
+  and re-rendering answers, making interfaces interactive, rendering without SSE,
+  and tuning prompts and frame intervals.
 
 ## Reference
 
@@ -55,11 +55,11 @@ to the code so it stays accurate:
 
 - **[`openui` package reference](../../openui/README.md)** — every exported
   type, function, method, and constant; `Define`/`DefineData` prop type rules;
-  all 17 `Display` components with exact signatures and defaults; problem
+  the `Display` and `Interactive` components with their signatures; problem
   codes; and safety limits.
 - **[Roadmap (`PLAN.md`)](https://github.com/ungerik/go-mx/blob/main/openui/PLAN.md)** —
   planned steps toward full OpenUI Lang 1.1 support (images/Markdown,
-  multi-turn conversations, forms/actions, and live queries/mutations).
+  multi-turn conversations, and live queries/mutations).
 - **[Full API on pkg.go.dev](https://pkg.go.dev/unger.software/go-mx/openui)**
 
 ## Explanation

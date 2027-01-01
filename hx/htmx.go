@@ -33,6 +33,19 @@ var (
 		html.Integrity("sha384-A986SAtodyH8eg8x8irJnYUk7i9inVQqYigD6qZ9evobksGNIXfeFvDwLSHcp31N"),
 		html.CrossOriginAnonymous,
 	)
+
+	// ScriptIdiomorphFromCDN is a <script> element that loads the Idiomorph
+	// 0.9.0 library from the jsDelivr CDN with a Subresource Integrity hash
+	// and anonymous crossorigin. Idiomorph changes an element into another
+	// one while keeping what stays the same, with the focus and the cursor in
+	// it. The element loads only the library, not its extension for htmx,
+	// which has to be able to evaluate a string as code and so fails under a
+	// strict Content-Security-Policy.
+	ScriptIdiomorphFromCDN = html.Script(
+		html.Src("https://cdn.jsdelivr.net/npm/idiomorph@0.9.0/dist/idiomorph.min.js"),
+		html.Integrity("sha384-oUNzH0smxh3sFwZjEDGnDlUmEtjSg8DEOqLTqVT1tQfTGFUwvgp9coWmVQvZo9vj"),
+		html.CrossOriginAnonymous,
+	)
 )
 
 // htmx request and response headers are available as the Header* constants

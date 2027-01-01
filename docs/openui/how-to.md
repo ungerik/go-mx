@@ -15,6 +15,7 @@ component signature, see the [package reference](../../openui/README.md).
 - [How to customize the Display library](#how-to-customize-the-display-library)
 - [How to handle model mistakes and request a correction](#how-to-handle-model-mistakes-and-request-a-correction)
 - [How to store and re-render a finished answer](#how-to-store-and-re-render-a-finished-answer)
+- [How to make interfaces interactive](#how-to-make-interfaces-interactive)
 - [How to render frames without SSE](#how-to-render-frames-without-sse)
 - [How to tune the system prompt and frame rate](#how-to-tune-the-system-prompt-and-frame-rate)
 
@@ -385,6 +386,110 @@ it on demand.
 
 Compare the HTML produced by the final `stream.Frame(ctx)` with
 `lib.Render(ctx, stream.Text())` — they produce identical markup.
+
+---
+
+## How to make interfaces interactive
+
+Let users click the buttons and fill in the forms a model writes, with the state
+kept on your server.
+
+### Prerequisites
+
+- A working stream, see
+  [How to stream a model's answer over SSE](#how-to-stream-a-models-answer-over-sse)
+- An id for every answer of the model, such as the id of the chat message
+
+### Steps
+
+1. Create one handler at startup, from the `Interactive` library:
+
+   ```go
+   handler, err := openui.NewHandler(openui.HandlerOptions{
+       Library:   openui.Interactive(),
+       Store:     openui.NewMemoryStore(), // development only
+       Path:      "/openui",
+       Authorize: mayUseAnswer, // func(*http.Request, string) (bool, error)
+       OnMessage: onMessage,    // func(*http.Request, openui.Message) (mx.Component, error)
+   })
+   if err != nil {
+       log.Fatal(err)
+   }
+   http.Handle("POST /openui", handler)
+   ```
+
+   `mayUseAnswer` has to look up whom the answer belongs to: anybody can send any
+   id.
+
+2. Use `openui.Interactive().SystemPrompt(…)` for the model, and the handler's
+   stream for the answer:
+
+   ```go
+   stream := handler.NewStream(answerID)
+   err = stream.SendSSE(r.Context(), resp, "ui", chunks)
+   ```
+
+3. Load Idiomorph and the script of the package after htmx, and receive the frames
+   with `openui.SwapFrames`:
+
+   ```go
+   HeadCustom: mx.Components{
+       hx.ScriptFromCDN,
+       hx.ScriptSSEFromCDN,
+       hx.ScriptIdiomorphFromCDN,
+       openui.Script(),
+   },
+   ```
+
+   ```go
+   html.Div(openui.SwapFrames("ui")), // instead of html.Div(hx.SSESwap("ui"))
+   ```
+
+4. Continue the conversation in `OnMessage`. What it returns is put elsewhere on the
+   page by htmx:
+
+   ```go
+   func onMessage(r *http.Request, m openui.Message) (mx.Component, error) {
+       answerID, err := addUserTurn(r.Context(), m.AnswerID, m.ForModel())
+       if err != nil {
+           return nil, err
+       }
+       return html.Div(hx.SwapOOB(hx.SwapBeforeEnd, "#chat"),
+           html.P(m.Text),
+           answerPlace(answerID), // the element that connects to the stream
+       ), nil
+   }
+   ```
+
+5. Implement `openui.Store` on your database. `SaveAnswer` is one statement:
+
+   ```sql
+   UPDATE answer SET program = $2, state = $3, version = $4
+   WHERE id = $1 AND version = $5 -- replaces
+   ```
+
+   When it changes no row, return `openui.ErrAnswerChanged`. For a `replaces` of 0,
+   insert the answer or overwrite the old one.
+
+6. To show a conversation again, render each answer with
+   `handler.Render(ctx, answerID)`, after checking that the user may see it.
+
+### Verification
+
+Run `go run ./openui/cmd/example-openui`, choose the team lunch and move a slider:
+the total changes. Send the empty form: the first required input gets the focus.
+
+### Troubleshooting
+
+- **Buttons stay disabled after the answer is complete:** the stream came from
+  `library.NewStream()` or the page from `library.Render`, which have no handler.
+- **A click does nothing, and the console names `mx-openui` or `Idiomorph`:** a
+  script is missing, or `openui.Script()` comes before htmx.
+- **A button that opens a page is disabled:** no URL is allowed until you pass a
+  function to `Library.WithURLs`. `Stream.Problems` has a `not-allowed` problem.
+- **403 for every click:** the request counts as coming from another site, for
+  instance because a proxy changes the `Host` header. Add your origin with
+  `http.CrossOriginProtection.AddTrustedOrigin` in `HandlerOptions.CrossOrigin`.
 
 ---
 
