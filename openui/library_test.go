@@ -433,3 +433,29 @@ func TestRequiredArgumentMayBeNull(t *testing.T) {
 		}
 	}
 }
+
+func TestCheckURL(t *testing.T) {
+	lib := Interactive().WithURLs(allowAll)
+	for raw, want := range map[string]string{
+		"https://a.example/x?y=1#z": "https://a.example/x?y=1#z",
+		"HTTPS://a.example":         "https://a.example",
+		"/help":                     "/help",
+		"//a.example/x":             "",
+		"/\\a.example":              "/%5Ca.example",
+		"///a.example":              "",
+		"help":                      "",
+		"":                          "",
+		"javascript:alert(1)":       "",
+		"data:text/html,x":          "",
+		"https:a.example":           "",
+		"https:///a.example":        "",
+		"https://user@a.example/":   "",
+		"mailto:a@a.example":        "",
+		"java\nscript:alert(1)":     "",
+	} {
+		got, ok := lib.checkURL(t.Context(), raw)
+		if got != want || ok != (want != "") {
+			t.Errorf("checkURL(%q) = %q, %t, want %q", raw, got, ok, want)
+		}
+	}
+}

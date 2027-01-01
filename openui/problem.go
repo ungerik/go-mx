@@ -18,8 +18,9 @@ type Problem struct {
 	// specification, such as "unknown-component", "type-mismatch" or
 	// "render-error", "too-deep" or "too-large" for a program beyond a limit,
 	// or one of this package: "unresolved-reference" for a name without a
-	// statement, "unused-statement" for a statement that is shown nowhere and
-	// "incomplete" for a program that ends in the middle of a statement.
+	// statement, "unused-statement" for a statement that is shown nowhere,
+	// "incomplete" for a program that ends in the middle of a statement and
+	// "not-allowed" for a URL that [Library.WithURLs] refuses.
 	Code string
 	// Statement is the name of the statement the problem is in, Component the
 	// component it concerns and Path the place in the component's props. Each
@@ -100,7 +101,7 @@ func (l *Library) markFatal(problems []Problem) {
 // it, rather than only an argument or nothing.
 func (l *Library) leavesOutComponent(p Problem) bool {
 	switch {
-	case p.Warning, p.Code == "excess-args", p.Code == "unused-statement", p.Code == "incomplete":
+	case p.Warning, p.Code == "excess-args", p.Code == "unused-statement", p.Code == "incomplete", p.Code == "not-allowed":
 		return false
 	case p.Path == "" || l.components[p.Component] == nil:
 		return true

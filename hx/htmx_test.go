@@ -35,6 +35,7 @@ func TestScriptFromCDNIntegrity(t *testing.T) {
 		{"ScriptFromCDN", ScriptFromCDN},
 		{"ScriptDebugFromCDN", ScriptDebugFromCDN},
 		{"ScriptSSEFromCDN", ScriptSSEFromCDN},
+		{"ScriptIdiomorphFromCDN", ScriptIdiomorphFromCDN},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			src := scriptAttrib(t, tc.script, "src")

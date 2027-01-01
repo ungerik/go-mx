@@ -16,6 +16,7 @@ func TestWriteSnapshot(t *testing.T) {
 	for file, want := range map[string]string{
 		"index.html":     `data-chart="pie"`,
 		"customers.html": "Acme GmbH",
+		"lunch.html":     "About €200 in total",
 		"mistakes.html":  "Problems to send back",
 	} {
 		page := snapshot.ReadPage(t, snap.Dir, file)

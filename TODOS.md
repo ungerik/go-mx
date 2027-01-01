@@ -824,9 +824,9 @@ after a pick, as a `CalendarMultiple` does.
 ## openui
 
 The way to complete support for OpenUI, the language in which a model writes a
-user interface, is planned in [`openui/PLAN.md`](openui/PLAN.md). Step 1 of the
-plan (rendering programs that only show something) is implemented; each open
-step has an item here, and the plan has the design.
+user interface, is planned in [`openui/PLAN.md`](openui/PLAN.md). Steps 1
+(rendering programs that only show something) and 4 (inputs, forms and buttons)
+are implemented; each open step has an item here, and the plan has the design.
 
 ### Check `openui` with small and local models
 
@@ -873,12 +873,14 @@ charts, axis labels and number formats.
 
 **Why:** A model asks for them often: of the seven samples of OpenUI's own
 benchmark, five use a component that `openui.Display()` lacks — three need
-display components from step 2, and the other two need interaction from step 4.
+display components from step 2, and the other two needed the interaction of
+step 4.
 
-**Context:** openui/PLAN.md, step 2. Images and links need an allowlist of URLs,
-because an image address can carry data out of the conversation. Tabs and
-accordions lose their state with every frame until the swap of the interaction
-step exists.
+**Context:** openui/PLAN.md, step 2 (complete the display components). Use
+`Library.WithURLs` and `Library.checkURL` for images and links because a URL
+can carry data out of the conversation. Tabs, accordions and carousels still
+need to preserve the user's choices across frames. `openui.SwapFrames`
+protects unsent edits, but an update can close a `<details>` the user opened.
 
 **Effort:** L
 **Priority:** P2
@@ -900,38 +902,77 @@ prompt texts for both modes.
 **Priority:** P2
 **Depends on:** None
 
-### Interactive `openui` programs
+### `@OpenUrl` next to other steps can be blocked as a popup
 
-**What:** Step 4 of the plan (state, forms, buttons and actions), with the
-state of an answer kept on the server and one handler for its events.
+**What:** Open the URL of a button that does more than open it, such as
+`Action([@Set($seen, true), @OpenUrl("…")])`, before the request to the server
+instead of after it.
 
-**Why:** Filters, forms and follow-up buttons are what makes a generated
-interface more than a formatted answer.
+**Why:** The browser opens a window only shortly after a click. Safari gives up
+after about a second, so on a slow connection the page does not open and nothing
+says so. A button that only opens a URL is a real link and not affected.
 
-**Context:** openui/PLAN.md, step 4. The browser names only the element that was
-clicked, and the server looks up the action in its own copy of the program. The
-swap must keep the focus and the cursor: idiomorph with htmx 2, built in with
-htmx 4.
+**Context:** `finish` in `openui/js/openui.js`. The script would need the URL in the
+page before the click, as the link has it, or open an empty window on the click
+and load the URL into it when the response arrives.
 
-**Effort:** XL
+**Effort:** S
 **Priority:** P3
-**Depends on:** "Does `hx` target htmx 2 or htmx 4 at v1.0?",
-"Complete the display components of `openui`" (for the URL allowlist)
+**Depends on:** None
+
+### A required `openui` input can be sent without a visible choice
+
+**What:** Check the `required` rule of an input against what it shows, when the
+program binds it to a variable whose value the input does not offer and that it
+shares with another input, or when it is a `CheckBoxGroup`.
+
+**Why:** In `CheckBoxGroup("topics", [CheckBoxItem("News", "", "news")], {required:
+true}, $topics)` with `$topics = {News: true}`, no box is checked, but the rule
+finds a value and the form is sent. It takes a mistake in the program, and the
+application gets what the input shows.
+
+**Context:** `Stream.keepShown` in `openui/handler.go` replaces such a value only
+when no other input shows the variable. openui-go checks the variable
+(`Runtime.Validate`) and has no way to give it another value for one input.
+
+**Effort:** S
+**Priority:** P4
+**Depends on:** None
+
+### Test `openui.Interactive` with real models
+
+**What:** Ask several hosted models for forms, filters and follow-up buttons with
+the prompt of `openui.Interactive()`, and change descriptions and rules where they
+go wrong, as it was done for `Display()` on 2026-12-27.
+
+**Why:** The interaction was only tested with programs written by hand. How well
+models use the 16 new components, and how often they promise something a button
+cannot do, is not known.
+
+**Context:** `missingInteractiveRule` in `openui/library.go` and the descriptions
+in `InteractiveComponents`; the method is in openui/PLAN.md under "How much does a
+real model get wrong?".
+
+**Effort:** S
+**Priority:** P2
+**Depends on:** None
 
 ### Live data in `openui` programs
 
 **What:** Step 5 of the plan (queries and mutations): tools the application
 registers as Go functions, which a program can call.
 
-**Why:** Without it, a program shows only what the model wrote into it, and
-cannot refresh or change anything.
+**Why:** Buttons can already call registered actions. The program still needs
+a way to query live data and refresh it when an input changes.
 
-**Context:** openui/PLAN.md, step 5. A tool acts with the rights of the user, and
-a mutation asks the user first, because the model wrote the button's label.
+**Context:** openui/PLAN.md, step 5 (live data). A tool acts with the rights of
+the user, and a mutation asks the user first, because the model wrote the
+button's label. Keep query results with the answer so restoring it for each
+event does not repeat the query.
 
 **Effort:** L
 **Priority:** P3
-**Depends on:** "Interactive `openui` programs"
+**Depends on:** None
 
 ### Conformance and the dependency of `openui`
 
@@ -947,7 +988,7 @@ keep it out of the API).
 
 **Effort:** M
 **Priority:** P3
-**Depends on:** "Interactive `openui` programs" for the interaction fixtures
+**Depends on:** None
 
 ## web
 
@@ -1074,6 +1115,26 @@ would freeze it as it is; V1-AUDIT.md §1 and §3.6 W5.
 **Depends on:** None
 
 ## Completed
+
+### Interactive `openui` programs
+
+**What:** Step 4 of the plan (state, forms, buttons and actions), with the
+state of an answer kept on the server and one handler for its events.
+
+**Why:** Filters, forms and follow-up buttons are what makes a generated
+interface more than a formatted answer.
+
+**Context:** openui/PLAN.md, step 4 (interaction). A button that only opens
+an allowed URL is a plain link. For other buttons the browser sends a token
+and the server looks up the action in its own copy of the program. Idiomorph
+updates the interface in place to keep focus and cursor position.
+
+**Effort:** XL
+**Priority:** P3
+**Depends on:** None
+**Completed:** 2027-01-01 (unreleased) — `openui.Interactive`, `openui.NewHandler`
+and `openui.Script`, on htmx 2 with Idiomorph. The URL allowlist came with it
+(`Library.WithURLs`).
 
 ### The custom `BoolAttrib` example in the how-to uses `hx-boost`
 

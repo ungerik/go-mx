@@ -8,12 +8,14 @@
 //
 //	go run ./openui/cmd/example-openui
 //
-// Then browse to http://localhost:8080. The last answer has mistakes in it, to
+// Then browse to http://localhost:8080. The team lunch has sliders, a form and
+// buttons, which work once the answer is complete; below the interface the page
+// shows what a click sends to the model. The last answer has mistakes in it, to
 // show that the rest of the interface renders and what the application could
 // send back to the model.
 //
 // To connect a real model, replace [replay] with a function that sends
-// openui.Display().SystemPrompt and the user's question to it and yields the
+// openui.Interactive().SystemPrompt and the user's question to it and yields the
 // text of its streamed answer. With -prompt the command prints that system
 // prompt and exits.
 //
@@ -30,6 +32,7 @@ import (
 	"net/http"
 	"net/url"
 	"time"
+	"uuid"
 
 	"unger.software/go-mx"
 	"unger.software/go-mx/html"
@@ -39,6 +42,42 @@ import (
 	"unger.software/go-mx/openui"
 	"unger.software/go-mx/shadcn"
 )
+
+// interfaces stores the answers and takes the clicks and inputs of their
+// interfaces.
+var interfaces = newInterfaces()
+
+func newInterfaces() *openui.Handler {
+	handler, err := openui.NewHandler(openui.HandlerOptions{
+		Library: openui.Interactive(),
+		// For development only: an application keeps the answers next to the
+		// conversation, in its database.
+		Store: openui.NewMemoryStore(),
+		Path:  "/openui",
+		Authorize: func(r *http.Request, answerID string) (bool, error) {
+			// Here the id is random and only known to the page that shows the
+			// answer. An application with users looks up whose answer it is.
+			return true, nil
+		},
+		OnMessage: showMessage,
+	})
+	if err != nil {
+		panic(err) // the options are fixed
+	}
+	return handler
+}
+
+// showMessage shows what the model would get. A chat application would add the
+// message to the conversation here, and return it together with the element that
+// streams the next answer.
+func showMessage(r *http.Request, message openui.Message) (mx.Component, error) {
+	return html.Div(hx.SwapOOB(hx.SwapBeforeEnd, "#messages"),
+		html.Div(html.Class("mt-6 rounded-lg border border-dashed p-4 text-sm"),
+			html.PClass("font-medium", "Message to the model"),
+			html.PreClass("mt-2 overflow-auto font-mono text-xs whitespace-pre-wrap", message.ForModel()),
+		),
+	), nil
+}
 
 // The events of the stream: the interface, the program it is rendered from,
 // the problems of the finished program, and the end.
@@ -93,7 +132,7 @@ func streamHandler(w http.ResponseWriter, r *http.Request) {
 	defer response.Close()
 
 	ctx := r.Context()
-	stream := openui.Display().NewStream()
+	stream := interfaces.NewStream(uuid.New().String())
 	// The program is shown next to the interface, so it is sent along: a
 	// chat application would leave this out and pass the chunks as they are.
 	chunks := func(yield func(string, error) bool) {
@@ -166,6 +205,8 @@ func page(selected recording) mx.Component {
 			html.MetaName("viewport", "width=device-width, initial-scale=1"),
 			hx.ScriptFromCDN,
 			hx.ScriptSSEFromCDN,
+			hx.ScriptIdiomorphFromCDN,
+			openui.Script(),
 			shadcntheme.Head(),
 		},
 		BodyAttribs: []mx.Attrib{html.Class("min-h-screen bg-background text-foreground antialiased")},
@@ -189,7 +230,8 @@ func page(selected recording) mx.Component {
 					),
 					html.Section(html.Attrib("aria-labelledby", "interface"), html.Class("min-w-0"),
 						html.H2(html.ID("interface"), html.Class("mb-2 text-sm font-medium"), "What the user sees"),
-						html.Div(hx.SSESwap(eventUI)),
+						html.Div(openui.SwapFrames(eventUI)),
+						html.Div(html.ID("messages"), html.Attrib("aria-live", "polite")),
 						html.Div(hx.SSESwap(eventProblems)),
 						html.Div(html.Role("alert"), html.Class("mt-4 text-destructive"), hx.SSESwap(mx.SSEEventError)),
 					),
@@ -214,6 +256,7 @@ func problemList(problems []openui.Problem) mx.Component {
 func newHandler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /stream", streamHandler)
+	mux.Handle("POST /openui", interfaces)
 	mux.HandleFunc("GET /{$}", pageHandler)
 	return mux
 }
@@ -226,7 +269,7 @@ func main() {
 
 	switch {
 	case *prompt:
-		fmt.Println(openui.Display().SystemPrompt(openui.PromptOptions{Examples: []string{recordings[0].answer}}))
+		fmt.Println(openui.Interactive().SystemPrompt(openui.PromptOptions{Examples: []string{recordings[0].answer}}))
 		return
 	case snap.Enabled():
 		err := writeSnapshot(snap, newHandler())

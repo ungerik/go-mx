@@ -223,7 +223,11 @@ HTMX form semantics are deferred.)
 that load htmx (currently 2.0.11) from jsDelivr with a Subresource Integrity
 hash. `hx.ScriptSSEFromCDN` loads the SSE extension (2.2.4) the same way — htmx
 2.0 moved SSE out of core, so the `sse-*` attributes need it in addition to htmx
-itself.
+itself. `hx.ScriptIdiomorphFromCDN` loads [Idiomorph](https://github.com/bigskysoftware/idiomorph)
+(0.9.0) with an integrity hash. It loads the library alone.
+[`openui.Script()`](../docs/openui/how-to.md#how-to-make-interfaces-interactive)
+provides the htmx extension that uses it to update elements in place while
+keeping focus and cursor position.
 
 The package targets htmx 2. htmx 4 changed attribute meanings, headers and
 every event name, so it is not a drop-in upgrade; npm still publishes 2.x as
