@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"strings"
 	"sync"
@@ -47,6 +48,8 @@ type testPage struct {
 	test    string
 	change  func(*HandlerOptions)
 	wrap    func(next http.Handler) http.Handler
+	// form puts the interface into a <form> of the page with inputs of its own.
+	form bool
 	// stream sends the program as events instead of showing the stored one.
 	stream bool
 }
@@ -141,6 +144,14 @@ func (p testPage) run(t *testing.T, result any) *testHandler {
 			if err != nil {
 				t.Error(err)
 			}
+		}
+		if p.form {
+			content = html.Form(html.ID("page"),
+				html.Input(html.Name("action"), html.Value("page")),
+				html.Input(html.Name("secret"), html.Value("page")),
+				html.Input(html.Type("hidden"), html.Name("csrf"), html.Value("token")),
+				content,
+			)
 		}
 		doc := &html.Document{
 			Title: "test",
@@ -494,5 +505,61 @@ return { opened };`,
 	}.run(t, &got)
 	if len(got.Opened) != 1 || got.Opened[0][0] != "/help" || !strings.Contains(got.Opened[0][2], "noopener") {
 		t.Errorf("opened %v", got.Opened)
+	}
+}
+
+// The inputs of a form of the page are not sent to the handler, and Enter does
+// not send that form.
+func TestScriptInsideFormOfPage(t *testing.T) {
+	var got struct {
+		Submitted bool
+		Notice    string
+	}
+	var mu sync.Mutex
+	var sent url.Values
+	testPage{
+		program: searchProgram,
+		form:    true,
+		wrap: func(next http.Handler) http.Handler {
+			return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				next.ServeHTTP(w, r)
+				mu.Lock()
+				defer mu.Unlock()
+				sent = r.PostForm
+			})
+		},
+		test: /*js*/ `
+// The browser sends the form of the page unless the event was canceled.
+const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+const submitted = input('Search').dispatchEvent(enter);
+type(input('Search'), 'tea');
+await until('the query', () => text().includes('query: tea'));
+return { submitted, notice: document.querySelector('[role=status]').textContent };`,
+	}.run(t, &got)
+	if got.Submitted || got.Notice != "" {
+		t.Errorf("got %+v", got)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if sent.Has("secret") || sent.Get("action") != "" || sent.Get("csrf") != "token" {
+		t.Errorf("sent %v", sent)
+	}
+}
+
+// A login page in place of the interface must not look like success.
+func TestScriptTellsResponseWithoutInterface(t *testing.T) {
+	var got struct{ Notice, Value string }
+	testPage{
+		program: searchProgram,
+		wrap: func(next http.Handler) http.Handler {
+			return mx.ComponentHTTPHandler(html.P("Log in"), mx.DefaultWriterFactory, http.Header{"Content-Type": {mx.ContentTypeHTML}})
+		},
+		test: /*js*/ `
+type(input('Search'), 'tea');
+await until('the notice', () => document.querySelector('[role=status]').textContent);
+return { notice: document.querySelector('[role=status]').textContent, value: input('Search').value };`,
+	}.run(t, &got)
+	if got.Notice != englishLabels.Failed || got.Value != "tea" {
+		t.Errorf("got %+v", got)
 	}
 }

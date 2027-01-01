@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"unger.software/go-mx"
+	"unger.software/go-mx/html"
 	"unger.software/go-mx/shadcn"
 )
 
@@ -59,5 +60,45 @@ go = Button("Go")`)
 		if len(h.messages) > 0 || !strings.Contains(got, "This field is required") {
 			t.Errorf("value %s: messages %v, response %s", value, h.messages, got)
 		}
+	}
+}
+
+func TestNumberFieldCanBeCleared(t *testing.T) {
+	type numberProps struct {
+		Name  string         `openui:"name"`
+		Value Field[float64] `openui:"value,optional"`
+	}
+	lib, err := NewLibrary("Stack", append(InteractiveComponents(), Define("Number", "", func(p numberProps) mx.Component {
+		return html.Input(append(p.Value.Attribs(), html.Type("number"))...)
+	}))...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := newTestHandler(t, lib)
+	page := h.open(t, `$n = 5
+root = Form("f", go, [bound, free, TextContent($n == "" ? "no number" : "n is " + $n)])
+bound = Number("bound", $n)
+free = Number("free", 7)
+go = Button("Go")`)
+	got := h.post(t, enter(t, page, "bound", ""))
+	if !strings.Contains(got, "no number") {
+		t.Errorf("response %s", got)
+	}
+	h.post(t, enter(t, page, "free", ""))
+	h.post(t, click(t, page, "go"))
+	const want = `{"f":{"free":{"value":"","componentType":"number"},"bound":{"value":"","componentType":"number"}}}`
+	if len(h.messages) != 1 || string(h.messages[0].FormState) != want {
+		t.Errorf("messages %v, want the form %s", h.messages, want)
+	}
+}
+
+// A group has no single element that a <label> could be for.
+func TestRadioGroupIsLabeledAsGroup(t *testing.T) {
+	h := newTestHandler(t, Interactive())
+	page := h.open(t, `root = FormControl("Colour", colour)
+colour = RadioGroup("colour", [RadioItem("Red", "", "red")])`)
+	id := elementID("field", "colour")
+	if strings.Contains(page, `for="`+id+`"`) || attribute(t, page, id, "aria-labelledby") != id+"-label" {
+		t.Errorf("page %s", page)
 	}
 }

@@ -766,6 +766,12 @@ func TestHandlerTellsPartialFailure(t *testing.T) {
 			}
 			return nil, nil
 		}},
+		{"second step with a message for the user", func(n int) (mx.Component, error) {
+			if n == 2 {
+				return nil, mx.FormMessage("connection refused")
+			}
+			return nil, nil
+		}},
 		{"component", func(n int) (mx.Component, error) {
 			return mx.NewErrElement(errors.New("connection refused")), nil
 		}},
@@ -811,5 +817,33 @@ note = Input("note")`)
 	h.ServeHTTP(w, request(t, enter(t, page, "note", "tea")))
 	if w.Code != http.StatusConflict || len(*reported) != 1 {
 		t.Errorf("status %d, reported %v", w.Code, *reported)
+	}
+}
+
+// Another click would open the URL again.
+func TestHandlerTellsPartialFailureAfterURL(t *testing.T) {
+	reportedErrors(t)
+	h := newTestHandler(t, Interactive().WithURLs(allowAll), func(opts *HandlerOptions) {
+		opts.OnMessage = func(r *http.Request, message Message) (mx.Component, error) {
+			return nil, errors.New("connection refused")
+		}
+	})
+	page := h.open(t, `root = Stack([go])
+go = Button("Go", Action([@OpenUrl("/help"), @ToAssistant("Opened")]))`)
+	got := h.post(t, click(t, page, "go"))
+	if !strings.Contains(got, englishLabels.Partly) || rootAttribute(t, got, "data-mx-openui-open") == "" {
+		t.Errorf("response %s", got)
+	}
+}
+
+// The slider cannot be rendered, so there is no input to show the rule at.
+func TestHandlerTellsFailureOfInputThatIsNotShown(t *testing.T) {
+	h := newTestHandler(t, Interactive())
+	page := h.open(t, `root = Form("f", Buttons([go]), [x])
+x = FormControl("Size", Slider("size", 5, 5, 1, {required: true}))
+go = Button("Go")`)
+	got := h.post(t, click(t, page, "go"))
+	if len(h.messages) != 0 || !strings.Contains(got, ">"+englishLabels.Failed+"<") {
+		t.Errorf("messages %v, response %s", h.messages, got)
 	}
 }

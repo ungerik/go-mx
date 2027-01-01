@@ -184,6 +184,7 @@ func (f Field[T]) GroupAttribs() []mx.Attrib {
 	attribs := append(s.attribs(), s.ariaAttribs()...)
 	switch {
 	case s.control != nil:
+		s.control.Group = true
 		attribs = append(attribs, html.Attrib("aria-labelledby", s.id+labelSuffix))
 	case s.label != "":
 		attribs = append(attribs, html.Attrib("aria-label", s.label))
@@ -307,6 +308,11 @@ func (s *fieldState) parse(sent []string) (oui.Value, bool) {
 	}
 	switch s.kind {
 	case propNumber:
+		if len(sent) > 0 && text == "" {
+			// The user cleared the input. Without a value, it would show the one
+			// the program gives it again.
+			return oui.String(""), true
+		}
 		n, err := strconv.ParseFloat(text, 64)
 		return oui.Number(n), err == nil && !math.IsNaN(n) && !math.IsInf(n, 0)
 	case propBool:

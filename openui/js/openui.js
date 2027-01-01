@@ -64,7 +64,7 @@ if (!window.mxOpenUI) {
   // answer that overtakes another would bring back old values.
   const send = async (id) => {
     const state = interfaces.get(id);
-    if (state.sending) return;
+    if (!state || state.sending) return;
     const root = document.getElementById(id);
     if (!root || !root.matches(ROOT)) {
       interfaces.delete(id);
@@ -72,14 +72,23 @@ if (!window.mxOpenUI) {
     }
     const event = state.queue.shift() ?? take(root, state);
     if (!event.action && !event.fields.size) return;
-    const values = { ...event.values, field: Array.from(event.fields.keys()) };
-    if (event.action) values.action = event.action;
+    // The action is always there, so that no input of the page can stand in for it.
+    const values = { ...event.values, field: Array.from(event.fields.keys()), action: event.action ?? '' };
     state.sending = event;
     root.setAttribute('aria-busy', 'true');
     let successful = false;
     const done = (event) => {
       if (event.target === root || event.detail.elt === root) successful = event.detail.successful;
     };
+    // htmx adds the inputs of a <form> of the page around the interface, which
+    // are none of the handler's business. Hidden ones can be a CSRF token.
+    const configure = (event) => {
+      if (event.target !== root) return;
+      for (const { name, type } of root.closest('form')?.elements ?? []) {
+        if (name && type !== 'hidden' && !(name in values)) delete event.detail.parameters[name];
+      }
+    };
+    document.addEventListener('htmx:configRequest', configure);
     document.addEventListener('htmx:afterRequest', done);
     try {
       await window.htmx.ajax('POST', root.dataset.mxOpenui, {
@@ -92,6 +101,7 @@ if (!window.mxOpenUI) {
     } catch {
       successful = false;
     }
+    document.removeEventListener('htmx:configRequest', configure);
     document.removeEventListener('htmx:afterRequest', done);
     state.sending = null;
     const current = document.getElementById(id);
@@ -100,7 +110,9 @@ if (!window.mxOpenUI) {
       return;
     }
     current.removeAttribute('aria-busy');
-    if (!successful) {
+    // A response without an interface, such as the page of a login the request
+    // was redirected to, is a failure too.
+    if (!successful || !event.answered) {
       // The values go with the next request. The clicks were made with them in
       // mind, so the user has to repeat those.
       for (const { fields } of [event, ...state.queue]) {
@@ -153,11 +165,12 @@ if (!window.mxOpenUI) {
 
   // Enter in an input clicks the button that sends its form, as in a <form>.
   document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Enter' || event.repeat || event.isComposing || event.defaultPrevented) return;
+    if (event.key !== 'Enter' || event.isComposing || event.defaultPrevented) return;
     const field = event.target;
-    if (!field.matches?.('input' + FIELD + '[data-mx-openui-form]')) return;
-    event.preventDefault();
+    if (!field.matches?.('input') || !field.closest(ROOT) || !field.closest(FIELD)) return;
+    event.preventDefault(); // or it would send a <form> of the page around the interface
     const form = field.dataset.mxOpenuiForm;
+    if (!form || event.repeat) return;
     field.closest(ROOT)?.querySelector('[data-mx-openui-sends="' + form + '"]:not(:disabled)')?.click();
   });
 
@@ -191,6 +204,8 @@ if (!window.mxOpenUI) {
     const next = fragment.querySelector(ROOT);
     if (!next) return [target];
     const id = next.id;
+    const sending = interfaces.get(target.id)?.sending;
+    if (sending) sending.answered = true;
     const nodes = window.Idiomorph.morph(target, next, { morphStyle: 'outerHTML', callbacks });
     finish(document.getElementById(id));
     return nodes;

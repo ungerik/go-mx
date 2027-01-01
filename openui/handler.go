@@ -290,6 +290,9 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		if partly {
 			message = LabelsFromContext(r.Context()).Partly
+			if forUser {
+				mx.ReportHiddenError(r.Context(), err)
+			}
 		}
 		result.notice = message
 	}
@@ -377,6 +380,11 @@ func (s *Stream) act(ctx context.Context, event url.Values) rootState {
 			result.notice = LabelsFromContext(ctx).Changed
 		} else {
 			result.focus = s.click(ctx, clicked)
+			if result.focus == "" && clicked.validates && slices.Contains(s.failed, clicked.form) {
+				// The input that breaks a rule could not be rendered, so nothing
+				// else tells the user why the form was not sent.
+				result.notice = LabelsFromContext(ctx).Failed
+			}
 		}
 		s.Frame(ctx)
 	}
@@ -522,6 +530,7 @@ func (h *Handler) deliver(r *http.Request, s *Stream, result *rootState) (added 
 			text, _ := scalarText(raw)
 			if href, ok := h.opts.Library.checkURL(r.Context(), text); ok {
 				result.open = append(result.open, href)
+				partly = true
 			}
 			continue
 		case "continue_conversation":
